@@ -416,18 +416,17 @@ namespace Fetih.Integration.Tests
         }
 
         // Runs that were killed never dropped their schemas. Only ones hours old go, so a run
-        // going on at the same time keeps its own. A schema without tables is from a load that
-        // failed, since a load creates the schema and its tables in one batch.
+        // going on at the same time keeps its own (empty schemas are skipped too, since a test
+        // creating its schema hasn't made tables yet).
         private async Task DropStaleSchemasAsync()
         {
             await using var db = new MySqlConnection(this.ConnectionString());
             await db.OpenAsync();
             var stale = new List<string>();
             var query = new MySqlCommand(
-                "SELECT s.SCHEMA_NAME FROM information_schema.SCHEMATA s " +
-                "LEFT JOIN information_schema.TABLES t ON t.TABLE_SCHEMA = s.SCHEMA_NAME " +
-                "WHERE s.SCHEMA_NAME LIKE 'fetih\\_test\\_%' GROUP BY s.SCHEMA_NAME " +
-                "HAVING COUNT(t.TABLE_NAME) = 0 OR MAX(t.CREATE_TIME) < NOW() - INTERVAL 6 HOUR", db);
+                "SELECT TABLE_SCHEMA FROM information_schema.TABLES " +
+                "WHERE TABLE_SCHEMA LIKE 'fetih\\_test\\_%' GROUP BY TABLE_SCHEMA " +
+                "HAVING MAX(CREATE_TIME) < NOW() - INTERVAL 6 HOUR", db);
             await using (var reader = await query.ExecuteReaderAsync())
                 while (await reader.ReadAsync())
                     stale.Add(reader.GetString(0));
