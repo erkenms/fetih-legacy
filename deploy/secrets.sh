@@ -25,7 +25,7 @@ install_secret() {
   shift 2
   echo "Installing $name -> root@${HOST}:/var/lib/fetih/secrets/${name}"
   printf '%s' "$content" | ssh "root@${HOST}" \
-    "install -d -m 0700 -o root -g root /var/lib/fetih/secrets && cat > /var/lib/fetih/secrets/${name}.tmp && chmod 0400 /var/lib/fetih/secrets/${name}.tmp && chown root:root /var/lib/fetih/secrets/${name}.tmp && mv /var/lib/fetih/secrets/${name}.tmp /var/lib/fetih/secrets/${name}"
+    "install -d -m 0711 -o root -g root /var/lib/fetih/secrets && cat > /var/lib/fetih/secrets/${name}.tmp && chmod 0400 /var/lib/fetih/secrets/${name}.tmp && chown root:root /var/lib/fetih/secrets/${name}.tmp && mv /var/lib/fetih/secrets/${name}.tmp /var/lib/fetih/secrets/${name}"
   for svc in "$@"; do
     RESTART+=("$svc")
   done
