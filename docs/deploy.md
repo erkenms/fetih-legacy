@@ -13,10 +13,13 @@ Prometheus, Grafana (`/grafana/`, behind web sign-in). Open ports: `22`, `80`, `
 
 ## How updates deploy
 
-- Push to `main`: within 2 minutes `fetih-deploy` applies NixOS, resets `/var/lib/fetih/studio`
-  to `main`, and restarts test (`Mihenk`).
-- Push a `v*` tag: `fetih-deploy` builds prod + `Fetih.exe` + low-zoom map assets, uploads the
-  patches to R2 (`fetih-indir`), runs a 60s `gm.shutdown` countdown on Altay, then restarts prod.
+GitHub pushes hit `https://fetihoyun.com/_deploy` (HMAC-SHA256 signed), which triggers
+`fetih-deploy` immediately (it also runs once on boot):
+
+- Push to `main`: applies NixOS, resets `/var/lib/fetih/studio` to `main`, and restarts test
+  (`Mihenk`).
+- Push a `v*` tag: builds prod + `Fetih.exe` + low-zoom map assets, uploads the patches to R2
+  (`fetih-indir`), runs a 60s `gm.shutdown` countdown on Altay, then restarts prod.
 - Studio on test edits `/var/lib/fetih/studio/src/Fetih.Game/Data` live; `/admin/studio/changes`
   copies a `git apply --3way` command to commit and push.
 
@@ -28,12 +31,13 @@ input and streams each secret over SSH into `/var/lib/fetih/secrets/` (`root`, `
 - `r2`: `R2 Access Key ID` and `R2 Secret Access Key` (S3 credentials for `fetih-r2`; endpoint/bucket are in `deploy/nix/r2.nix`)
 - `discord`: Discord webhook URL
 - `admin`: first admin email and temporary password (change after first login)
+- `webhook`: GitHub webhook secret for `https://fetihoyun.com/_deploy` (`application/json`, push events)
 
 Upload the pinned client archives once, then push secrets anytime:
 
 ```bash
 ./deploy/upload-client-base.sh
-./deploy/secrets.sh 163.5.53.47        # or r2|discord|admin
+./deploy/secrets.sh 163.5.53.47        # or r2|discord|admin|webhook
 ```
 
 ## Patches (`indir.fetihoyun.com`)

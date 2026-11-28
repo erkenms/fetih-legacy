@@ -344,6 +344,9 @@ in
 
       fetihoyun.com {
         import grafana 127.0.0.1:5820
+        handle /_deploy {
+          reverse_proxy 127.0.0.1:9830
+        }
         handle {
           encode zstd gzip
           reverse_proxy 127.0.0.1:5820

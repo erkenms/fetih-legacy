@@ -3,10 +3,10 @@ set -euo pipefail
 
 # Prompts for secrets (hidden input, nothing written to disk on this Mac), streams them over
 # SSH to /var/lib/fetih/secrets/ on the host (root:root, 0400), and restarts their services.
-# Usage: deploy/secrets.sh <host> [r2|discord|admin|all]
+# Usage: deploy/secrets.sh <host> [r2|discord|admin|webhook|all]
 
 if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <host> [r2|discord|admin|all]" >&2
+  echo "Usage: $0 <host> [r2|discord|admin|webhook|all]" >&2
   exit 2
 fi
 
@@ -15,8 +15,8 @@ TARGET="${2:-all}"
 RESTART=()
 
 case "$TARGET" in
-  r2|discord|admin|all) ;;
-  *) echo "Unknown target: $TARGET (expected r2, discord, admin, or all)" >&2; exit 2 ;;
+  r2|discord|admin|webhook|all) ;;
+  *) echo "Unknown target: $TARGET (expected r2, discord, admin, webhook, or all)" >&2; exit 2 ;;
 esac
 
 install_secret() {
@@ -68,6 +68,13 @@ if [[ "$TARGET" == "all" || "$TARGET" == "admin" ]]; then
       exit 1
     fi
     install_secret "first-admin" "${ADMIN_EMAIL}"$'\n'"${ADMIN_PASS}"$'\n' "fetih-account.service"
+  fi
+fi
+
+if [[ "$TARGET" == "all" || "$TARGET" == "webhook" ]]; then
+  WEBHOOK_SECRET=$(prompt_hidden "GitHub webhook secret (leave empty to skip)" | tr -d '[:space:]')
+  if [[ -n "$WEBHOOK_SECRET" ]]; then
+    install_secret "github-webhook" "${WEBHOOK_SECRET}"$'\n' "fetih-deploy-webhook.service"
   fi
 fi
 
