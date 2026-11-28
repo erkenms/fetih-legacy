@@ -68,7 +68,6 @@
     "d /var/lib/fetih/logs/test 0750 root fetih-logs -"
     "d /var/lib/fetih/logs/test/game 0750 fetih-test-game fetih-logs -"
     "d /var/lib/fetih/logs/test/web 0750 fetih-test-web fetih-logs -"
-    "d /var/lib/fetih/studio 0775 fetih-test-web fetih-test -"
     "d /var/lib/fetih/deploy 0755 fetih-deploy root -"
     "d /var/lib/fetih/repos 0755 fetih-deploy root -"
   ];

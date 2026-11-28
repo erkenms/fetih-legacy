@@ -185,7 +185,6 @@ in
 
       REPOS="/var/lib/fetih/repos"
       DEPLOY="/var/lib/fetih/deploy"
-      STUDIO="/var/lib/fetih/studio"
       STATE="$DEPLOY/state"
       TRIGGER="$DEPLOY/trigger"
       mkdir -p "$REPOS" "$DEPLOY" "$STATE"
@@ -217,17 +216,6 @@ in
         fi
 
         git -C "$REPOS/main" checkout -f "$MAIN_REV"
-
-        # Studio's writable checkout follows main
-        if [ ! -d "$STUDIO/.git" ]; then
-          git clone --branch main "${repoUrl}" "$STUDIO"
-        else
-          git -C "$STUDIO" fetch --prune origin main
-        fi
-        git -C "$STUDIO" reset --hard "$MAIN_REV"
-        git -C "$STUDIO" clean -fd src/Fetih.Game/Data
-        chown -R fetih-test-web:fetih-test "$STUDIO"
-        chmod -R g+rX "$STUDIO"
 
         if [ -n "$LATEST_TAG" ]; then
           if [ ! -d "$REPOS/prod/.git" ]; then

@@ -21,8 +21,8 @@ writes to `/var/lib/fetih/deploy/prod.rev` (so the rebuild needs `--impure`).
 - Restarting `fetih-prod-game` always gives players a 60s countdown first (`ExecStop`).
 - A new tag also rebuilds + uploads the client/patches to R2 (`fetih-indir`) only when client,
   launcher, patch, or game-data inputs changed.
-- Studio on test edits `/var/lib/fetih/studio/src/Fetih.Game/Data` live; `/admin/studio/changes`
-  copies a `git apply --3way` command to commit and push.
+- Studio is read-only on both realms. Edit data with a local `Fetih.Web` (plus `Fetih.Game` for
+  live reload) on your checkout, then commit and push.
 
 ## Secrets (`deploy/secrets.sh`)
 

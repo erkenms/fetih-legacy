@@ -27,8 +27,8 @@ let
   socket = "/run/mysqld/mysqld.sock";
   prodPackages = prod.packages.x86_64-linux;
 
-  # prod runs the latest v* tag (prod.rev), test runs main. Staging gets the writable Studio
-  # checkout and is staff only.
+  # prod runs the latest v* tag (prod.rev), test runs main and is staff only. Studio is read-only
+  # on both; edit data locally.
   envs = {
     prod = {
       realm = "Altay";
@@ -39,7 +39,7 @@ let
       metricsPort = 9818;
       webPort = 5820;
       dataRoot = "/var/lib/fetih/repos/prod";
-      staging = false;
+      staffOnly = false;
       retainDays = 14;
       gameMemory = "2560M";
       webMemory = "768M";
@@ -54,8 +54,8 @@ let
       rpcPort = 5827;
       metricsPort = 9828;
       webPort = 5821;
-      dataRoot = "/var/lib/fetih/studio";
-      staging = true;
+      dataRoot = "/var/lib/fetih/repos/main";
+      staffOnly = true;
       retainDays = 3;
       gameMemory = "1024M";
       webMemory = "512M";
@@ -63,8 +63,6 @@ let
       countdown = 0;
     };
   };
-
-  extraGroups = e: [ "fetih-logs" ] ++ lib.optional e.staging "fetih-test";
 
   # Players get a countdown; ExecStop then waits for the game to exit on its own
   stopGame = env: e: pkgs.writeShellScript "fetih-${env}-game-stop" ''
@@ -103,7 +101,7 @@ let
     serviceConfig = hardened // {
       User = "fetih-${env}-game";
       Group = "fetih-${env}-game";
-      SupplementaryGroups = extraGroups e;
+      SupplementaryGroups = [ "fetih-logs" ];
       ExecStart = "${e.packages.fetih-game}/bin/Fetih.Game";
       TimeoutStopSec = if e.countdown > 0 then "${toString (e.countdown + 60)}s" else "30s";
       ReadWritePaths = [ "/var/lib/fetih/logs/${env}/game" ];
@@ -131,8 +129,8 @@ let
       FETIH_WEB_Web__Urls = "http://127.0.0.1:${toString e.webPort}";
       FETIH_WEB_Web__SecureCookies = "true";
       FETIH_WEB_Web__ForwardedHeaders = "true";
-      FETIH_WEB_Web__StaffOnly = lib.boolToString e.staging;
-      FETIH_WEB_Web__StudioReadOnly = lib.boolToString (!e.staging);
+      FETIH_WEB_Web__StaffOnly = lib.boolToString e.staffOnly;
+      FETIH_WEB_Web__StudioReadOnly = "true";
       FETIH_WEB_GameRpc__Hostname = "127.0.0.1";
       FETIH_WEB_GameRpc__Port = toString e.rpcPort;
       FETIH_WEB_Observability__Environment = env;
@@ -151,18 +149,19 @@ let
     serviceConfig = hardened // {
       User = "fetih-${env}-web";
       Group = "fetih-${env}-web";
-      SupplementaryGroups = extraGroups e;
+      SupplementaryGroups = [ "fetih-logs" ];
       ExecStart = "${e.packages.fetih-web}/bin/Fetih.Web";
       ReadWritePaths = [
         "/var/lib/fetih/logs/${env}/web"
         "/var/lib/fetih/secrets/web-keys-${env}"
         "/var/lib/fetih/tiles/${env}"
-      ] ++ lib.optional e.staging e.dataRoot;
+      ];
       ReadOnlyPaths = [
         "/run/mysqld"
         "/var/lib/fetih/client/built"
         "/var/lib/fetih/client/assets"
-      ] ++ lib.optional (!e.staging) e.dataRoot;
+        e.dataRoot
+      ];
       MemoryMax = e.webMemory;
     };
   };
@@ -171,17 +170,17 @@ let
 in
 {
   users.groups = lib.genAttrs [
-    "fetih-logs" "fetih-test" "fetih-account" "fetih-deploy" "fetih-backup"
+    "fetih-logs" "fetih-account" "fetih-deploy" "fetih-backup"
     "fetih-prod-game" "fetih-prod-web" "fetih-test-game" "fetih-test-web"
   ] (_: {});
 
   users.users = lib.mapAttrs (name: u: u // { group = name; }) ({
     fetih-account = systemUser [ "fetih-logs" ];
-    fetih-deploy = systemUser [ "fetih-test" ];
+    fetih-deploy = systemUser [ ];
     fetih-backup = systemUser [ "fetih-logs" ];
   } // lib.concatMapAttrs (env: e: {
-    "fetih-${env}-game" = systemUser (extraGroups e);
-    "fetih-${env}-web" = systemUser (extraGroups e);
+    "fetih-${env}-game" = systemUser [ "fetih-logs" ];
+    "fetih-${env}-web" = systemUser [ "fetih-logs" ];
   }) envs);
 
   systemd.services = {
