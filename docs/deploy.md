@@ -16,10 +16,11 @@ Prometheus, Grafana (`/grafana/`, behind web sign-in). Open ports: `22`, `80`, `
 GitHub pushes hit `https://fetihoyun.com/_deploy` (HMAC-SHA256 signed), which triggers
 `fetih-deploy` immediately (it also runs once on boot):
 
-- Push to `main`: applies NixOS, resets `/var/lib/fetih/studio` to `main`, and restarts test
-  (`Mihenk`).
-- Push a `v*` tag: builds prod + `Fetih.exe` + low-zoom map assets, uploads the patches to R2
-  (`fetih-indir`), runs a 60s `gm.shutdown` countdown on Altay, then restarts prod.
+- Push to `main`: applies NixOS (only if `deploy/nix/`, `flake.*`, or `observability/` changed),
+  resets `/var/lib/fetih/studio` to `main`, and restarts only changed test services (`Mihenk`).
+- Push a `v*` tag: builds/restarts only changed prod services (skipping the 60s `gm.shutdown`
+  countdown when `Fetih.Game` didn't change), and rebuilds + uploads the client/patches to R2
+  (`fetih-indir`) only when client, launcher, patch, or game-data inputs changed.
 - Studio on test edits `/var/lib/fetih/studio/src/Fetih.Game/Data` live; `/admin/studio/changes`
   copies a `git apply --3way` command to commit and push.
 

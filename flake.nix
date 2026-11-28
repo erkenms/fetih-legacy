@@ -14,11 +14,20 @@
       mkPackages = system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          mkDotnet = { pname, projectFile, runtime }:
+          fs = pkgs.lib.fileset;
+          shared = [
+            ./src/Fetih.Core
+            ./src/Fetih.Network
+            ./src/Fetih.Shared
+          ];
+          mkDotnet = { pname, projectFile, runtime, roots }:
             pkgs.buildDotnetModule {
               inherit pname projectFile;
               version = "0.1.0";
-              src = ./.;
+              src = fs.toSource {
+                root = ./.;
+                fileset = fs.unions roots;
+              };
               nugetDeps = ./deploy/nix/deps.json;
               dotnet-sdk = pkgs.dotnetCorePackages.sdk_11_0;
               dotnet-runtime = runtime;
@@ -31,16 +40,35 @@
             pname = "Fetih.Account";
             projectFile = "src/Fetih.Account/Fetih.Account.csproj";
             runtime = pkgs.dotnetCorePackages.aspnetcore_11_0;
+            roots = shared ++ [
+              ./src/Fetih.Account
+              ./sql/fetih_account.sql
+              ./sql/migrations/account
+            ];
           };
           fetih-game = mkDotnet {
             pname = "Fetih.Game";
             projectFile = "src/Fetih.Game/Fetih.Game.csproj";
             runtime = pkgs.dotnetCorePackages.aspnetcore_11_0;
+            roots = shared ++ [
+              ./src/Fetih.Game
+              ./sql/fetih_game.sql
+              ./sql/migrations/game
+            ];
           };
           fetih-web = mkDotnet {
             pname = "Fetih.Web";
             projectFile = "src/Fetih.Web/Fetih.Web.csproj";
             runtime = pkgs.dotnetCorePackages.aspnetcore_11_0;
+            roots = shared ++ [
+              ./src/Fetih.Account
+              ./src/Fetih.Game
+              ./src/Fetih.TestClient
+              ./src/Fetih.Web
+              ./sql/fetih_account.sql
+              ./sql/fetih_game.sql
+              ./sql/migrations
+            ];
           };
         };
     in
