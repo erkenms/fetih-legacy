@@ -6,7 +6,7 @@
 }
 
 @section Side {
-    <panel title="Sıralamalar" icon="200007">
+    <panel title="Sıralamalar" icon="2000252">
         <div class="menu">
             @foreach (var (slug, title) in SiralamaModel.Kinds)
             {
@@ -14,8 +14,10 @@
             }
         </div>
     </panel>
+}
 
-    <panel title="Lonca Savaşı" icon="410036">
+@section Right {
+    <panel title="Lonca Savaşı" icon="350003">
         @if (war?.HolderGuildId != null && war.HolderGuildName != null)
         {
             <div style="text-align: center">
@@ -30,8 +32,8 @@
     </panel>
 }
 
-<panel title="@Model.KindTitle" icon="200007">
-    <p class="muted">Sunucu sıralamaları dakikada bir yenilenir. Toplam: @GameLabels.Number(Model.Total)</p>
+<panel title="@Model.KindTitle" icon="2100085">
+    <p class="muted">Toplam: @GameLabels.Number(Model.Total)</p>
 
     @if (Model.Kind == "seviye")
     {

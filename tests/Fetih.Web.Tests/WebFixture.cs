@@ -98,20 +98,29 @@ public sealed class WebFixture : IAsyncLifetime
         return email;
     }
 
-    // A client that signs in through /giris and doesn't follow redirects, for page tests
+    // A client that signs in through the sign-in panel and doesn't follow redirects, for page tests
     public async Task<HttpClient> SignInAsync(string username, string password)
     {
         var client = this.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await PostFormAsync(client, "/giris", new() { ["kullanici"] = username, ["sifre"] = password });
-        Assert.Equal(System.Net.HttpStatusCode.Redirect, response.StatusCode);
+        AssertSignedIn(response);
         return client;
     }
 
-    // Opens the page for its anti-forgery token, then posts the form to url (a page handler)
+    // A sign-in redirects either way; only a good one sets the session cookie
+    public static void AssertSignedIn(HttpResponseMessage response)
+    {
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("fetih.session="));
+    }
+
+    // Opens the page for its anti-forgery token, then posts the form to url (a page handler).
+    // /giris has no page: its form is the sign-in panel on every public page.
     public static async Task<HttpResponseMessage> PostFormAsync(HttpClient client, string url,
         Dictionary<string, string> fields)
     {
-        string page = await client.GetStringAsync(url.Split('?')[0]);
+        string path = url.Split('?')[0];
+        string page = await client.GetStringAsync(path == "/giris" ? "/" : path);
         var token = System.Text.RegularExpressions.Regex.Match(page,
             "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"");
         Assert.True(token.Success, "No anti-forgery token on " + url);

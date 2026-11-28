@@ -18,10 +18,9 @@ public class EnvironmentTests(WebFixture fixture)
         {
             var client = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-            var playerLogin = await WebFixture.PostFormAsync(client, "/giris",
+            await WebFixture.PostFormAsync(client, "/giris",
                 new() { ["kullanici"] = WebFixture.Player, ["sifre"] = WebFixture.PlayerPassword });
-            Assert.Equal(HttpStatusCode.OK, playerLogin.StatusCode);
-            Assert.Contains("yetkili", await playerLogin.Content.ReadAsStringAsync());
+            Assert.Contains("yetkili", await client.GetStringAsync("/"));
 
             var register = await WebFixture.PostFormAsync(client, "/kayit",
                 new() { ["Eposta"] = "newplayer@test.local", ["Sifre"] = "secret1", ["SifreTekrar"] = "secret1" });
@@ -29,9 +28,9 @@ public class EnvironmentTests(WebFixture fixture)
             Assert.Contains("yetkili", await register.Content.ReadAsStringAsync());
 
             string modEmail = await fixture.CreateAccountAsync(authority: 2);
-            var modLogin = await WebFixture.PostFormAsync(client, "/giris",
+            await WebFixture.PostFormAsync(client, "/giris",
                 new() { ["kullanici"] = modEmail, ["sifre"] = "secret1" });
-            Assert.Equal(HttpStatusCode.Redirect, modLogin.StatusCode);
+            Assert.Contains("Giriş yapan", await client.GetStringAsync("/"));
         }
         finally
         {

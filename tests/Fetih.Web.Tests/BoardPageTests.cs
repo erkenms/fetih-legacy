@@ -29,7 +29,7 @@ public class BoardPageTests(WebFixture fixture)
         var client = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await client.GetAsync("/admin/board");
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/giris?donus=%2Fadmin%2Fboard", response.Headers.Location?.PathAndQuery);
+        Assert.Equal("/?donus=%2Fadmin%2Fboard", response.Headers.Location?.PathAndQuery);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public class BoardPageTests(WebFixture fixture)
         var client = await fixture.SignInAsync(WebFixture.Player, WebFixture.PlayerPassword);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/admin/board")).StatusCode);
 
-        string page = await client.GetStringAsync("/giris");
+        string page = await client.GetStringAsync("/");
         string token = Regex.Match(page,
             "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"").Groups[1].Value;
         var post = await client.PostAsync("/admin/board?handler=Delete", new FormUrlEncodedContent(

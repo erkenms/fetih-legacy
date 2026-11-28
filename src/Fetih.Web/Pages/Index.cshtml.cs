@@ -12,6 +12,14 @@ public class IndexModel(PublicSiteService site) : PageModel
 
     public string BestTab { get; private set; } = "seviye";
 
+    public int BestCount => this.BestTab switch
+    {
+        "soyluluk" => this.Home.TopNobility.Length,
+        "lonca" => this.Home.TopGuilds.Length,
+        "arena" => this.Home.TopArena.Length,
+        _ => this.Home.TopPlayers.Length,
+    };
+
     public async Task OnGetAsync(string? eniyi, CancellationToken ct)
     {
         this.BestTab = eniyi switch

@@ -107,7 +107,7 @@ public class ReferencePagesTests(WebFixture fixture)
             string email = await fixture.CreateAccountAsync(authority: 2);
             var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
             var login = await WebFixture.PostFormAsync(client, "/giris", new() { ["kullanici"] = email, ["sifre"] = "secret1" });
-            Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+            WebFixture.AssertSignedIn(login);
 
             // Items list: quality-colored tooltip, stats, clamping out-of-range page
             string itemsHtml = WebUtility.HtmlDecode(await client.GetStringAsync("/admin/items?sayfa=99"));

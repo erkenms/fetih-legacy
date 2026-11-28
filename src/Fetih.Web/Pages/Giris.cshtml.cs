@@ -5,10 +5,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
+// Only the posts of the sign-in panel in _PublicLayout; there is no page.
 [AllowAnonymous]
 public class GirisModel(SignIn signIn) : PageModel
 {
-    [BindProperty(SupportsGet = true)]
+    [BindProperty]
     public string? Donus { get; set; }
 
     [BindProperty]
@@ -17,34 +18,24 @@ public class GirisModel(SignIn signIn) : PageModel
     [BindProperty]
     public string? Sifre { get; set; }
 
-    public string? Error { get; private set; }
-
-    public void OnGet()
-    {
-    }
+    public IActionResult OnGet() => this.Redirect("/");
 
     public async Task<IActionResult> OnPostAsync()
     {
         string? refusal = await signIn.TryAsync(this.HttpContext, this.Kullanici, this.Sifre);
-        this.Error = refusal switch
+        if (refusal != null)
         {
-            null => null,
-            "too_many_attempts" => "Çok fazla hatalı deneme. Bir dakika sonra tekrar dene.",
-            "banned" => "Bu hesap yasaklı.",
-            "locked" => "Bu hesap kilitli.",
-            "staff_only" => "Bu sunucuya yalnızca yetkililer girebilir.",
-            _ => "Hesap adı ya da şifre yanlış.",
-        };
-        if (this.Error != null)
-        {
-            this.Response.StatusCode = refusal == "too_many_attempts"
-                ? StatusCodes.Status429TooManyRequests : StatusCodes.Status200OK;
-            return this.Page();
+            this.FlashError(refusal switch
+            {
+                "too_many_attempts" => "Çok fazla hatalı deneme. Bir dakika sonra tekrar dene.",
+                "banned" => "Bu hesap yasaklı.",
+                "locked" => "Bu hesap kilitli.",
+                "staff_only" => "Bu sunucuya yalnızca yetkililer girebilir.",
+                _ => "Hesap adı ya da şifre yanlış.",
+            });
         }
 
-        if (this.Url.IsLocalUrl(this.Donus))
-            return this.LocalRedirect(this.Donus);
-        return this.Redirect(this.User.Has(Permission.AdminArea) ? "/admin" : "/");
+        return this.Url.IsLocalUrl(this.Donus) ? this.LocalRedirect(this.Donus) : this.Redirect("/");
     }
 
     public async Task<IActionResult> OnPostCikisAsync()

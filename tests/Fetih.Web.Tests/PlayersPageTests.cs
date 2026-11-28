@@ -68,7 +68,7 @@ public class PlayersPageTests(WebFixture fixture)
         var anon = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var resp = await anon.GetAsync("/admin/players");
         Assert.Equal(HttpStatusCode.Redirect, resp.StatusCode);
-        Assert.Equal("/giris?donus=%2Fadmin%2Fplayers", resp.Headers.Location?.PathAndQuery);
+        Assert.Equal("/?donus=%2Fadmin%2Fplayers", resp.Headers.Location?.PathAndQuery);
 
         var player = await fixture.SignInAsync(WebFixture.Player, WebFixture.PlayerPassword);
         Assert.Equal(HttpStatusCode.Forbidden, (await player.GetAsync("/admin/players")).StatusCode);

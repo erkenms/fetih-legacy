@@ -6,7 +6,7 @@
     var now = DateTime.UtcNow;
 }
 
-<panel title="Duyuru Gönder" icon="2000247">
+<panel title="Duyuru Gönder" icon="2000031">
     @if (!Model.GameConnected)
     {
         <div class="alert inline">Oyun sunucusu kapalı. Duyuru göndermek için oyun sunucusunu başlat.</div>
@@ -28,7 +28,7 @@
     </form>
 </panel>
 
-<panel title="Zamanlanmış Duyurular" icon="711394">
+<panel title="Zamanlanmış Duyurular" icon="116040">
     <div class="buttons" style="margin: 0 0 6px">
         <button type="button" data-dialog="announcement-0">Yeni duyuru</button>
     </div>
@@ -84,7 +84,7 @@
     </div>
 </panel>
 
-<panel title="Ücretli Yayın Kuyruğu" icon="713059">
+<panel title="Ücretli Yayın Kuyruğu" icon="711211">
     <div class="scroll" hx-get="@Url.Page("Index", "Queue")" hx-trigger="every 10s">
         <partial name="_Queue" model="Model" />
     </div>

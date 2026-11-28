@@ -25,10 +25,11 @@ public class AuthTests(WebFixture fixture)
     public async Task BannedAccountIsRefused()
     {
         string email = await fixture.CreateAccountAsync(authority: 5, status: 5);
-        var response = await WebFixture.PostFormAsync(this.Client(), "/giris",
+        var client = this.Client();
+        var response = await WebFixture.PostFormAsync(client, "/giris",
             new() { ["kullanici"] = email, ["sifre"] = "secret1" });
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("yasaklı", await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("yasaklı", await client.GetStringAsync("/"));
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public class AuthTests(WebFixture fixture)
         forwarded.Headers.Add("X-Forwarded-Uri", "/grafana/d/fetih-overview/overview");
         var redirect = await anon.SendAsync(forwarded);
         Assert.Equal(HttpStatusCode.Redirect, redirect.StatusCode);
-        Assert.Equal("/giris?donus=%2Fgrafana%2Fd%2Ffetih-overview%2Foverview", redirect.Headers.Location?.ToString());
+        Assert.Equal("/?donus=%2Fgrafana%2Fd%2Ffetih-overview%2Foverview", redirect.Headers.Location?.ToString());
 
         var player = await fixture.SignInAsync(WebFixture.Player, WebFixture.PlayerPassword);
         Assert.Equal(HttpStatusCode.Unauthorized, (await player.GetAsync("/auth/check")).StatusCode);

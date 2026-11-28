@@ -34,7 +34,7 @@ public static class AuthSetup
                 ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
             options.ExpireTimeSpan = TimeSpan.FromDays(7);
             options.SlidingExpiration = true;
-            options.LoginPath = "/giris";
+            options.LoginPath = "/";
             options.ReturnUrlParameter = "donus";
             options.Events.OnRedirectToLogin = context =>
             {

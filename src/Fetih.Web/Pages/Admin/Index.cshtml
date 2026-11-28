@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Yönetim paneli";
 }
-<panel title="Sunucu Durumu" icon="724426">
+<panel title="Sunucu Durumu" icon="726056">
     <div hx-get="@Url.Page("Index", "Status")" hx-trigger="every 5s">
         <partial name="/Pages/Admin/Server/_Status.cshtml" model="Model.Status" />
     </div>

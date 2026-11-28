@@ -14,7 +14,7 @@ public class ServerPageTests(WebFixture fixture)
         var client = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await client.GetAsync("/admin/server");
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/giris?donus=%2Fadmin%2Fserver", response.Headers.Location?.PathAndQuery);
+        Assert.Equal("/?donus=%2Fadmin%2Fserver", response.Headers.Location?.PathAndQuery);
     }
 
     [Theory]
@@ -29,7 +29,7 @@ public class ServerPageTests(WebFixture fixture)
 
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/admin/server")).StatusCode);
 
-        string page = await client.GetStringAsync("/giris");
+        string page = await client.GetStringAsync("/");
         string token = Regex.Match(page,
             "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"").Groups[1].Value;
 

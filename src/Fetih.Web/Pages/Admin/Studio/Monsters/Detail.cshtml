@@ -12,7 +12,7 @@
     <div class="alert inline">Stüdyo salt okunur modda; değişiklikler kaydedilemez, silinemez veya yeniden yüklenemez.</div>
 }
 
-<panel title="@(Model.IsNew ? "Yeni Canavar" : $"{Model.Input.Name} (#{Model.Input.Id})")" icon="711394">
+<panel title="@(Model.IsNew ? "Yeni Canavar" : $"{Model.Input.Name} (#{Model.Input.Id})")" icon="722000">
     @if (Model.ErrorMessage != null)
     {
         <div class="alert inline">@Model.ErrorMessage</div>
@@ -188,7 +188,7 @@
 {
     @if (Model.Spawns.Length > 0)
     {
-        <panel title="Doğma Alanları (@Model.Spawns.Length)" icon="711394">
+        <panel title="Doğma Alanları (@Model.Spawns.Length)" icon="1072050">
             <div class="scroll">
                 <table class="grid">
                     <thead>
@@ -215,7 +215,7 @@
 
     @if (Model.BossSpawns.Length > 0)
     {
-        <panel title="Boss Zamanlamaları (@Model.BossSpawns.Length)" icon="711394">
+        <panel title="Boss Zamanlamaları (@Model.BossSpawns.Length)" icon="2000050">
             <div class="scroll">
                 <table class="grid">
                     <thead>
@@ -241,7 +241,7 @@
 
     @if (Model.Drops.Length > 0)
     {
-        <panel title="Özel Ganimetler (@Model.Drops.Length)" icon="711394">
+        <panel title="Özel Ganimetler (@Model.Drops.Length)" icon="2000184">
             <div class="scroll">
                 <table class="grid">
                     <thead>

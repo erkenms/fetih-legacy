@@ -16,7 +16,7 @@ public class StudioPageTests(WebFixture fixture)
         var client = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await client.GetAsync("/admin/studio/changes");
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/giris?donus=%2Fadmin%2Fstudio%2Fchanges", response.Headers.Location?.PathAndQuery);
+        Assert.Equal("/?donus=%2Fadmin%2Fstudio%2Fchanges", response.Headers.Location?.PathAndQuery);
     }
 
     [Fact]
@@ -274,7 +274,7 @@ public class StudioPageTests(WebFixture fixture)
     {
         var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await WebFixture.PostFormAsync(client, "/giris", new() { ["kullanici"] = username, ["sifre"] = password });
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        WebFixture.AssertSignedIn(response);
         return client;
     }
 
@@ -284,7 +284,7 @@ public class StudioPageTests(WebFixture fixture)
         var match = Regex.Match(page, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"");
         if (!match.Success)
         {
-            page = await client.GetStringAsync("/giris");
+            page = await client.GetStringAsync("/");
             match = Regex.Match(page, "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"");
         }
         Assert.True(match.Success, "No anti-forgery token found");

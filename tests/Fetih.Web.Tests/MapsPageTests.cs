@@ -19,11 +19,11 @@ public class MapsPageTests(WebFixture fixture)
         var client = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var list = await client.GetAsync("/admin/maps");
         Assert.Equal(HttpStatusCode.Redirect, list.StatusCode);
-        Assert.Equal("/giris?donus=%2Fadmin%2Fmaps", list.Headers.Location?.PathAndQuery);
+        Assert.Equal("/?donus=%2Fadmin%2Fmaps", list.Headers.Location?.PathAndQuery);
 
         var detail = await client.GetAsync("/admin/maps/1002");
         Assert.Equal(HttpStatusCode.Redirect, detail.StatusCode);
-        Assert.Equal("/giris?donus=%2Fadmin%2Fmaps%2F1002", detail.Headers.Location?.PathAndQuery);
+        Assert.Equal("/?donus=%2Fadmin%2Fmaps%2F1002", detail.Headers.Location?.PathAndQuery);
     }
 
     [Fact]

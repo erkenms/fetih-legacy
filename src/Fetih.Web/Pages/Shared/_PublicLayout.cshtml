@@ -1,4 +1,4 @@
-@inject Fetih.Web.Game.GameRpc Game
+@inject Fetih.Web.Features.PublicSite.PublicSiteService Site
 @{
     string path = Context.Request.Path;
     bool signedIn = User.Identity?.IsAuthenticated == true;
@@ -6,6 +6,11 @@
         prefix
             ? (path.StartsWith(url, StringComparison.OrdinalIgnoreCase) ? "on" : "")
             : (string.Equals(path, url, StringComparison.OrdinalIgnoreCase) ? "on" : "");
+    var (online, players) = await Site.GetOnlineStatusAsync();
+    string time = WebTime.ToLocal(DateTime.UtcNow).ToString("HH:mm");
+    // Where the sign-in panel returns: the page that sent here to sign in, else this page
+    string? asked = Context.Request.Query["donus"];
+    string donus = Url.IsLocalUrl(asked) ? asked! : path + Context.Request.QueryString;
 }
 <!doctype html>
 <html lang="tr">
@@ -16,37 +21,24 @@
 <div class="site">
     <div class="site-top">
         <span>
-            @if (Game.Connected)
+            @if (online)
             {
                 <span class="online">Sunucu açık</span>
+                @if (players != null)
+                {
+                    <text> · @GameLabels.Number(players.Value) oyuncu çevrimiçi</text>
+                }
             }
             else
             {
                 <span class="offline">Sunucu kapalı</span>
             }
         </span>
-        <span>
-            @if (signedIn)
-            {
-                <text>Giriş yapan: <b>@User.Username()</b> | </text>
-                <a href="/hesabim">Hesabım</a><text> | </text>
-                @if (User.Has(Permission.AdminArea))
-                {
-                    <a href="/admin">Yönetim paneli</a><text> | </text>
-                }
-                <form method="post" asp-page="/Giris" asp-page-handler="Cikis"><button>Çıkış</button></form>
-            }
-            else
-            {
-                <a href="/giris">Giriş</a><text> | </text>
-                <a href="/kayit">Kayıt Ol</a>
-            }
-        </span>
+        <span>Sunucu saati: <b>@time</b></span>
     </div>
 
     <header class="site-header">
         <a class="logo" href="/">Fetih</a>
-        <div class="tagline">Klasik 5619 sunucusu</div>
     </header>
 
     <nav class="site-menu" aria-label="Ana menü">
@@ -66,14 +58,33 @@
 
     <div class="site-columns">
         <aside class="site-side">
-            <big-button kind="gold" href="/indir" note="İstemci, sürüm 5619">Oyunu İndir</big-button>
+            <big-button kind="gold" href="/indir">Oyunu İndir</big-button>
             @if (signedIn)
             {
-                <big-button kind="red" href="/hesabim" note="Hesap ayarların">Hesabım</big-button>
+                <panel title="Hesabım" icon="723103">
+                    <p class="signed-in">Giriş yapan: <b>@User.Username()</b></p>
+                    @if (User.Has(Permission.AdminArea))
+                    {
+                        <div class="menu"><a href="/admin">Yönetim paneli</a></div>
+                    }
+                    <form method="post" asp-page="/Giris" asp-page-handler="Cikis" class="sign-in">
+                        <button>Çıkış</button>
+                    </form>
+                </panel>
             }
             else
             {
-                <big-button kind="red" href="/kayit" note="Ücretsiz, bir dakika sürer">Hesap Oluştur</big-button>
+                <big-button kind="red" href="/kayit">Hesap Oluştur</big-button>
+                <panel title="Hesap Girişi" icon="2000164">
+                    <form method="post" asp-page="/Giris" class="sign-in">
+                        <input type="hidden" name="donus" value="@donus">
+                        <label for="kullanici">Hesap adı</label>
+                        <input id="kullanici" name="kullanici" type="text" autocomplete="username" required>
+                        <label for="sifre">Şifre</label>
+                        <input id="sifre" name="sifre" type="password" autocomplete="current-password" required>
+                        <button>Giriş</button>
+                    </form>
+                </panel>
             }
             @await RenderSectionAsync("Side", required: false)
         </aside>
@@ -81,9 +92,51 @@
             <partial name="_Flash" />
             @RenderBody()
         </main>
+        <aside class="site-side">
+            <panel title="Sunucu Durumu" icon="726056">
+                <table class="grid">
+                    <tbody>
+                    <tr>
+                        <td>Durum</td>
+                        <td class="num">
+                            @if (online)
+                            {
+                                <span class="tag good">Açık</span>
+                            }
+                            else
+                            {
+                                <span class="tag bad">Kapalı</span>
+                            }
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Çevrimiçi</td>
+                        <td class="num"><b>@(players != null ? GameLabels.Number(players.Value) : "—")</b></td>
+                    </tr>
+                    <tr>
+                        <td>Sunucu saati</td>
+                        <td class="num"><b>@time</b></td>
+                    </tr>
+                    <tr>
+                        <td>Sürüm</td>
+                        <td class="num"><b>5619</b></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </panel>
+            @await RenderSectionAsync("Right", required: false)
+        </aside>
     </div>
 
-    <div class="site-foot">Fetih Online</div>
+    <footer class="site-foot">
+        <nav>
+            <a href="#">İletişim</a> |
+            <a href="#">Kullanım Koşulları</a> |
+            <a href="#">Gizlilik</a> |
+            <a href="#">Oyun Kuralları</a>
+        </nav>
+        <div>© @DateTime.UtcNow.Year Fetih Online</div>
+    </footer>
 </div>
 </body>
 </html>

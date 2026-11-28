@@ -17,8 +17,7 @@ public class GirisTests(WebFixture fixture)
         var client = this.Client();
         var response = await WebFixture.PostFormAsync(client, "/giris",
             new() { ["kullanici"] = email, ["sifre"] = "secret1" });
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/admin", response.Headers.Location?.OriginalString);
+        WebFixture.AssertSignedIn(response);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/admin")).StatusCode);
     }
 
@@ -40,13 +39,13 @@ public class GirisTests(WebFixture fixture)
     }
 
     [Fact]
-    public async Task WrongPasswordShowsTheForm()
+    public async Task WrongPasswordComesBackWithTheError()
     {
         var client = this.Client();
         var response = await WebFixture.PostFormAsync(client, "/giris",
-            new() { ["kullanici"] = WebFixture.Player, ["sifre"] = "wrong1" });
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Hesap adı ya da şifre yanlış.", await response.Content.ReadAsStringAsync());
+            new() { ["kullanici"] = WebFixture.Player, ["sifre"] = "wrong1", ["donus"] = "/siralama" });
+        Assert.Equal("/siralama", response.Headers.Location?.OriginalString);
+        Assert.Contains("Hesap adı ya da şifre yanlış.", await client.GetStringAsync("/siralama"));
         Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/admin")).StatusCode);
     }
 
@@ -67,6 +66,6 @@ public class GirisTests(WebFixture fixture)
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var admin = await client.GetAsync("/admin");
         Assert.Equal(HttpStatusCode.Redirect, admin.StatusCode);
-        Assert.StartsWith("http://localhost/giris?donus=", admin.Headers.Location?.ToString());
+        Assert.StartsWith("http://localhost/?donus=", admin.Headers.Location?.ToString());
     }
 }

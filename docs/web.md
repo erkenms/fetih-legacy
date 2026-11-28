@@ -18,8 +18,9 @@ Copy Broadcasts: `Pages/Admin/Broadcasts/`.
 
 ## Permissions
 
-`/admin` needs `AdminArea`; signed out goes to `/giris`. More is `[Requires]`, on the page model
-(all its GETs) and on **every** `OnPost…` (`PagesTests` fails without it):
+`/admin` needs `AdminArea`; signed out goes to `/?donus=…`, where the panel on the left signs
+in (it posts to `/giris`, which has no page). More is `[Requires]`, on the page model (all its GETs)
+and on **every** `OnPost…` (`PagesTests` fails without it):
 
 ```csharp
 [Requires(Permission.Moderate)]
@@ -34,7 +35,7 @@ target (rank, ownership) go in the handler. Hide buttons with `User.Has(...)`.
 ## Pieces
 
 - `<panel title="…" icon="2000247">` (icon from `/assets/icons/items/`),
-  `<big-button kind="gold|red" href note>`, `<pager page pages>` (`?sayfa=N`),
+  `<big-button kind="gold|red" href>`, `<pager page pages>` (`?sayfa=N`),
   `<item-icon item="@id">`.
 - Plain `<table class="grid">`, `<button>` (`class="plain"` for the quiet one), `.form-row`,
   tabs as `<nav class="tabs"><a class="on" href="?sekme=…">`, `<span class="tag good">`.

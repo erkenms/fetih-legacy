@@ -7,7 +7,7 @@
 }
 
 <div class="cols-2">
-    <panel title="Hesap Bilgileri" icon="713059">
+    <panel title="Hesap Bilgileri" icon="723103">
         <table class="grid">
             <tbody>
             <tr><td>E-posta</td><td><b>@p.Username</b></td></tr>
@@ -17,7 +17,7 @@
         </table>
     </panel>
 
-    <panel title="Şifre Değiştir" icon="711394">
+    <panel title="Şifre Değiştir" icon="2000168">
         <form method="post" asp-page-handler="Password" class="narrow">
             @if (Model.PasswordError != null)
             {
@@ -46,7 +46,7 @@
     </panel>
 </div>
 
-<panel title="Karakterler" icon="200007">
+<panel title="Karakterler" icon="1040000">
     @if (p.Characters.Length > 0)
     {
         <div class="scroll">
@@ -79,7 +79,7 @@
     }
 </panel>
 
-<panel title="Son Oyun Girişleri" icon="2000247">
+<panel title="Son Oyun Girişleri" icon="2000207">
     @if (p.Logins.Length > 0)
     {
         <div class="scroll">

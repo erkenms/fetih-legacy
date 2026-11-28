@@ -7,13 +7,13 @@
     var liveWar = Model.GuildWar.Live;
 }
 
-<panel title="Sunucu Durumu" icon="724426">
+<panel title="Sunucu Durumu" icon="726056">
     <div hx-get="@Url.Page("Index", "Status")" hx-trigger="every 5s">
         <partial name="_Status" model="Model.Status" />
     </div>
 </panel>
 
-<panel title="Düzenli Yeniden Başlatma / Kapatma" icon="721080">
+<panel title="Düzenli Yeniden Başlatma / Kapatma" icon="2000207">
     @if (!Model.Status.GameConnected)
     {
         <div class="alert inline">Oyun sunucusu kapalı. Yeniden başlatma veya kapatma zamanlamak için sunucu açık olmalı.</div>
@@ -61,7 +61,7 @@
     }
 </panel>
 
-<panel title="Bakım Modu" icon="720027">
+<panel title="Bakım Modu" icon="460015">
     <p class="muted">
         Açıkken yalnızca GM hesapları (Moderatör ve üzeri) giriş yapabilir. Giriş yapmaya çalışan oyuncular
         istemcinin kendi bakım uyarısını görür. Aşağıdaki mesaj, açıldığında oyundan çıkarılan oyunculara gider.
@@ -94,7 +94,7 @@
     </form>
 </panel>
 
-<panel title="Günün Mesajı (MOTD)" icon="2000247">
+<panel title="Günün Mesajı (MOTD)" icon="2000234">
     <p class="muted">Her karakter giriş yaptığında bildirim satırları olarak gönderilir. Kapatmak için boş bırakın.</p>
     @if (Model.MotdError != null)
     {
@@ -112,7 +112,7 @@
     </form>
 </panel>
 
-<panel title="Lonca Savaşı" icon="723727">
+<panel title="Lonca Savaşı" icon="350003">
     <div class="buttons" style="justify-content: space-between; margin: 0 0 8px">
         <div>
             @if (liveWar == null)

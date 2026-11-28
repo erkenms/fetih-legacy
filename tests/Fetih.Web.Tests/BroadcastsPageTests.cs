@@ -14,7 +14,7 @@ public class BroadcastsPageTests(WebFixture fixture)
         var client = fixture.Factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await client.GetAsync("/admin/broadcasts");
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/giris?donus=%2Fadmin%2Fbroadcasts", response.Headers.Location?.PathAndQuery);
+        Assert.Equal("/?donus=%2Fadmin%2Fbroadcasts", response.Headers.Location?.PathAndQuery);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public class BroadcastsPageTests(WebFixture fixture)
     public async Task PlayerCannotPost()
     {
         var client = await fixture.SignInAsync(WebFixture.Player, WebFixture.PlayerPassword);
-        string page = await client.GetStringAsync("/giris");
+        string page = await client.GetStringAsync("/");
         var token = System.Text.RegularExpressions.Regex.Match(page,
             "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"").Groups[1].Value;
         var response = await client.PostAsync("/admin/broadcasts?handler=Delete", new FormUrlEncodedContent(

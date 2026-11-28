@@ -9,7 +9,7 @@
         .ToArray();
 }
 
-<panel title="Karakter Profili" icon="713059">
+<panel title="Karakter Profili" icon="2000050">
     <div class="profile-head">
         <div class="profile-id">
             <img class="avatar avatar-lg" src="@GameLabels.AvatarUrl(c.Avatar)" alt="@c.Name">
@@ -39,7 +39,7 @@
 </panel>
 
 <div class="cols-2">
-    <panel title="Bilgiler" icon="711394">
+    <panel title="Bilgiler" icon="711314">
         <table class="grid">
             <tbody>
             <tr><td>Sınıf</td><td>@GameLabels.ClassName(c.CurrentClass)</td></tr>
@@ -79,7 +79,7 @@
     <div>
         @if (c.Arena != null)
         {
-            <panel title="Arena" icon="200007">
+            <panel title="Arena" icon="2100085">
                 <table class="grid">
                     <tbody>
                     <tr><td>Puan</td><td class="num">@GameLabels.Number(c.Arena.Points)</td></tr>
@@ -92,7 +92,7 @@
 
         @if (c.Flowers != null)
         {
-            <panel title="Çiçekler" icon="724426">
+            <panel title="Çiçekler" icon="2000048">
                 <table class="grid">
                     <tbody>
                     <tr><td>Kırmızı Gül</td><td class="num">@GameLabels.Number(c.Flowers.RedRoses)</td></tr>
@@ -106,7 +106,7 @@
 
         @if (c.SubClasses.Length > 0)
         {
-            <panel title="Alt Sınıflar" icon="610120">
+            <panel title="Alt Sınıflar" icon="2000055">
                 <table class="grid">
                     <tbody>
                     @foreach (var s in c.SubClasses)

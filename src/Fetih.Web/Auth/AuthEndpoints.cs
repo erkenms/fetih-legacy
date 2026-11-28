@@ -23,7 +23,7 @@ public static class AuthEndpoints
 
         string? forwardedUri = http.Request.Headers["X-Forwarded-Uri"].FirstOrDefault();
         if (!string.IsNullOrEmpty(forwardedUri) && forwardedUri.StartsWith('/'))
-            return Results.Redirect($"/giris?donus={Uri.EscapeDataString(forwardedUri)}");
+            return Results.Redirect($"/?donus={Uri.EscapeDataString(forwardedUri)}");
 
         return Results.StatusCode(StatusCodes.Status401Unauthorized);
     }

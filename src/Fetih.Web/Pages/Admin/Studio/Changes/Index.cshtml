@@ -9,7 +9,7 @@
     <div class="alert inline">Stüdyo salt okunur modda; değişiklikler kaydedilemez, yeniden yüklenemez veya geri alınamaz.</div>
 }
 
-<panel title="Veri Bütünlüğü" icon="711394">
+<panel title="Veri Bütünlüğü" icon="081000">
     <p>
         <b>@Model.Integrity.CheckedFiles</b> dosya denetlendi:
         <span class="tag @(Model.Integrity.ErrorCount > 0 ? "bad" : "good")">@Model.Integrity.ErrorCount hata</span>
@@ -57,7 +57,7 @@
     }
 </panel>
 
-<panel title="Değişiklikler" icon="2000247">
+<panel title="Değişiklikler" icon="2000237">
     @if (!Model.GitAvailable)
     {
         <div class="alert inline">Git deposu bulunamadı; dosya farkları gösterilemiyor.</div>

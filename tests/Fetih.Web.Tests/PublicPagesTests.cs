@@ -108,7 +108,7 @@ public class PublicPagesTests(WebFixture fixture)
 
         (string Url, string Expected)[] pages =
         [
-            ("/", "Hoş Geldin"),
+            ("/", "Tüm haberler"),
             ("/?eniyi=soyluluk", "Kral"),
             ("/?eniyi=lonca", "Kartallar"),
             ("/?eniyi=arena", "Alp"),
@@ -124,7 +124,7 @@ public class PublicPagesTests(WebFixture fixture)
             ("/siralama/aile", "Bozkurtlar"),
             ("/karakter/2001", "Dövüş Ustası"),
             ("/lonca/110", "Kartallar"),
-            ("/haberler", "Depo geçmişinden son değişiklikler."),
+            ("/haberler", "<title>Haberler"),
             ("/indir", "oyun istemcisini indir"),
             ("/kayit", "E-posta adresi"),
         ];
@@ -147,7 +147,7 @@ public class PublicPagesTests(WebFixture fixture)
 
         var accountRedirect = await client.GetAsync("/hesabim");
         Assert.Equal(HttpStatusCode.Redirect, accountRedirect.StatusCode);
-        Assert.Equal("/giris?donus=%2Fhesabim", accountRedirect.Headers.Location?.PathAndQuery);
+        Assert.Equal("/?donus=%2Fhesabim", accountRedirect.Headers.Location?.PathAndQuery);
     }
 
     [Fact]
@@ -244,15 +244,14 @@ public class PublicPagesTests(WebFixture fixture)
             ["kullanici"] = email,
             ["sifre"] = "secret1",
         });
-        Assert.Equal(HttpStatusCode.OK, oldLogin.StatusCode);
-        Assert.Contains("Hesap adı ya da şifre yanlış.", await oldLogin.Content.ReadAsStringAsync());
+        Assert.Contains("Hesap adı ya da şifre yanlış.", await fresh.GetStringAsync("/"));
 
-        var newLogin = await WebFixture.PostFormAsync(fresh, "/giris", new()
+        await WebFixture.PostFormAsync(fresh, "/giris", new()
         {
             ["kullanici"] = email,
             ["sifre"] = "secret2",
         });
-        Assert.Equal(HttpStatusCode.Redirect, newLogin.StatusCode);
+        Assert.Contains("Giriş yapan", await fresh.GetStringAsync("/"));
     }
 
     [Fact]
@@ -270,7 +269,7 @@ public class PublicPagesTests(WebFixture fixture)
         string playerHtml = await player.GetStringAsync("/lonca/110");
         Assert.DoesNotContain("Loncayı Dağıt", playerHtml);
 
-        string girisPage = await player.GetStringAsync("/giris");
+        string girisPage = await player.GetStringAsync("/");
         string token = System.Text.RegularExpressions.Regex.Match(girisPage,
             "name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"").Groups[1].Value;
         var playerPost = await player.PostAsync("/lonca/110?handler=Disband", new FormUrlEncodedContent(

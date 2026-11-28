@@ -5,7 +5,7 @@
     ViewData["Title"] = g.Name;
 }
 
-<panel title="Lonca Profili" icon="410036">
+<panel title="Lonca Profili" icon="900470">
     <div class="profile-head">
         <div>
             <h1>@g.Name</h1>
@@ -29,7 +29,7 @@
 </panel>
 
 <div class="cols-2">
-    <panel title="Lonca Bilgileri" icon="711394">
+    <panel title="Lonca Bilgileri" icon="711314">
         <table class="grid">
             <tbody>
             <tr>
@@ -52,7 +52,7 @@
         </table>
     </panel>
 
-    <panel title="İlişkiler" icon="200007">
+    <panel title="İlişkiler" icon="2000234">
         <h3>Müttefikler</h3>
         @if (g.Allies.Length > 0)
         {
@@ -87,7 +87,7 @@
 
 @if (User.Has(Permission.ManageCharacters))
 {
-    <panel title="Yetkili İşlemleri" icon="713059">
+    <panel title="Yetkili İşlemleri" icon="2000039">
         @if (!Model.GameConnected)
         {
             <div class="alert inline">Oyun sunucusu kapalı. Loncayı dağıtmak için oyun sunucusu açık olmalı.</div>
@@ -99,7 +99,7 @@
     </panel>
 }
 
-<panel title="Üyeler (@g.Members.Length)" icon="724426">
+<panel title="Üyeler (@g.Members.Length)" icon="1040010">
     <div class="scroll">
         <table class="grid">
             <thead>
