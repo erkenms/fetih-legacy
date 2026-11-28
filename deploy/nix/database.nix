@@ -65,13 +65,13 @@ SQL
           GRANT SELECT ON fetih_account.account_authority TO 'fetih-prod-web'@'localhost';
           GRANT SELECT ON fetih_account.account_status TO 'fetih-prod-web'@'localhost';
           GRANT SELECT ON fetih_account.realm TO 'fetih-prod-web'@'localhost';
-          GRANT SELECT ON fetih_account.login TO 'fetih-prod-web'@'localhost';
+          GRANT SELECT ON fetih_account.logins TO 'fetih-prod-web'@'localhost';
 
           GRANT SELECT, INSERT, UPDATE ON fetih_account.account TO 'fetih-test-web'@'localhost';
           GRANT SELECT ON fetih_account.account_authority TO 'fetih-test-web'@'localhost';
           GRANT SELECT ON fetih_account.account_status TO 'fetih-test-web'@'localhost';
           GRANT SELECT ON fetih_account.realm TO 'fetih-test-web'@'localhost';
-          GRANT SELECT ON fetih_account.login TO 'fetih-test-web'@'localhost';
+          GRANT SELECT ON fetih_account.logins TO 'fetih-test-web'@'localhost';
 
           CREATE OR REPLACE VIEW fetih_account.grafana_account AS
           SELECT AccountID, AuthorityID, StatusID, Registered

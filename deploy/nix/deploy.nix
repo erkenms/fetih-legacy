@@ -120,7 +120,7 @@ in
         mv -Tf "$DEPLOY/test-web.new" "$DEPLOY/test-web"
 
         systemctl restart fetih-test-game fetih-test-web
-        systemctl start fetih-db-grants.service || true
+        systemctl restart fetih-db-grants.service || true
         echo "$MAIN_REV" > "$STATE/main.rev"
       fi
 
@@ -168,7 +168,7 @@ in
         mv -Tf "$DEPLOY/prod-web.new" "$DEPLOY/prod-web"
 
         systemctl restart fetih-account fetih-prod-game fetih-prod-web
-        systemctl start fetih-db-grants.service || true
+        systemctl restart fetih-db-grants.service || true
         echo "$LATEST_TAG" > "$STATE/prod.tag"
       fi
     '';
