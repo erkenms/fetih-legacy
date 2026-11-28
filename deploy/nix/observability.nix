@@ -134,7 +134,7 @@ in
     enable = true;
     listenAddress = "127.0.0.1";
     port = 9090;
-    stateDir = "prometheus";
+    stateDir = "fetih/prometheus";
     retentionTime = "30d";
     scrapeConfigs = [
       {
@@ -162,19 +162,11 @@ in
       listenAddress = "127.0.0.1";
       port = 9100;
       extraFlags = [
-        "--collector.textfile.directory=/var/lib/fetih/prometheus/textfile"
+        "--collector.textfile.directory=/var/lib/fetih/textfile"
         "--collector.filesystem.mount-points-exclude=^/(boot|dev|proc|run|sys)(/.*)?$"
       ];
     };
   };
-  # Keep Prometheus TSDB inside /var/lib/fetih/prometheus
-  systemd.services.prometheus.serviceConfig.StateDirectory = pkgs.lib.mkForce "";
-  systemd.services.prometheus.serviceConfig.WorkingDirectory = pkgs.lib.mkForce "/var/lib/fetih/prometheus";
-  systemd.services.prometheus.serviceConfig.ReadWritePaths = [ "/var/lib/fetih/prometheus" ];
-  systemd.services.prometheus.preStart = ''
-    install -d -m 0750 -o prometheus -g prometheus /var/lib/fetih/prometheus
-  '';
-  services.prometheus.extraFlags = [ "--storage.tsdb.path=/var/lib/fetih/prometheus" ];
 
   services.grafana = {
     enable = true;

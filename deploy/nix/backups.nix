@@ -26,7 +26,7 @@ in
       User = "fetih-backup";
       Group = "fetih-backup";
       LoadCredential = "r2:/var/lib/fetih/secrets/r2.env";
-      ReadWritePaths = [ "/var/lib/fetih/prometheus/textfile" ];
+      ReadWritePaths = [ "/var/lib/fetih/textfile" ];
       ReadOnlyPaths = [ "/run/mysqld" ];
       PrivateTmp = true;
     };
@@ -40,7 +40,7 @@ in
         | ${pkgs.gzip}/bin/gzip -c > "$tmp/$stamp.sql.gz"
       ${pkgs.rclone}/bin/rclone copyto "$tmp/$stamp.sql.gz" "r2:$R2_BUCKET/backups/hourly/$stamp.sql.gz"
 
-      prom="/var/lib/fetih/prometheus/textfile/backup.prom"
+      prom="/var/lib/fetih/textfile/backup.prom"
       printf 'fetih_backup_last_success_timestamp_seconds %s\n' "$(date +%s)" > "$prom.tmp"
       mv "$prom.tmp" "$prom"
     '';
@@ -64,7 +64,7 @@ in
       Type = "oneshot";
       User = "root";
       LoadCredential = "r2:/var/lib/fetih/secrets/r2.env";
-      ReadWritePaths = [ "/var/lib/fetih/prometheus/textfile" ];
+      ReadWritePaths = [ "/var/lib/fetih/textfile" ];
       PrivateTmp = true;
     };
     script = ''
@@ -89,7 +89,7 @@ in
 
       ${pkgs.rclone}/bin/rclone copy "$tmp/" "r2:$R2_BUCKET/backups/daily/$day/"
 
-      prom="/var/lib/fetih/prometheus/textfile/backup.prom"
+      prom="/var/lib/fetih/textfile/backup.prom"
       printf 'fetih_backup_last_success_timestamp_seconds %s\n' "$(date +%s)" > "$prom.tmp"
       chown fetih-backup:prometheus "$prom.tmp"
       mv "$prom.tmp" "$prom"

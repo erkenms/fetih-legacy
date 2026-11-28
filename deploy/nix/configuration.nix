@@ -54,7 +54,7 @@
     "d /var/lib/fetih/grafana 0700 grafana grafana -"
     "d /var/lib/fetih/loki 0750 loki loki -"
     "d /var/lib/fetih/prometheus 0750 prometheus prometheus -"
-    "d /var/lib/fetih/prometheus/textfile 0755 fetih-backup prometheus -"
+    "d /var/lib/fetih/textfile 0755 fetih-backup prometheus -"
     "d /var/lib/fetih/caddy 0750 caddy caddy -"
     "d /var/lib/fetih/client 0755 fetih-deploy root -"
     "d /var/lib/fetih/client/base 0755 fetih-deploy root -"
