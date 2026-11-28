@@ -21,6 +21,8 @@
 //                      for client and all)
 //   --url <url>        The production site, baked into launcher.json (or FETIH_URL; required
 //                      for client and all, used by every realm)
+//   --patch-url <url>  Where the launcher fetches patches, baked into launcher.json (or
+//                      FETIH_PATCH_URL; required for client and all)
 //   --maps all|ids     Render map tiles (all, or comma-separated map IDs like 1002,1036)
 //   --keep <N>         Number of manifest versions to retain during GC (default: 10)
 //
@@ -83,6 +85,7 @@ string? assetsOverride = null;
 string? patchOverride = null;
 string? ip = Environment.GetEnvironmentVariable("FETIH_ACCOUNT_IP");
 string? url = Environment.GetEnvironmentVariable("FETIH_URL");
+string? patchUrl = Environment.GetEnvironmentVariable("FETIH_PATCH_URL");
 HashSet<uint>? onlyMaps = null;
 var keepVersions = 10;
 var positionals = new List<string>();
@@ -114,6 +117,9 @@ for (var i = 0; i < rest.Length; i++)
                 break;
             case "--url":
                 url = Next("--url");
+                break;
+            case "--patch-url":
+                patchUrl = Next("--patch-url");
                 break;
             case "--maps":
                 var mapsArg = Next("--maps");
@@ -183,7 +189,7 @@ switch (command)
 
 int BuildClient()
 {
-    var launcher = LauncherBuild.Run(root, artDir, url);
+    var launcher = LauncherBuild.Run(root, artDir, url, patchUrl);
     return launcher == null ? 1 : ClientBuild.Run(clientInputsDir, baseDir, outDir, ip, launcher);
 }
 
@@ -208,6 +214,7 @@ static void PrintUsage()
           --patch <dir>                  Patch output (default: _CLIENT/patch)
           --ip <ipv4>                    Account server IPv4 for Server.dat (or FETIH_ACCOUNT_IP)
           --url <url>                    Production site for launcher.json (or FETIH_URL)
+          --patch-url <url>              Patch host for launcher.json (or FETIH_PATCH_URL)
           --maps all|ids                 Map tiles to render (all or comma-separated IDs)
           --keep <N>                     Manifest versions to retain during GC (default: 10)
         """);

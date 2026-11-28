@@ -11,7 +11,11 @@ public sealed record LauncherSettings
     [JsonPropertyName("url")]
     public required string Url { get; init; }
 
-    public Uri PatchBase => new($"{this.Url.TrimEnd('/')}/patch/");
+    // Where manifest.json, manifests/ and objects/ live
+    [JsonPropertyName("patch")]
+    public required string Patch { get; init; }
+
+    public Uri PatchBase => new($"{this.Patch.TrimEnd('/')}/");
 
     public Uri News => new($"{this.Url.TrimEnd('/')}/haberler?handler=launcher");
 

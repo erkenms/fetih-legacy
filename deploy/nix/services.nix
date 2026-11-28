@@ -331,31 +331,6 @@ in
     enable = true;
     dataDir = "/var/lib/fetih/caddy";
     extraConfig = ''
-      (patches) {
-        handle /patch/objects/* {
-          header Cache-Control "public, max-age=31536000, immutable"
-          root * /var/lib/fetih/client
-          file_server
-        }
-        handle /patch/manifests/* {
-          encode zstd gzip
-          header Cache-Control "public, max-age=31536000, immutable"
-          root * /var/lib/fetih/client
-          file_server
-        }
-        handle /patch/manifest.json {
-          encode zstd gzip
-          header Cache-Control "no-cache"
-          root * /var/lib/fetih/client
-          file_server
-        }
-        handle /download/Fetih.exe {
-          header Cache-Control "no-cache"
-          root * /var/lib/fetih/client/patch
-          file_server
-        }
-      }
-
       (grafana) {
         redir /grafana /grafana/ permanent
         handle /grafana/* {
@@ -368,7 +343,6 @@ in
       }
 
       fetihoyun.com {
-        import patches
         import grafana 127.0.0.1:5820
         handle {
           encode zstd gzip
@@ -377,7 +351,6 @@ in
       }
 
       mihenk.fetihoyun.com {
-        import patches
         import grafana 127.0.0.1:5821
         handle {
           encode zstd gzip

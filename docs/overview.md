@@ -14,7 +14,7 @@ Conquer Online server for the 5619 client.
 
 ```bash
 dotnet test Fetih.slnx
-dotnet run tools/build.cs all --ip <ip> --url <site>   # client, web assets, patches
+dotnet run tools/build.cs all --ip <ip> --url <site> --patch-url <patch host>   # client, web assets, patches
 ```
 
 Settings: `.config` files, or env like `FETIH_GAME_Database__Hostname=db`.

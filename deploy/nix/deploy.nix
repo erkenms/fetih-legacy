@@ -18,15 +18,7 @@ in
     script = ''
       set -euo pipefail
       source /run/credentials/fetih-client-base.service/r2
-      export R2_ENDPOINT="${r2.endpoint}"
-      export R2_BUCKET="${r2.bucket}"
-      export RCLONE_CONFIG_R2_TYPE=s3
-      export RCLONE_CONFIG_R2_PROVIDER=Cloudflare
-      export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
-      export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
-      export RCLONE_CONFIG_R2_ENDPOINT="$R2_ENDPOINT"
-      export RCLONE_CONFIG_R2_REGION=auto
-      export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+      ${r2.rcloneEnv}
 
       fetch_one() {
         local name="$1"
@@ -52,6 +44,36 @@ in
 
       fetch_one "co_5619" "${pins.co_5619}"
       fetch_one "fo_3105" "${pins.fo_3105}"
+    '';
+  };
+
+  # Run by fetih-deploy after a client build; run it by hand to upload what is on disk.
+  # Fails without r2.env, so a tag without its patches never reaches prod.
+  systemd.services.fetih-indir = {
+    description = "Upload the patch files and Fetih.exe to ${r2.indirUrl}";
+    wants = [ "network-online.target" ];
+    after = [ "network-online.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      LoadCredential = "r2:/var/lib/fetih/secrets/r2.env";
+    };
+    script = ''
+      set -euo pipefail
+      source /run/credentials/fetih-indir.service/r2
+      ${r2.rcloneEnv}
+      patch=/var/lib/fetih/client/patch
+      dest="r2:${r2.indirBucket}"
+      rclone() { ${pkgs.rclone}/bin/rclone "$@"; }
+      immutable="Cache-Control: public, max-age=31536000, immutable"
+
+      # Objects and versioned manifests first (sync also drops what the publisher collected),
+      # then the latest manifest that points at them
+      rclone sync "$patch/objects" "$dest/objects" --ignore-existing --header-upload "$immutable"
+      rclone sync "$patch/manifests" "$dest/manifests" --ignore-existing --header-upload "$immutable"
+      rclone copyto "$patch/manifest.json" "$dest/manifest.json" --header-upload "Cache-Control: no-cache"
+      if [ -f "$patch/download/Fetih.exe" ]; then
+        rclone copyto "$patch/download/Fetih.exe" "$dest/Fetih.exe" --header-upload "Cache-Control: no-cache"
+      fi
     '';
   };
 
@@ -149,8 +171,10 @@ in
             --assets /var/lib/fetih/client/assets \
             --patch /var/lib/fetih/client/patch \
             --ip 163.5.53.47 \
-            --url https://fetihoyun.com)
+            --url https://fetihoyun.com \
+            --patch-url ${r2.indirUrl})
           chmod -R a+rX /var/lib/fetih/client/built /var/lib/fetih/client/assets /var/lib/fetih/client/patch
+          systemctl start fetih-indir.service
         fi
 
         # Graceful countdown on production game server before switching

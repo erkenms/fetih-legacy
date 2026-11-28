@@ -5,11 +5,16 @@ using Fetih.Patch;
 // Returns the files the client build adds: Fetih.exe and launcher.json.
 static class LauncherBuild
 {
-    public static Dictionary<string, byte[]>? Run(string repoRoot, string artDir, string? url)
+    public static Dictionary<string, byte[]>? Run(string repoRoot, string artDir, string? url, string? patchUrl)
     {
         if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
         {
             Console.Error.WriteLine($"The site's address is required for the launcher: pass --url https://<domain> or set FETIH_URL (got '{url}')");
+            return null;
+        }
+        if (string.IsNullOrWhiteSpace(patchUrl) || !Uri.TryCreate(patchUrl, UriKind.Absolute, out var patchUri) || patchUri.Scheme is not ("http" or "https"))
+        {
+            Console.Error.WriteLine($"The patch host is required for the launcher: pass --patch-url https://<host> or set FETIH_PATCH_URL (got '{patchUrl}')");
             return null;
         }
         if (!File.Exists(Path.Combine(artDir, "Play", "Main.bmp")))
@@ -20,7 +25,7 @@ static class LauncherBuild
 
         var work = Path.Combine(repoRoot, "src", "Fetih.Launcher", "obj", "build");
         Directory.CreateDirectory(work);
-        var settings = new LauncherSettings { Url = url.TrimEnd('/') }.ToJson();
+        var settings = new LauncherSettings { Url = url.TrimEnd('/'), Patch = patchUrl.TrimEnd('/') }.ToJson();
         var settingsPath = Path.Combine(work, LauncherSettings.FileName);
         File.WriteAllBytes(settingsPath, settings);
 
@@ -63,7 +68,7 @@ static class LauncherBuild
         }
 
         var exe = File.ReadAllBytes(Path.Combine(output, "Fetih.exe"));
-        Console.WriteLine($"Launcher: {exe.Length / 1024 / 1024} MB, {url}");
+        Console.WriteLine($"Launcher: {exe.Length / 1024 / 1024} MB, {url}, patches from {patchUrl}");
         return new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["Fetih.exe"] = exe,

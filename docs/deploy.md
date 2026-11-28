@@ -15,8 +15,8 @@ Prometheus, Grafana (`/grafana/`, behind web sign-in). Open ports: `22`, `80`, `
 
 - Push to `main`: within 2 minutes `fetih-deploy` applies NixOS, resets `/var/lib/fetih/studio`
   to `main`, and restarts test (`Mihenk`).
-- Push a `v*` tag: `fetih-deploy` builds prod + `Fetih.exe` + low-zoom map assets, runs a
-  60s `gm.shutdown` countdown on Altay, then restarts prod.
+- Push a `v*` tag: `fetih-deploy` builds prod + `Fetih.exe` + low-zoom map assets, uploads the
+  patches to R2 (`fetih-indir`), runs a 60s `gm.shutdown` countdown on Altay, then restarts prod.
 - Studio on test edits `/var/lib/fetih/studio/src/Fetih.Game/Data` live; `/admin/studio/changes`
   copies a `git apply --3way` command to commit and push.
 
@@ -35,6 +35,13 @@ Upload the pinned client archives once, then push secrets anytime:
 ./deploy/upload-client-base.sh
 ./deploy/secrets.sh 163.5.53.47        # or r2|discord|admin
 ```
+
+## Patches (`indir.fetihoyun.com`)
+
+R2 bucket `fetih-indir`, public through its custom domain `indir.fetihoyun.com`: `Fetih.exe`,
+`manifest.json`, `manifests/`, `objects/`. Never put anything private in it; backups go to
+`fetih`. The R2 token needs read/write on both buckets. `systemctl start fetih-indir` uploads
+`/var/lib/fetih/client/patch` (its `download/Fetih.exe` goes to the root).
 
 ## Backups and restore
 

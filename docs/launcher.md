@@ -1,7 +1,7 @@
 # Launcher
 
-Players download only `Fetih.exe` (`/indir` → `/download/Fetih.exe`). It installs the game,
-keeps it in line with the server's manifest and starts it.
+Players download only `Fetih.exe` (`/indir` → `indir.fetihoyun.com/Fetih.exe`). It
+installs the game, keeps it in line with the server's manifest and starts it.
 
 - `src/Fetih.Patch`: manifest, publishing, the sync plan and downloads, `GameSetUp.ini`. Tested
   on any OS.
@@ -11,14 +11,14 @@ keeps it in line with the server's manifest and starts it.
   Turkish client (`--art`, default `_CLIENT/fo_3105`), not from git. DPI-aware: it scales the art
   itself.
 - `tools/build.cs client` builds it into the client with `launcher.json` (`--url`, the
-  production site). `patch` puts `Fetih.exe` in the manifest's
+  production site; `--patch-url`, where patches live). `patch` puts `Fetih.exe` in the manifest's
   `launcher` entry and copies it to `download/`.
 
 ## What it does
 
 - First start, from anywhere: installs to `%LOCALAPPDATA%\Programs\Fetih`, adds desktop and
   Start menu shortcuts and an uninstall entry under HKCU, starts from there.
-- Every start: `{url}/patch/manifest.json`, then self-update when its own entry
+- Every start: `{patch}/manifest.json`, then self-update when its own entry
   differs (`Fetih.new.exe --replace <pid>`), then the files: sizes and times against
   `.launcher/state.json`, a hash only on a mismatch (all with "Dosyaları onar" or `--repair`).
   16 objects at a time, each streamed into a temp file, verified, renamed; a failure starts that
@@ -33,8 +33,9 @@ keeps it in line with the server's manifest and starts it.
 
 ## Testing from a Windows VM
 
-Build the client pointing at the server or a local test build, then open `/indir` in the VM:
+Build the client pointing at the server or a local test build, serve the `--patch` folder at
+`--patch-url`, then run `download/Fetih.exe` in the VM:
 
 ```bash
-dotnet run tools/build.cs all --ip <ip> --url https://<domain>
+dotnet run tools/build.cs all --ip <ip> --url https://<domain> --patch-url https://<patch host>
 ```
