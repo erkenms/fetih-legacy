@@ -9,7 +9,7 @@ NixOS host (`163.5.53.47`) that pulls and builds from git itself.
 
 Shared: `Fetih.Account` (`9960`), MariaDB (Unix socket only), Caddy (`80`, `443`), Loki, Alloy,
 Prometheus, Grafana (`/grafana/`, behind web sign-in). Open ports: `22`, `80`, `443` (TCP+UDP),
-`9960`, `5816`, `5826`. State lives under `/var/lib/fetih/`.
+`9960`, `5816`, `5826`. App state lives under `/var/lib/fetih/` (infra services use their NixOS defaults).
 
 ## How updates deploy
 

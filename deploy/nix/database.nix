@@ -3,7 +3,6 @@
   services.mysql = {
     enable = true;
     package = pkgs.mariadb;
-    dataDir = "/var/lib/fetih/mysql";
     ensureDatabases = [ "fetih_account" "fetih_game" "fetih_game_test" ];
     settings.mysqld = {
       skip-networking = true;

@@ -329,7 +329,6 @@ in
 
   services.caddy = {
     enable = true;
-    dataDir = "/var/lib/fetih/caddy";
     extraConfig = ''
       (grafana) {
         redir /grafana /grafana/ permanent

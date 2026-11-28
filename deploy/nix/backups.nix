@@ -68,11 +68,14 @@ in
       ${pkgs.mariadb}/bin/mariadb-dump --single-transaction --databases fetih_account fetih_game \
         | ${pkgs.gzip}/bin/gzip -c > "$tmp/db.sql.gz"
 
-      if [ -f /var/lib/fetih/grafana/grafana.db ]; then
-        ${pkgs.sqlite}/bin/sqlite3 /var/lib/fetih/grafana/grafana.db ".backup '$tmp/grafana.db'"
-        ${pkgs.gzip}/bin/gzip -c "$tmp/grafana.db" > "$tmp/grafana.db.gz"
-        rm -f "$tmp/grafana.db"
-      fi
+      for db in /var/lib/grafana/data/grafana.db /var/lib/grafana/grafana.db; do
+        if [ -f "$db" ]; then
+          ${pkgs.sqlite}/bin/sqlite3 "$db" ".backup '$tmp/grafana.db'"
+          ${pkgs.gzip}/bin/gzip -c "$tmp/grafana.db" > "$tmp/grafana.db.gz"
+          rm -f "$tmp/grafana.db"
+          break
+        fi
+      done
 
       mkdir -p "$tmp/audit"
       find /var/lib/fetih/logs -type f -name '*-audit-*.jsonl' -exec cp --parents {} "$tmp/audit/" \; || true

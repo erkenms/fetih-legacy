@@ -59,7 +59,6 @@ in
 {
   services.loki = {
     enable = true;
-    dataDir = "/var/lib/fetih/loki";
     configuration = {
       auth_enabled = false;
       server = {
@@ -70,12 +69,12 @@ in
       };
       common = {
         instance_addr = "127.0.0.1";
-        path_prefix = "/var/lib/fetih/loki";
+        path_prefix = "/var/lib/loki";
         replication_factor = 1;
         ring.kvstore.store = "inmemory";
         storage.filesystem = {
-          chunks_directory = "/var/lib/fetih/loki/chunks";
-          rules_directory = "/var/lib/fetih/loki/rules";
+          chunks_directory = "/var/lib/loki/chunks";
+          rules_directory = "/var/lib/loki/rules";
         };
       };
       schema_config.configs = [{
@@ -108,7 +107,7 @@ in
         discover_log_levels = false;
       };
       compactor = {
-        working_directory = "/var/lib/fetih/loki/compactor";
+        working_directory = "/var/lib/loki/compactor";
         compaction_interval = "10m";
         retention_enabled = true;
         retention_delete_delay = "2h";
@@ -134,7 +133,6 @@ in
     enable = true;
     listenAddress = "127.0.0.1";
     port = 9090;
-    stateDir = "fetih/prometheus";
     retentionTime = "30d";
     scrapeConfigs = [
       {
@@ -170,7 +168,6 @@ in
 
   services.grafana = {
     enable = true;
-    dataDir = "/var/lib/fetih/grafana";
     settings = {
       server = {
         http_addr = "127.0.0.1";
