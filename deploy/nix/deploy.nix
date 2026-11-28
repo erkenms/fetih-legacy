@@ -160,6 +160,8 @@ in
     description = "Self-deploy main (NixOS + test) and latest v* tag (prod + client)";
     wants = [ "network-online.target" "fetih-client-base.service" ];
     after = [ "network-online.target" "fetih-client-base.service" "mysql.service" ];
+    # It runs nixos-rebuild itself
+    restartIfChanged = false;
     path = with pkgs; [
       git
       nix
@@ -200,61 +202,34 @@ in
       while true; do
         rm -f "$TRIGGER"
 
-        # 1. Fetch main + tags
         if [ ! -d "$REPOS/main/.git" ]; then
           git clone --branch main "${repoUrl}" "$REPOS/main"
         else
           git -C "$REPOS/main" fetch --prune --tags --force origin main
         fi
-
         MAIN_REV="$(git -C "$REPOS/main" rev-parse origin/main)"
         PREV_MAIN="$(cat "$STATE/main.rev" 2>/dev/null || true)"
-
-        if [ "$MAIN_REV" != "$PREV_MAIN" ]; then
-          git -C "$REPOS/main" checkout -f "$MAIN_REV"
-
-          # Apply NixOS configuration only when host/observability config changed
-          if changed_in "$REPOS/main" "$PREV_MAIN" "$MAIN_REV" flake.nix flake.lock deploy/nix observability; then
-            nixos-rebuild switch --flake "$REPOS/main#fetih" --no-write-lock-file
-          fi
-
-          # Reset Studio writable checkout to origin/main
-          if [ ! -d "$STUDIO/.git" ]; then
-            git clone --branch main "${repoUrl}" "$STUDIO"
-          else
-            git -C "$STUDIO" fetch --prune origin main
-          fi
-          git -C "$STUDIO" reset --hard "$MAIN_REV"
-          git -C "$STUDIO" clean -fd src/Fetih.Game/Data
-          chown -R fetih-test-web:fetih-test "$STUDIO"
-          chmod -R g+rX "$STUDIO"
-
-          # Build test services in parallel; unchanged derivations hit the Nix store cache
-          OLD_TEST_GAME="$(readlink -f "$DEPLOY/test-game" 2>/dev/null || true)"
-          OLD_TEST_WEB="$(readlink -f "$DEPLOY/test-web" 2>/dev/null || true)"
-          nix build --no-link --no-write-lock-file "$REPOS/main#fetih-game" "$REPOS/main#fetih-web"
-          nix build "$REPOS/main#fetih-game" --out-link "$DEPLOY/test-game.new" --no-write-lock-file
-          nix build "$REPOS/main#fetih-web" --out-link "$DEPLOY/test-web.new" --no-write-lock-file
-          NEW_TEST_GAME="$(readlink -f "$DEPLOY/test-game.new")"
-          NEW_TEST_WEB="$(readlink -f "$DEPLOY/test-web.new")"
-          mv -Tf "$DEPLOY/test-game.new" "$DEPLOY/test-game"
-          mv -Tf "$DEPLOY/test-web.new" "$DEPLOY/test-web"
-
-          RESTART_TEST=()
-          if [ "$NEW_TEST_GAME" != "$OLD_TEST_GAME" ]; then RESTART_TEST+=(fetih-test-game); fi
-          if [ "$NEW_TEST_WEB" != "$OLD_TEST_WEB" ]; then RESTART_TEST+=(fetih-test-web); fi
-          if [ "''${#RESTART_TEST[@]}" -gt 0 ]; then
-            systemctl restart "''${RESTART_TEST[@]}"
-            systemctl restart fetih-db-grants.service || true
-          fi
-          echo "$MAIN_REV" > "$STATE/main.rev"
-        fi
-
-        # 2. Check latest v* tag for production + client
         LATEST_TAG="$(git -C "$REPOS/main" tag -l 'v*' --sort=-v:refname | head -n1 || true)"
         PREV_TAG="$(cat "$STATE/prod.tag" 2>/dev/null || true)"
 
-        if [ -n "$LATEST_TAG" ] && [ "$LATEST_TAG" != "$PREV_TAG" ]; then
+        if [ "$MAIN_REV" = "$PREV_MAIN" ] && [ "$LATEST_TAG" = "$PREV_TAG" ]; then
+          break
+        fi
+
+        git -C "$REPOS/main" checkout -f "$MAIN_REV"
+
+        # Studio's writable checkout follows main
+        if [ ! -d "$STUDIO/.git" ]; then
+          git clone --branch main "${repoUrl}" "$STUDIO"
+        else
+          git -C "$STUDIO" fetch --prune origin main
+        fi
+        git -C "$STUDIO" reset --hard "$MAIN_REV"
+        git -C "$STUDIO" clean -fd src/Fetih.Game/Data
+        chown -R fetih-test-web:fetih-test "$STUDIO"
+        chmod -R g+rX "$STUDIO"
+
+        if [ -n "$LATEST_TAG" ]; then
           if [ ! -d "$REPOS/prod/.git" ]; then
             git clone --tags "${repoUrl}" "$REPOS/prod"
           else
@@ -264,65 +239,33 @@ in
           PROD_REV="$(git -C "$REPOS/prod" rev-parse HEAD)"
           PREV_CLIENT_REV="$(cat "$STATE/client.rev" 2>/dev/null || true)"
 
-          OLD_PROD_ACCOUNT="$(readlink -f "$DEPLOY/prod-account" 2>/dev/null || true)"
-          OLD_PROD_GAME="$(readlink -f "$DEPLOY/prod-game" 2>/dev/null || true)"
-          OLD_PROD_WEB="$(readlink -f "$DEPLOY/prod-web" 2>/dev/null || true)"
-          nix build --no-link --no-write-lock-file \
-            "$REPOS/prod#fetih-account" \
-            "$REPOS/prod#fetih-game" \
-            "$REPOS/prod#fetih-web"
-          nix build "$REPOS/prod#fetih-account" --out-link "$DEPLOY/prod-account.new" --no-write-lock-file
-          nix build "$REPOS/prod#fetih-game" --out-link "$DEPLOY/prod-game.new" --no-write-lock-file
-          nix build "$REPOS/prod#fetih-web" --out-link "$DEPLOY/prod-web.new" --no-write-lock-file
-          NEW_PROD_ACCOUNT="$(readlink -f "$DEPLOY/prod-account.new")"
-          NEW_PROD_GAME="$(readlink -f "$DEPLOY/prod-game.new")"
-          NEW_PROD_WEB="$(readlink -f "$DEPLOY/prod-web.new")"
-
-          # Build client, low-zoom assets, and patches only when client/asset inputs changed (or never built)
-          if [ -d /var/lib/fetih/client/base/co_5619 ] && [ -d /var/lib/fetih/client/base/fo_3105 ]; then
-            if changed_in "$REPOS/prod" "$PREV_CLIENT_REV" "$PROD_REV" \
+          # Client, low-zoom assets and patches, only when their inputs changed (or never built)
+          if [ -d /var/lib/fetih/client/base/co_5619 ] && [ -d /var/lib/fetih/client/base/fo_3105 ] \
+            && changed_in "$REPOS/prod" "$PREV_CLIENT_REV" "$PROD_REV" \
               client tools src/Fetih.Launcher src/Fetih.Patch src/Fetih.Game/Data \
               src/Fetih.Web/Features/Maps/MapTileRenderer.cs deploy/nix/client-base.nix deploy/nix/r2.nix; then
-              (cd "$REPOS/prod" && dotnet run tools/build.cs all \
-                --base /var/lib/fetih/client/base/co_5619 \
-                --art /var/lib/fetih/client/base/fo_3105 \
-                --out /var/lib/fetih/client/built \
-                --assets /var/lib/fetih/client/assets \
-                --patch /var/lib/fetih/client/patch \
-                --ip 163.5.53.47 \
-                --url https://fetihoyun.com \
-                --patch-url ${r2.indirUrl})
-              chmod -R a+rX /var/lib/fetih/client/built /var/lib/fetih/client/assets /var/lib/fetih/client/patch
-              systemctl start fetih-indir.service
-              echo "$PROD_REV" > "$STATE/client.rev"
-            fi
+            (cd "$REPOS/prod" && dotnet run tools/build.cs all \
+              --base /var/lib/fetih/client/base/co_5619 \
+              --art /var/lib/fetih/client/base/fo_3105 \
+              --out /var/lib/fetih/client/built \
+              --assets /var/lib/fetih/client/assets \
+              --patch /var/lib/fetih/client/patch \
+              --ip 163.5.53.47 \
+              --url https://fetihoyun.com \
+              --patch-url ${r2.indirUrl})
+            chmod -R a+rX /var/lib/fetih/client/built /var/lib/fetih/client/assets /var/lib/fetih/client/patch
+            systemctl start fetih-indir.service
+            echo "$PROD_REV" > "$STATE/client.rev"
           fi
-
-          # Graceful countdown on production game server only when the game binary changed
-          if [ "$NEW_PROD_GAME" != "$OLD_PROD_GAME" ] && systemctl is-active --quiet fetih-prod-game.service && [ -x "$DEPLOY/prod-web/bin/Fetih.Web" ]; then
-            if "$DEPLOY/prod-web/bin/Fetih.Web" shutdown-game 127.0.0.1 5817 60 "Sunucu güncelleniyor ($LATEST_TAG)"; then
-              for _ in $(seq 1 95); do
-                systemctl is-active --quiet fetih-prod-game.service || break
-                sleep 1
-              done
-            fi
-          fi
-
-          mv -Tf "$DEPLOY/prod-account.new" "$DEPLOY/prod-account"
-          mv -Tf "$DEPLOY/prod-game.new" "$DEPLOY/prod-game"
-          mv -Tf "$DEPLOY/prod-web.new" "$DEPLOY/prod-web"
-
-          RESTART_PROD=()
-          if [ "$NEW_PROD_ACCOUNT" != "$OLD_PROD_ACCOUNT" ]; then RESTART_PROD+=(fetih-account); fi
-          if [ "$NEW_PROD_GAME" != "$OLD_PROD_GAME" ]; then RESTART_PROD+=(fetih-prod-game); fi
-          if [ "$NEW_PROD_WEB" != "$OLD_PROD_WEB" ]; then RESTART_PROD+=(fetih-prod-web); fi
-          if [ "''${#RESTART_PROD[@]}" -gt 0 ]; then
-            systemctl restart "''${RESTART_PROD[@]}"
-            systemctl restart fetih-db-grants.service || true
-          fi
-          echo "$LATEST_TAG" > "$STATE/prod.tag"
+          echo "$PROD_REV" > "$DEPLOY/prod.rev"
         fi
 
+        # Restarts exactly the services whose package or unit changed (prod game with a countdown)
+        nixos-rebuild switch --flake "$REPOS/main#fetih" --impure --no-write-lock-file
+        systemctl restart fetih-db-grants.service || true
+
+        echo "$MAIN_REV" > "$STATE/main.rev"
+        echo "$LATEST_TAG" > "$STATE/prod.tag"
         [ -f "$TRIGGER" ] || break
       done
     '';

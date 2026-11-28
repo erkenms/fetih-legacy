@@ -78,7 +78,15 @@
 
       nixosConfigurations.fetih = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
-        specialArgs = { inherit self; };
+        # fetih-deploy writes the latest v* tag's commit to prod.rev; reading it needs --impure
+        specialArgs = {
+          inherit self;
+          prod =
+            let rev = "/var/lib/fetih/deploy/prod.rev";
+            in if builtins.pathExists rev
+              then builtins.getFlake "github:erkenms/fetih/${nixpkgs.lib.fileContents rev}"
+              else self;
+        };
         modules = [
           disko.nixosModules.disko
           ./deploy/nix/disko.nix

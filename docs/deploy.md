@@ -14,13 +14,13 @@ Prometheus, Grafana (`/grafana/`, behind web sign-in). Open ports: `22`, `80`, `
 ## How updates deploy
 
 GitHub pushes hit `https://fetihoyun.com/_deploy` (HMAC-SHA256 signed), which triggers
-`fetih-deploy` immediately (it also runs once on boot):
+`fetih-deploy` immediately (it also runs once on boot). It runs `nixos-rebuild switch`, which restarts only the services whose package or unit changed.
+Test services come from `main`; prod services from the latest `v*` tag, whose commit the deploy
+writes to `/var/lib/fetih/deploy/prod.rev` (so the rebuild needs `--impure`).
 
-- Push to `main`: applies NixOS (only if `deploy/nix/`, `flake.*`, or `observability/` changed),
-  resets `/var/lib/fetih/studio` to `main`, and restarts only changed test services (`Mihenk`).
-- Push a `v*` tag: builds/restarts only changed prod services (skipping the 60s `gm.shutdown`
-  countdown when `Fetih.Game` didn't change), and rebuilds + uploads the client/patches to R2
-  (`fetih-indir`) only when client, launcher, patch, or game-data inputs changed.
+- Restarting `fetih-prod-game` always gives players a 60s countdown first (`ExecStop`).
+- A new tag also rebuilds + uploads the client/patches to R2 (`fetih-indir`) only when client,
+  launcher, patch, or game-data inputs changed.
 - Studio on test edits `/var/lib/fetih/studio/src/Fetih.Game/Data` live; `/admin/studio/changes`
   copies a `git apply --3way` command to commit and push.
 
@@ -65,3 +65,5 @@ mariadb -e "SHOW TABLES FROM restore_scratch; DROP DATABASE restore_scratch;"
 
 Boot the previous NixOS generation from the provider console, or run
 `nixos-rebuild switch --rollback` over SSH. A failed switch leaves the old generation running.
+Rebuild by hand with `systemctl start fetih-deploy`, not a bare `nixos-rebuild` (prod needs
+`--impure`).
