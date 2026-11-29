@@ -2,12 +2,16 @@
 set -euo pipefail
 
 # Builds client, web assets, and launcher patches locally, uploads patches to R2,
-# and optionally syncs client maps + web assets to the VPS.
-# Usage: ./deploy/publish-client.sh <server-ip> [user@host]
+# and syncs client maps + web assets to the VPS.
+# Reads deploy/.env if present (DEPLOY_HOST, DEPLOY_USER, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY).
+# Usage: ./deploy/publish-client.sh [server-ip] [user@host]
 
-SERVER_IP="${1:?Usage: publish-client.sh <server-ip> [user@host]}"
-TARGET="${2:-}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[[ -f "${ROOT}/deploy/.env" ]] && set -a && source "${ROOT}/deploy/.env" && set +a
+
+SERVER_IP="${1:-${DEPLOY_HOST:-}}"
+: "${SERVER_IP:?Set DEPLOY_HOST in deploy/.env or pass server-ip}"
+TARGET="${2:-${DEPLOY_HOST:+${DEPLOY_USER:-root}@${DEPLOY_HOST}}}"
 R2_ENDPOINT="${R2_ENDPOINT:-https://c5d0a890b5bb2397e192cef5873bdd90.r2.cloudflarestorage.com}"
 R2_INDIR_BUCKET="${R2_INDIR_BUCKET:-fetih-indir}"
 

@@ -2,10 +2,14 @@
 set -euo pipefail
 
 # Publishes self-contained linux-x64 binaries and deploys them to an Ubuntu server over SSH.
-# Usage: ./deploy/deploy.sh root@<ip>
+# Reads deploy/.env if present (DEPLOY_HOST, DEPLOY_USER).
+# Usage: ./deploy/deploy.sh [user@host]
 
-TARGET="${1:?Usage: deploy.sh <user@host>}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[[ -f "${ROOT}/deploy/.env" ]] && set -a && source "${ROOT}/deploy/.env" && set +a
+
+TARGET="${1:-${DEPLOY_HOST:+${DEPLOY_USER:-root}@${DEPLOY_HOST}}}"
+: "${TARGET:?Set DEPLOY_HOST in deploy/.env or pass user@host}"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
 

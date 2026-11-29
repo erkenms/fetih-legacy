@@ -49,8 +49,11 @@ sudo -u fetih sqlite3 /var/lib/fetih/account.db "UPDATE account SET AuthorityID 
 
 ## Deploy
 
+Copy `deploy/env.example` to `deploy/.env` (gitignored) with `DEPLOY_HOST`, `R2_ACCESS_KEY_ID`,
+and `R2_SECRET_ACCESS_KEY`, then:
+
 ```bash
-./deploy/deploy.sh root@<ip>
+./deploy/deploy.sh
 ```
 
 Publishes self-contained `linux-x64` binaries for all three servers, `rsync`s them plus
@@ -62,11 +65,11 @@ To auto-deploy on push to `main`, set `DEPLOY_KEY` (secret), `DEPLOY_HOST`, and
 ## Client & patches (`indir.fetihoyun.com`)
 
 ```bash
-R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... ./deploy/publish-client.sh <ip> root@<ip>
+./deploy/publish-client.sh
 ```
 
-Builds client, web assets, and patches locally, syncs maps + web assets to the VPS, and
-uploads patches + `Fetih.exe` to R2 (`fetih-indir`).
+Builds client, web assets, and patches locally using `deploy/.env`, syncs maps + web assets to
+the VPS, and uploads patches + `Fetih.exe` to R2 (`fetih-indir`).
 
 ## Backups
 
