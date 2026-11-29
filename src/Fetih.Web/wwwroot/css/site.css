@@ -742,14 +742,30 @@ details > .scroll {
   margin: 0 0 4px;
 }
 
-/* Section headings and links inside a menu box (both layouts) */
+/* Menus fill the box edge to edge so their rows read like buttons (both layouts) */
 
 .menu {
-  padding-top: 4px;
+  margin: 0 -10px;
+}
+
+.box-body > .menu:first-child {
+  margin-top: -8px;
+}
+
+.box-body > .menu:last-child {
+  margin-bottom: -8px;
+}
+
+/* A table alone in a box fills it edge to edge */
+
+.box-body > table.grid:only-child {
+  width: calc(100% + 20px);
+  margin: -8px -10px;
+  border: 0;
 }
 
 .menu h3 {
-  margin: 6px -10px 2px;
+  margin: 0;
   padding: 2px 10px;
   background: rgb(90 40 10 / 16%);
   border-top: 1px solid rgb(120 80 30 / 35%);
@@ -758,14 +774,20 @@ details > .scroll {
   color: #5a2a10;
 }
 
+.menu h3:first-child {
+  border-top: 0;
+}
+
 .menu a {
   display: block;
-  padding: 2px;
+  padding: 3px 10px;
+}
+
+.menu a:hover {
+  background: rgb(122 26 18 / 8%);
 }
 
 .menu a.on {
-  margin: 0 -10px;
-  padding: 2px 12px;
   background: rgb(122 26 18 / 16%);
   color: #4a0d08;
 }
