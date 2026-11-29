@@ -3,12 +3,23 @@ set -euo pipefail
 
 # Publishes self-contained linux-x64 binaries and deploys them to an Ubuntu server over SSH.
 # Reads deploy/.env if present (DEPLOY_HOST, DEPLOY_USER).
-# Usage: ./deploy/deploy.sh [user@host]
+# Restarts account and web immediately; game picks up the new binary at the 04:00 daily
+# restart unless --now is passed.
+# Usage: ./deploy/deploy.sh [--now] [user@host]
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 [[ -f "${ROOT}/deploy/.env" ]] && set -a && source "${ROOT}/deploy/.env" && set +a
 
-TARGET="${1:-${DEPLOY_HOST:+${DEPLOY_USER:-root}@${DEPLOY_HOST}}}"
+RESTART_GAME=false
+TARGET=""
+for arg in "$@"; do
+  if [[ "$arg" == "--now" ]]; then
+    RESTART_GAME=true
+  else
+    TARGET="$arg"
+  fi
+done
+TARGET="${TARGET:-${DEPLOY_HOST:+${DEPLOY_USER:-root}@${DEPLOY_HOST}}}"
 : "${TARGET:?Set DEPLOY_HOST in deploy/.env or pass user@host}"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
@@ -32,6 +43,11 @@ rsync -az --delete "${OUT}/web/" "${TARGET}:/opt/fetih/web/"
 rsync -az --delete "${ROOT}/data/" "${TARGET}:/opt/fetih/data/"
 rsync -az "${ROOT}/deploy/backup.sh" "${TARGET}:/opt/fetih/backup.sh"
 
-echo "Restarting services..."
-ssh "$TARGET" "chown -R fetih:fetih /opt/fetih && chmod +x /opt/fetih/backup.sh && systemctl restart fetih-account fetih-web fetih-game"
+if [[ "$RESTART_GAME" == "true" ]]; then
+  echo "Restarting account, web, and game..."
+  ssh "$TARGET" "chown -R fetih:fetih /opt/fetih && chmod +x /opt/fetih/backup.sh && systemctl restart fetih-account fetih-web fetih-game"
+else
+  echo "Restarting account and web (game staged for 04:00 restart; pass --now to restart immediately)..."
+  ssh "$TARGET" "chown -R fetih:fetih /opt/fetih && chmod +x /opt/fetih/backup.sh && systemctl restart fetih-account fetih-web"
+fi
 echo "Deploy complete."

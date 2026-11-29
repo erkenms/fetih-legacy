@@ -53,11 +53,14 @@ Copy `deploy/env.example` to `deploy/.env` (gitignored) with `DEPLOY_HOST`, `R2_
 and `R2_SECRET_ACCESS_KEY`, then:
 
 ```bash
-./deploy/deploy.sh
+./deploy/deploy.sh        # stages game for 04:00 restart; restarts account & web now
+./deploy/deploy.sh --now  # urgent fix: restarts game immediately too
 ```
 
 Publishes self-contained `linux-x64` binaries for all three servers, `rsync`s them plus
-`data/` to `/opt/fetih/`, and restarts the systemd services.
+`data/` to `/opt/fetih/`, and restarts `fetih-account` + `fetih-web`. `fetih-game` picks up
+the staged binary on its daily `04:00` maintenance restart (`systemctl restart fetih-game` via
+cron or systemd timer), or immediately with `--now` (or from `/admin/server`).
 
 To auto-deploy on push to `main`, set `DEPLOY_KEY` (secret), `DEPLOY_HOST`, and
 `DEPLOY_KNOWN_HOSTS` (variables) in GitHub.
