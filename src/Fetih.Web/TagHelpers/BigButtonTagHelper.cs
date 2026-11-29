@@ -3,7 +3,7 @@ namespace Fetih.Web.TagHelpers;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 
 // <big-button kind="gold" href="/indir">Oyunu İndir</big-button>:
-// the big glossy link, gold for download and red for sign-up.
+// the big glossy link, gold for download, red for sign-up, discord for Discord.
 public class BigButtonTagHelper : TagHelper
 {
     public string Kind { get; set; } = "red";
