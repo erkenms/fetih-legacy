@@ -41,7 +41,8 @@ public sealed class PublicAccountService(
     public async Task<(DbAccount? Account, string? Error)> RegisterAsync(
         HttpContext http, string? username, string? password, string? captchaToken, CancellationToken ct = default)
     {
-        using (var lease = this.registrations.AttemptAcquire(http.Connection.RemoteIpAddress?.ToString() ?? ""))
+        string ip = http.Connection.RemoteIpAddress?.ToString() ?? "";
+        using (var lease = this.registrations.AttemptAcquire(ip))
             if (!lease.IsAcquired)
                 return (null, "too_many_attempts");
 
@@ -50,15 +51,15 @@ public sealed class PublicAccountService(
             if (string.IsNullOrWhiteSpace(captchaToken))
                 return (null, "captcha_required");
 
-            string? ip = http.Connection.RemoteIpAddress?.ToString();
             if (!await captcha.VerifyAsync(captchaToken, ip, ct))
                 return (null, "captcha_failed");
         }
 
-        var (account, error) = await AccountsRepository.CreateAsync(username ?? "", password ?? "");
+        var (account, error) = await AccountsRepository.CreateAsync(username ?? "", password ?? "", ip);
         if (error != null || account == null)
             return (null, error ?? "invalid_username");
 
+        await AccountsRepository.RecordLoginAsync(account.AccountID, ip);
         var user = WebUser.Create(account);
         http.User = user;
         await http.SignInAsync(AuthSetup.Scheme, user);

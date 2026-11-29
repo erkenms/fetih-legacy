@@ -115,6 +115,7 @@ public sealed class MsgLoginProofC : MsgBase<Client>
         args.IPAddress = client.IPAddress;
 
         ulong token = await server.Rpc.CallAsync<ulong>("TransferAuth", args);
+        await Database.Repositories.AccountsRepository.RecordLoginAsync(client.Account.AccountID, client.IPAddress);
         await client.SendAsync(new MsgConnectEx(server.GameIPAddress, server.GamePort, token));
         LogEvents.For<MsgLoginProofC>(LogEvents.AccountLogin).Information(
             "{Username} (account {AccountId}) logged in from {IP}, redirected to realm {Realm}",

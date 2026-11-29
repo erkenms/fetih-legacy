@@ -19,7 +19,7 @@ public static class AccountsRepository
     }
 
     public static async Task<(DbAccount Account, string Error)> CreateAsync(
-        string username, string password)
+        string username, string password, string ipAddress = null)
     {
         username = username?.Trim().ToLowerInvariant();
         string error = AccountRules.CheckUsername(username)
@@ -36,6 +36,7 @@ public static class AccountsRepository
                     Email = username,
                     AuthorityID = 1,
                     StatusID = 1,
+                    IPAddress = string.IsNullOrWhiteSpace(ipAddress) ? null : ipAddress.Trim(),
                     Registered = DateTime.UtcNow
                 };
                 SetPassword(account, password);
@@ -44,8 +45,8 @@ public static class AccountsRepository
                 {
                     await db.SaveChangesAsync();
                     LogEvents.For(typeof(AccountsRepository), LogEvents.AccountCreated)
-                        .Information("Account {Username} created (account {AccountId})",
-                            username, account.AccountID);
+                        .Information("Account {Username} created (account {AccountId}) from {IPAddress}",
+                            username, account.AccountID, account.IPAddress ?? "cli");
                     return (account, null);
                 }
                 catch (DbUpdateException e) when (IsDuplicateKey(e))
@@ -59,6 +60,27 @@ public static class AccountsRepository
         LogEvents.For(typeof(AccountsRepository), LogEvents.AccountCreateFailed)
             .Warning("Account {Username} not created: {Reason}", username, error);
         return (null, error);
+    }
+
+    public static async Task RecordLoginAsync(uint accountId, string ipAddress)
+    {
+        if (accountId == 0 || string.IsNullOrWhiteSpace(ipAddress))
+            return;
+        try
+        {
+            using var db = new ServerDbContext();
+            db.Logins.Add(new DbLogin
+            {
+                AccountID = accountId,
+                Timestamp = DateTime.UtcNow,
+                IPAddress = ipAddress.Trim(),
+            });
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Two logins in the same timestamp tick for the same account
+        }
     }
 
     // Creates the initial authority-5 admin account if it does not exist yet; never modifies an existing account.

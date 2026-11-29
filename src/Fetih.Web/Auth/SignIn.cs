@@ -46,6 +46,7 @@ public sealed class SignIn(AccountStore accounts, WebConfiguration config)
         var user = WebUser.Create(account);
         await http.SignInAsync(AuthSetup.Scheme, user);
         http.User = user;
+        await Fetih.Account.Database.Repositories.AccountsRepository.RecordLoginAsync(account.AccountID, ip);
         LogEvents.For<SignIn>(WebEvents.Login).Information(
             "Web login by account {AccountId} from {IPAddress}", account.AccountID, ip);
         return null;
