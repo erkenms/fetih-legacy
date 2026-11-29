@@ -257,9 +257,9 @@ public sealed class AdminAnalyticsService(
             if (hours24 >= 12) { score += 35; flags.Add($"24s: {hours24:0.0} saat"); }
             else if (hours24 >= 8) { score += 15; flags.Add($"24s: {hours24:0.0} saat"); }
 
-            if (hours7d >= 40) { score += 30; flags.Add($"7g: {hours7d:0.0} saat"); }
-            if (streakMin >= 180) { score += 35; flags.Add($"Kesintisiz {streakMin / 60.0:0.1} saat"); }
-            else if (streakMin >= 120) { score += 15; flags.Add($"Kesintisiz {streakMin / 60.0:0.1} saat"); }
+            if (hours7d >= 40) { score += 30; flags.Add($"{days}g: {hours7d:0.0} saat"); }
+            if (streakMin >= 180) { score += 35; flags.Add($"Kesintisiz {streakMin / 60.0:0.0} saat"); }
+            else if (streakMin >= 120) { score += 15; flags.Add($"Kesintisiz {streakMin / 60.0:0.0} saat"); }
 
             if (kills >= 10000) { score += 30; flags.Add($"{kills:N0} öldürme"); }
             else if (kills >= 3000) { score += 10; flags.Add($"{kills:N0} öldürme"); }
@@ -316,9 +316,35 @@ public sealed class AdminAnalyticsService(
         {
             generatedUtc = DateTime.UtcNow,
             windowDays = days,
-            summary,
+            context = new
+            {
+                game = "Fetih Online (Conquer Online 5619 MMORPG)",
+                bucketIntervalMinutes = 5,
+                explanation = "Each entry in activityBuckets5m represents one 5-minute window where the character was actively performing actions (killing, attacking, jumping, chatting). Gaps between buckets mean the player was idle or offline. Look for inhuman unbroken streaks without breaks, extreme daily/weekly online hours, thousands of kills with zero chat, or flat robotic pacing.",
+            },
+            player = summary == null ? null : new
+            {
+                characterId = summary.CharacterId,
+                accountId = summary.AccountId,
+                characterName = summary.Name,
+                level = summary.Level,
+                heuristicSuspicionScore = summary.Score,
+                activeHoursLast24h = summary.Hours24h,
+                activeHoursInWindow = summary.Hours7d,
+                longestUnbrokenSessionMinutes = summary.LongestStreakMinutes,
+                killsInWindow = summary.Kills7d,
+                attacksInWindow = summary.Attacks7d,
+                jumpsInWindow = summary.Jumps7d,
+                chatMessagesInWindow = summary.Chats7d,
+                heuristicFlags = summary.Flags,
+            },
             activityBuckets5m = timeline,
-            recentEvents = recentLogs.Select(l => new { utc = l.Timestamp.ToString("yyyy-MM-dd HH:mm:ss"), l.Event, l.Message }),
+            recentEvents = recentLogs.Select(l => new
+            {
+                utc = l.Timestamp.ToString("yyyy-MM-dd HH:mm:ss"),
+                eventName = l.Event,
+                message = l.Message,
+            }),
         }, new JsonSerializerOptions { WriteIndented = true });
     }
 

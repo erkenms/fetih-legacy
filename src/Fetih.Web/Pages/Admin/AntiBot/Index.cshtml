@@ -2,6 +2,12 @@
 @model Fetih.Web.Pages.Admin.AntiBot.IndexModel
 @{
     ViewData["Title"] = "Anti-Bot";
+    string FormatDuration(int minutes)
+    {
+        int h = minutes / 60;
+        int m = minutes % 60;
+        return h > 0 ? (m > 0 ? $"{h} sa {m} dk" : $"{h} sa") : $"{m} dk";
+    }
 }
 <panel title="Anti-Bot Şüphe Puanları (Son @Model.Days gün)" icon="2000095">
     <form method="get" class="form-row">
@@ -25,8 +31,8 @@
                 <tr>
                     <th>Puan</th>
                     <th>Karakter</th>
-                    <th>24s</th>
-                    <th>@Model.Days g</th>
+                    <th>Son 24s</th>
+                    <th>Son @(Model.Days)g</th>
                     <th>En uzun seri</th>
                     <th>Öldürme</th>
                     <th>Sohbet</th>
@@ -51,9 +57,9 @@
                         }
                         <span class="muted">Sv.@c.Level</span>
                     </td>
-                    <td>@c.Hours24h.ToString("0.0")s</td>
-                    <td>@c.Hours7d.ToString("0.0")s</td>
-                    <td>@(c.LongestStreakMinutes / 60.0)s</td>
+                    <td>@c.Hours24h.ToString("0.0") sa</td>
+                    <td>@c.Hours7d.ToString("0.0") sa</td>
+                    <td>@FormatDuration(c.LongestStreakMinutes)</td>
                     <td>@c.Kills7d.ToString("N0")</td>
                     <td>@c.Chats7d</td>
                     <td>
