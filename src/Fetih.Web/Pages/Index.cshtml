@@ -87,25 +87,3 @@
         <div class="more"><a href="/siralama/@Model.BestTab">Tüm sıralama »</a></div>
     </panel>
 }
-
-<panel title="Haber Bandı" icon="711314">
-    @if (h.LatestNews.Length > 0)
-    {
-        <table class="grid">
-            <tbody>
-            @foreach (var item in h.LatestNews)
-            {
-                <tr>
-                    <td class="muted" style="white-space: nowrap">@GameLabels.Date(item.Date)</td>
-                    <td>@item.Subject</td>
-                </tr>
-            }
-            </tbody>
-        </table>
-    }
-    else
-    {
-        <p class="muted">Henüz kayıt yok.</p>
-    }
-    <div class="more"><a href="/haberler">Tüm haberler »</a></div>
-</panel>

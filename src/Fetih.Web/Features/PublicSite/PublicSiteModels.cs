@@ -7,8 +7,7 @@ public record PublicHomeResponse(
     LevelRankEntry[] TopPlayers,
     NobilityRankEntry[] TopNobility,
     GuildRankEntry[] TopGuilds,
-    ArenaRankEntry[] TopArena,
-    NewsEntry[] LatestNews);
+    ArenaRankEntry[] TopArena);
 
 public record GuildWarSummary(
     uint? HolderGuildId,
@@ -175,12 +174,3 @@ public record PublicGuildMember(
     byte Class,
     ushort Rank,
     uint Joined);
-
-public record NewsEntry(
-    string Hash,
-    string ShortHash,
-    DateTime Date,
-    string Subject,
-    string? Body);
-
-public record NewsPage(NewsEntry[] Items, int Total);

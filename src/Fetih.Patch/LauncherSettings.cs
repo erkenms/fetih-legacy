@@ -17,8 +17,6 @@ public sealed record LauncherSettings
 
     public Uri PatchBase => new($"{this.Patch.TrimEnd('/')}/");
 
-    public Uri News => new($"{this.Url.TrimEnd('/')}/haberler?handler=launcher");
-
     public static LauncherSettings Parse(ReadOnlySpan<byte> utf8Json) =>
         JsonSerializer.Deserialize(utf8Json, LauncherJsonContext.Default.LauncherSettings)
         ?? throw new InvalidDataException("launcher.json is empty.");

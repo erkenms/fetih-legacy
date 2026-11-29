@@ -31,16 +31,10 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
     public volatile string Status = "Sunucuya bağlanılıyor...";
     public long Total;
     public long Done => _sync?.DoneBytes ?? 0;
-    public volatile IReadOnlyList<(string Date, string Subject)>? News;
-    public volatile bool NewsFailed;
 
     string GameSetUpPath => SyncPlan.FullPath(root, GameSetUp.RelativePath);
 
-    public void Start()
-    {
-        _ = Task.Run(this.LoadNewsAsync);
-        this.Begin(repair);
-    }
+    public void Start() => this.Begin(repair);
 
     public void Retry() => this.Begin(false);
 
@@ -189,40 +183,9 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
         }
     }
 
-    public void OpenNews()
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo($"{settings.Url.TrimEnd('/')}/haberler") { UseShellExecute = true });
-        }
-        catch (Exception)
-        {
-            // No browser; nothing to do
-        }
-    }
-
     public ScreenMode ReadScreen() => GameSetUp.ReadScreen(this.GameSetUpPath);
 
     public void WriteScreen(ScreenMode mode) => GameSetUp.WriteScreen(this.GameSetUpPath, mode);
-
-    // The site's latest news as "date<TAB>subject" lines
-    async Task LoadNewsAsync()
-    {
-        try
-        {
-            var text = await _http.GetStringAsync(settings.News, _stop.Token);
-            this.News = text.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-                .Select(line => line.TrimEnd('\r').Split('\t', 2))
-                .Where(parts => parts.Length == 2)
-                .Select(parts => (parts[0], parts[1]))
-                .ToList();
-        }
-        catch (Exception)
-        {
-            this.NewsFailed = true;
-        }
-        this.Changed?.Invoke();
-    }
 
     void Set(Phase phase, string status)
     {

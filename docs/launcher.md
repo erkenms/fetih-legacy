@@ -28,7 +28,6 @@ installs the game, keeps it in line with the server's manifest and starts it.
 - First sync: `ini/GameSetUp.ini` gets high quality, as `play.exe` set it, and the screen's
     size as `Conquer.exe` sees it, full screen. After that only Ayarlar writes `[ScreenMode]`
   (record 4: [client-notes.md](client-notes.md)).
-- News on the parchment: `/haberler?handler=launcher`.
 - `Conquer.exe`'s own restart runs `Fetih.exe` (`client/patches.json`).
 
 ## Testing from a Windows VM

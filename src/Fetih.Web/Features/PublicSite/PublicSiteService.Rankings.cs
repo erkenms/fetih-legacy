@@ -389,8 +389,7 @@ public sealed partial class PublicSiteService
         LevelRankEntry[] TopPlayers,
         NobilityRankEntry[] TopNobility,
         GuildRankEntry[] TopGuilds,
-        ArenaRankEntry[] TopArena,
-        NewsEntry[] LatestNews);
+        ArenaRankEntry[] TopArena);
 
     internal sealed record NobilityBoardCache(
         NobilityRankEntry[] Entries,

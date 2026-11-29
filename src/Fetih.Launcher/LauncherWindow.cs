@@ -283,8 +283,6 @@ sealed unsafe class LauncherWindow
 
         if (_settingsOpen)
             this.DrawSettings(dc, art);
-        else
-            this.DrawNews(dc);
 
         this.DrawStatus(dc);
 
@@ -298,37 +296,6 @@ sealed unsafe class LauncherWindow
         // The hot list changed under the mouse: hover again on the next move
         if (_hot.Count != previousHot)
             _hover = -1;
-    }
-
-    // Like /haberler: bold subject, date on the right, dotted lines between
-    void DrawNews(nint dc)
-    {
-        var area = NewsArea;
-        this.Title(dc, "Sunucu Güncellemeleri", area.Left, area.Top);
-        var y = area.Top + 26;
-        var news = _updater.News;
-        if (news == null)
-        {
-            this.Text(dc, _bodyFont, Muted, _updater.NewsFailed ? "Haberler alınamadı." : "Haberler yükleniyor...",
-                new RECT(area.Left, y, area.Right, y + 18), DT_LEFT | DT_SINGLELINE);
-            return;
-        }
-
-        var bottom = area.Bottom - 22;
-        foreach (var (date, subject) in news)
-        {
-            var text = new RECT(area.Left, y, area.Right - 80, y + 32);
-            var height = Math.Min(this.Measure(dc, _boldFont, subject, text), 32);
-            if (y + height + 6 > bottom)
-                break;
-            this.Text(dc, _boldFont, Ink, subject, text with { Bottom = y + height }, DT_LEFT | DT_WORDBREAK | DT_END_ELLIPSIS);
-            this.Text(dc, _smallFont, Muted, date, new RECT(area.Right - 80, y + 2, area.Right, y + 16), DT_RIGHT | DT_SINGLELINE);
-            y += height + 5;
-            this.Dotted(dc, area.Left, area.Right, y);
-            y += 6;
-        }
-        this.Link(dc, new RECT(area.Right - 120, area.Bottom - 18, area.Right, area.Bottom), "Tüm haberler »",
-            _updater.OpenNews, DT_RIGHT);
     }
 
     void DrawSettings(nint dc, nint art)

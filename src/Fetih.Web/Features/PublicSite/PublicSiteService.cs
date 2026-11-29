@@ -14,7 +14,6 @@ using Microsoft.Extensions.Caching.Memory;
 public sealed partial class PublicSiteService(
     IMemoryCache cache,
     GameRpc rpc,
-    GitNewsService newsService,
     AuditLog audit)
 {
     public const int DefaultPageSize = 25;
@@ -37,9 +36,8 @@ public sealed partial class PublicSiteService(
             var topNobility = (await BuildNobilityBoardAsync(db)).Entries.Take(10).ToArray();
             var topGuilds = (await QueryGuildRankingAsync(db, "fund", 1, 10)).Items;
             var topArena = (await QueryArenaRankingAsync(db, "points", 1, 10)).Items;
-            var latestNews = (await newsService.GetNewsAsync(ct)).Take(5).ToArray();
 
-            return new HomeSnapshot(gw, topPlayers, topNobility, topGuilds, topArena, latestNews);
+            return new HomeSnapshot(gw, topPlayers, topNobility, topGuilds, topArena);
         });
 
         return new PublicHomeResponse(
@@ -49,8 +47,7 @@ public sealed partial class PublicSiteService(
             homeData.TopPlayers,
             homeData.TopNobility,
             homeData.TopGuilds,
-            homeData.TopArena,
-            homeData.LatestNews);
+            homeData.TopArena);
     }
 
     public async Task<(bool Online, int? Players)> GetOnlineStatusAsync() =>
@@ -215,14 +212,6 @@ public sealed partial class PublicSiteService(
             before: before, summary: $"Disbanded {name}");
         cache.Remove("public:home");
         return null;
-    }
-
-    public async Task<NewsPage> GetNewsAsync(int page = 1, int pageSize = 20, CancellationToken ct = default)
-    {
-        (page, pageSize) = NormalizePage(page, pageSize);
-        var all = await newsService.GetNewsAsync(ct);
-        var items = all.Skip((page - 1) * pageSize).Take(pageSize).ToArray();
-        return new NewsPage(items, all.Length);
     }
 
     internal static async Task<NobilityBoardCache> GetCachedNobilityBoardAsync(IMemoryCache cache)

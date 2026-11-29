@@ -91,10 +91,8 @@ builder.Services.AddSingleton<SignIn>();
 // Features
 builder.Services.AddOptions<PublicAccountOptions>().BindConfiguration("PublicAccount");
 builder.Services.AddHttpClient("captcha");
-builder.Services.AddHttpClient("news", c => c.Timeout = TimeSpan.FromSeconds(5));
 builder.Services.AddSingleton<ICaptchaVerifier, HttpCaptchaVerifier>();
 builder.Services.AddSingleton<PublicAccountService>();
-builder.Services.AddSingleton<GitNewsService>();
 builder.Services.AddSingleton<PublicSiteService>();
 builder.Services.AddSingleton<ItemCatalog>();
 builder.Services.AddSingleton<CatalogStore>();
