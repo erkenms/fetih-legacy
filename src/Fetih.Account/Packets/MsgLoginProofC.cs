@@ -45,7 +45,7 @@ public sealed class MsgLoginProofC : MsgBase<Client>
             return;
         }
 
-        var username = client.Account.Username;
+        var username = client.Account.Email;
         if (!srp.Verify(client.UsernameBytes, this.ClientPublicKey, this.ClientProof))
         {
             if (srp.ShortSessionSecret)

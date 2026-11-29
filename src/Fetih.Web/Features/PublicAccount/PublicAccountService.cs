@@ -63,7 +63,7 @@ public sealed class PublicAccountService(
         http.User = user;
         await http.SignInAsync(AuthSetup.Scheme, user);
         await audit.WriteAsync("account.register", "account", account.AccountID.ToString(),
-            summary: account.Username);
+            summary: account.Email);
         return (account, null);
     }
 
@@ -105,7 +105,7 @@ public sealed class PublicAccountService(
 
         return new MyAccountResponse(
             account.AccountID,
-            account.Username,
+            account.Email,
             account.AuthorityID,
             account.StatusID,
             DateTime.SpecifyKind(account.Registered, DateTimeKind.Utc),
@@ -129,7 +129,7 @@ public sealed class PublicAccountService(
         if (AccountRules.CheckPassword(newPassword ?? "") is string validationError)
             return validationError;
 
-        string? error = await AccountsRepository.SetPasswordAsync(account.Username, newPassword ?? "");
+        string? error = await AccountsRepository.SetPasswordAsync(account.Email, newPassword ?? "");
         if (error != null)
             return error;
 

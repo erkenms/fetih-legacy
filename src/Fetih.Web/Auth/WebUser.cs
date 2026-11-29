@@ -12,7 +12,7 @@ public static class WebUser
     public static ClaimsPrincipal Create(DbAccount account) =>
         new(new ClaimsIdentity(new[] {
             new Claim(ClaimTypes.NameIdentifier, account.AccountID.ToString()),
-            new Claim(ClaimTypes.Name, account.Username),
+            new Claim(ClaimTypes.Name, account.Email),
             new Claim(AuthorityClaim, account.AuthorityID.ToString()),
             new Claim(CheckedClaim, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString()),
         }, AuthSetup.Scheme));

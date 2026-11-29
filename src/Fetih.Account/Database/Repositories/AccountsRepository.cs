@@ -14,7 +14,7 @@ public static class AccountsRepository
         using var db = new ServerDbContext();
         return await db.Accounts.Include(x => x.Authority)
             .Include(x => x.Status)
-            .Where(x => x.Username == username)
+            .Where(x => x.Email == username)
             .SingleOrDefaultAsync();
     }
 
@@ -27,13 +27,13 @@ public static class AccountsRepository
         if (error == null)
         {
             using var db = new ServerDbContext();
-            if (await db.Accounts.AnyAsync(x => x.Username == username))
+            if (await db.Accounts.AnyAsync(x => x.Email == username))
                 error = "username_taken";
             else
             {
                 var account = new DbAccount
                 {
-                    Username = username,
+                    Email = username,
                     AuthorityID = 1,
                     StatusID = 1,
                     Registered = DateTime.UtcNow
@@ -81,12 +81,12 @@ public static class AccountsRepository
             return false;
         }
 
-        if (await db.Accounts.AnyAsync(x => x.Username == username))
+        if (await db.Accounts.AnyAsync(x => x.Email == username))
             return false;
 
         var account = new DbAccount
         {
-            Username = username,
+            Email = username,
             AuthorityID = 5,
             StatusID = 1,
             Registered = DateTime.UtcNow
@@ -113,7 +113,7 @@ public static class AccountsRepository
             return error;
 
         using var db = new ServerDbContext();
-        var account = await db.Accounts.SingleOrDefaultAsync(x => x.Username == username);
+        var account = await db.Accounts.SingleOrDefaultAsync(x => x.Email == username);
         if (account == null)
             return "unknown_account";
 

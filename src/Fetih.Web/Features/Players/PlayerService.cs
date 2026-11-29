@@ -34,7 +34,7 @@ public sealed class PlayerService(GameRpc rpc, AuditLog audit)
 
         await using var accDb = new AccountDbContext();
         var accounts = await accDb.Accounts.AsNoTracking()
-            .Select(a => new { a.AccountID, a.Username, a.AuthorityID, a.StatusID, a.IPAddress })
+            .Select(a => new { a.AccountID, a.Email, a.AuthorityID, a.StatusID, a.IPAddress })
             .ToArrayAsync(ct);
 
         string? term = string.IsNullOrWhiteSpace(q) ? null : q.Trim();
@@ -45,12 +45,12 @@ public sealed class PlayerService(GameRpc rpc, AuditLog audit)
             bool online = c != null && onlineById.TryGetValue(c.CharacterID, out var live);
             if (onlineOnly && !online) continue;
             if (term != null &&
-                !a.Username.Contains(term, StringComparison.OrdinalIgnoreCase) &&
+                !a.Email.Contains(term, StringComparison.OrdinalIgnoreCase) &&
                 (c == null || !c.Name.Contains(term, StringComparison.OrdinalIgnoreCase)) &&
                 a.AccountID.ToString() != term)
                 continue;
 
-            rows.Add(new PlayerListItem(a.AccountID, a.Username, a.AuthorityID, a.StatusID, a.IPAddress,
+            rows.Add(new PlayerListItem(a.AccountID, a.Email, a.AuthorityID, a.StatusID, a.IPAddress,
                 c?.CharacterID, c?.Name, c?.Level ?? 0, c?.MapID ?? 0, online));
         }
 

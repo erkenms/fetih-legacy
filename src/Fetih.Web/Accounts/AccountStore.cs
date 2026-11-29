@@ -19,7 +19,7 @@ public sealed class AccountStore
         if (string.IsNullOrEmpty(username))
             return null;
         using var db = new ServerDbContext();
-        return await db.Accounts.AsNoTracking().SingleOrDefaultAsync(x => x.Username == username);
+        return await db.Accounts.AsNoTracking().SingleOrDefaultAsync(x => x.Email == username);
     }
 
     // The same accounts the account server turns away

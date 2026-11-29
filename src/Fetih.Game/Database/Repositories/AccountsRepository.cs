@@ -23,7 +23,7 @@ public static class AccountsRepository
         return await command.ExecuteNonQueryAsync() > 0;
     }
 
-    public static Task<UnbanResult> UnbanAsync(string username) => UnbanAsync("Username", username);
+    public static Task<UnbanResult> UnbanAsync(string email) => UnbanAsync("Email", email);
 
     public static Task<UnbanResult> UnbanAsync(uint accountID) => UnbanAsync("AccountID", accountID);
 
