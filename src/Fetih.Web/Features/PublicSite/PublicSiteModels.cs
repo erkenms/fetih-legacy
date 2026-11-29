@@ -7,7 +7,10 @@ public record PublicHomeResponse(
     LevelRankEntry[] TopPlayers,
     NobilityRankEntry[] TopNobility,
     GuildRankEntry[] TopGuilds,
-    ArenaRankEntry[] TopArena);
+    ArenaRankEntry[] TopArena,
+    NewCharacterEntry[] NewCharacters);
+
+public record NewCharacterEntry(uint CharacterId, string Name, ushort Avatar, byte Level, byte Class);
 
 public record GuildWarSummary(
     uint? HolderGuildId,

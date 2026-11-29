@@ -36,8 +36,14 @@ public sealed partial class PublicSiteService(
             var topNobility = (await BuildNobilityBoardAsync(db)).Entries.Take(10).ToArray();
             var topGuilds = (await QueryGuildRankingAsync(db, "fund", 1, 10)).Items;
             var topArena = (await QueryArenaRankingAsync(db, "points", 1, 10)).Items;
+            // No creation date is stored; IDs are handed out in order
+            var newCharacters = await db.Characters.AsNoTracking()
+                .OrderByDescending(c => c.CharacterID)
+                .Take(10)
+                .Select(c => new NewCharacterEntry(c.CharacterID, c.Name, c.Avatar, c.Level, c.CurrentClass))
+                .ToArrayAsync(ct);
 
-            return new HomeSnapshot(gw, topPlayers, topNobility, topGuilds, topArena);
+            return new HomeSnapshot(gw, topPlayers, topNobility, topGuilds, topArena, newCharacters);
         });
 
         return new PublicHomeResponse(
@@ -47,7 +53,8 @@ public sealed partial class PublicSiteService(
             homeData.TopPlayers,
             homeData.TopNobility,
             homeData.TopGuilds,
-            homeData.TopArena);
+            homeData.TopArena,
+            homeData.NewCharacters);
     }
 
     public async Task<(bool Online, int? Players)> GetOnlineStatusAsync() =>

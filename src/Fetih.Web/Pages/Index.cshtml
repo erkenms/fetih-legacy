@@ -3,28 +3,16 @@
 @{
     ViewData["Title"] = "Ana Sayfa";
     var h = Model.Home;
-    var war = h.GuildWar;
 }
 
-@section Right {
-    <panel title="Lonca Savaşı" icon="350003">
-        @if (war?.HolderGuildId != null && war.HolderGuildName != null)
-        {
-            <div style="text-align: center">
-                <div class="muted">Direk sahibi</div>
-                <a class="holder" href="/lonca/@war.HolderGuildId">@war.HolderGuildName</a>
-                @if (war.WinnerGuildId != null && war.WinnerGuildName != null)
-                {
-                    <div class="muted">Son kazanan: <a href="/lonca/@war.WinnerGuildId">@war.WinnerGuildName</a></div>
-                }
-            </div>
-        }
-        else
-        {
-            <p class="muted" style="text-align: center; margin: 0">Şu anda direği elinde tutan lonca yok.</p>
-        }
-    </panel>
+<panel title="Fetih Online'a Hoş Geldin" icon="610120">
+    <p>
+        Fetih Online, klasik <b>5619</b> sürüm Conquer Online sunucusudur.
+        Başlamak için <a href="/kayit">hesap oluştur</a> ve <a href="/indir">oyun istemcisini indir</a>.
+    </p>
+</panel>
 
+<div class="cols-2">
     <panel title="En İyiler" icon="2100085">
         <nav class="tabs">
             <a class="@(Model.BestTab == "seviye" ? "on" : null)" href="/?eniyi=seviye">Seviye</a>
@@ -32,7 +20,7 @@
             <a class="@(Model.BestTab == "lonca" ? "on" : null)" href="/?eniyi=lonca">Lonca</a>
             <a class="@(Model.BestTab == "arena" ? "on" : null)" href="/?eniyi=arena">Arena</a>
         </nav>
-        <table class="grid best">
+        <table class="grid">
             <tbody>
             @if (Model.BestTab == "seviye")
             {
@@ -41,6 +29,7 @@
                     <tr>
                         <td class="muted">@p.Rank.</td>
                         <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(p.Avatar)" alt=""><a href="/karakter/@p.CharacterId">@p.Name</a></span></td>
+                        <td>@GameLabels.ClassName(p.Class)</td>
                         <td class="num">@p.Level</td>
                     </tr>
                 }
@@ -52,6 +41,7 @@
                     <tr>
                         <td class="muted">@n.Rank.</td>
                         <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(n.Avatar)" alt=""><a href="/karakter/@n.CharacterId">@n.Name</a></span></td>
+                        <td>@GameLabels.ClassName(n.Class)</td>
                         <td class="num">@GameLabels.NobilityName(n.NobilityRank)</td>
                     </tr>
                 }
@@ -63,7 +53,8 @@
                     <tr>
                         <td class="muted">@g.Rank.</td>
                         <td><a href="/lonca/@g.GuildId">@g.Name</a></td>
-                        <td class="num">@g.MemberCount</td>
+                        <td>@(g.LeaderName ?? "—")</td>
+                        <td class="num">@g.MemberCount üye</td>
                     </tr>
                 }
             }
@@ -74,16 +65,36 @@
                     <tr>
                         <td class="muted">@a.Rank.</td>
                         <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(a.Avatar)" alt=""><a href="/karakter/@a.CharacterId">@a.Name</a></span></td>
+                        <td>@GameLabels.ClassName(a.Class)</td>
                         <td class="num">@GameLabels.Number(a.Points)</td>
                     </tr>
                 }
             }
             @if (Model.BestCount == 0)
             {
-                <tr><td colspan="3" class="empty">Henüz kayıt yok.</td></tr>
+                <tr><td colspan="4" class="empty">Henüz kayıt yok.</td></tr>
             }
             </tbody>
         </table>
         <div class="more"><a href="/siralama/@Model.BestTab">Tüm sıralama »</a></div>
     </panel>
-}
+
+    <panel title="Yeni Karakterler" icon="723103">
+        <table class="grid">
+            <tbody>
+            @foreach (var c in h.NewCharacters)
+            {
+                <tr>
+                    <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(c.Avatar)" alt=""><a href="/karakter/@c.CharacterId">@c.Name</a></span></td>
+                    <td>@GameLabels.ClassName(c.Class)</td>
+                    <td class="num">@c.Level</td>
+                </tr>
+            }
+            @if (h.NewCharacters.Length == 0)
+            {
+                <tr><td colspan="3" class="empty">Henüz kayıt yok.</td></tr>
+            }
+            </tbody>
+        </table>
+    </panel>
+</div>

@@ -6,7 +6,8 @@ References: İstanbul Kıyamet Vakti, Tibia's site, the old
 
 ## Do
 
-- Fixed ~1000px column on a dark textured background; side columns of boxes.
+- Fixed ~1000px column on a dark textured background; side columns of boxes, the same on
+  every page. A page's own menus and filters go in the middle.
 - Big game illustration header with the logo; textured menu band, bevelled dividers.
 - Boxes: leather title bar with a small item icon, parchment body.
 - Dense: small gaps, thin borders, lots per screen.
@@ -20,7 +21,7 @@ References: İstanbul Kıyamet Vakti, Tibia's site, the old
 
 Letter-spaced uppercase, Inter or modern UI fonts, thin gold hairlines, big empty space,
 rounded cards, pills, glowing dots, gradient washes, glass, hero text with a call to action,
-carousel dots, animated GIFs, marquees.
+carousel dots, animated GIFs, marquees, useless slop subtexts.
 
 ## Colors
 

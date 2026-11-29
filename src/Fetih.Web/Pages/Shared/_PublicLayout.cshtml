@@ -6,7 +6,8 @@
         prefix
             ? (path.StartsWith(url, StringComparison.OrdinalIgnoreCase) ? "on" : "")
             : (string.Equals(path, url, StringComparison.OrdinalIgnoreCase) ? "on" : "");
-    var (online, players) = await Site.GetOnlineStatusAsync();
+    var home = await Site.GetHomeAsync();
+    var (online, players, war) = (home.GameOnline, home.OnlinePlayers, home.GuildWar);
     string time = WebTime.ToLocal(DateTime.UtcNow).ToString("HH:mm");
     // Where the sign-in panel returns: the page that sent here to sign in, else this page
     string? asked = Context.Request.Query["donus"];
@@ -86,7 +87,6 @@
                     </form>
                 </panel>
             }
-            @await RenderSectionAsync("Side", required: false)
         </aside>
         <main class="site-main">
             <partial name="_Flash" />
@@ -124,7 +124,23 @@
                     </tbody>
                 </table>
             </panel>
-            @await RenderSectionAsync("Right", required: false)
+            <panel title="Lonca Savaşı" icon="350003">
+                @if (war?.HolderGuildId != null && war.HolderGuildName != null)
+                {
+                    <div style="text-align: center">
+                        <div class="muted">Direk sahibi</div>
+                        <a class="holder" href="/lonca/@war.HolderGuildId">@war.HolderGuildName</a>
+                        @if (war.WinnerGuildId != null && war.WinnerGuildName != null)
+                        {
+                            <div class="muted">Son kazanan: <a href="/lonca/@war.WinnerGuildId">@war.WinnerGuildName</a></div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="muted" style="text-align: center; margin: 0">Şu anda direği elinde tutan lonca yok.</p>
+                }
+            </panel>
         </aside>
     </div>
 

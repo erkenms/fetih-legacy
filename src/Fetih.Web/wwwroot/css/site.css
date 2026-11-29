@@ -383,6 +383,29 @@ form.inline {
   text-decoration: none;
 }
 
+/* A second level under tabs: plain links split by bars, the current one unlinked-looking */
+
+.subtabs {
+  margin: 0 0 6px;
+}
+
+.subtabs a + a::before {
+  content: '|';
+  display: inline-block;
+  margin: 0 6px;
+  color: #a88a5a;
+  font-weight: normal;
+}
+
+.box-body .subtabs a {
+  font-weight: normal;
+}
+
+.box-body .subtabs a.on {
+  color: #3b2614;
+  font-weight: bold;
+}
+
 /* Small labels in tables */
 
 .tag {

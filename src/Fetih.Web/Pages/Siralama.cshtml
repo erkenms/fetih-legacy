@@ -2,37 +2,15 @@
 @model SiralamaModel
 @{
     ViewData["Title"] = $"Sıralamalar · {Model.KindTitle}";
-    var war = Model.GuildWar;
 }
 
-@section Side {
-    <panel title="Sıralamalar" icon="2000252">
-        <div class="menu">
-            @foreach (var (slug, title) in SiralamaModel.Kinds)
-            {
-                <a class="@(Model.Kind == slug ? "on" : null)" href="/siralama/@slug">@title</a>
-            }
-        </div>
-    </panel>
-}
-
-@section Right {
-    <panel title="Lonca Savaşı" icon="350003">
-        @if (war?.HolderGuildId != null && war.HolderGuildName != null)
+<panel title="Sıralamalar" icon="2100085">
+    <nav class="tabs">
+        @foreach (var (slug, title) in SiralamaModel.Kinds)
         {
-            <div style="text-align: center">
-                <div class="muted">Direk sahibi</div>
-                <a class="holder" href="/lonca/@war.HolderGuildId">@war.HolderGuildName</a>
-            </div>
+            <a class="@(Model.Kind == slug ? "on" : null)" href="/siralama/@slug">@title</a>
         }
-        else
-        {
-            <p class="muted" style="text-align: center; margin: 0">Şu anda direği elinde tutan lonca yok.</p>
-        }
-    </panel>
-}
-
-<panel title="@Model.KindTitle" icon="2100085">
+    </nav>
     <p class="muted">Toplam: @GameLabels.Number(Model.Total)</p>
 
     @if (Model.Kind == "seviye")
@@ -55,14 +33,14 @@
     }
     else if (Model.Kind == "lonca")
     {
-        <nav class="tabs">
+        <nav class="subtabs">
             <a class="@(Model.GuildSort == "fon" ? "on" : null)" href="/siralama/lonca?sirala=fon">Gümüş fonu</a>
             <a class="@(Model.GuildSort == "uye" ? "on" : null)" href="/siralama/lonca?sirala=uye">Üye sayısı</a>
         </nav>
     }
     else if (Model.Kind == "arena")
     {
-        <nav class="tabs">
+        <nav class="subtabs">
             <a class="@(Model.ArenaMode == "puan" ? "on" : null)" href="/siralama/arena?mod=puan">Güncel puan</a>
             <a class="@(Model.ArenaMode == "onur" ? "on" : null)" href="/siralama/arena?mod=onur">Güncel onur</a>
             <a class="@(Model.ArenaMode == "sezon" ? "on" : null)" href="/siralama/arena?mod=sezon">Geçmiş sezonlar</a>
@@ -88,7 +66,7 @@
     }
     else if (Model.Kind == "cicek")
     {
-        <nav class="tabs">
+        <nav class="subtabs">
             @foreach (var (slug, _, label) in SiralamaModel.FlowerKinds)
             {
                 <a class="@(Model.FlowerSlug == slug ? "on" : null)" href="/siralama/cicek?cicek=@slug">@label</a>

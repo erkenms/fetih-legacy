@@ -52,8 +52,6 @@ public class SiralamaModel(PublicSiteService site) : PageModel
     public string KindTitle { get; private set; } = "Seviye";
     public int Total { get; private set; }
     public int Pages => Math.Max(1, (int)Math.Ceiling(this.Total / (double)PageSize));
-    public GuildWarSummary? GuildWar { get; private set; }
-
     public RankingPage<LevelRankEntry>? Level { get; private set; }
     public RankingPage<NobilityRankEntry>? Nobility { get; private set; }
     public RankingPage<GuildRankEntry>? Guilds { get; private set; }
@@ -74,8 +72,6 @@ public class SiralamaModel(PublicSiteService site) : PageModel
         var match = Kinds.FirstOrDefault(k => k.Slug == tur?.ToLowerInvariant());
         this.Kind = match.Slug ?? "seviye";
         this.KindTitle = match.Title ?? "Seviye";
-
-        this.GuildWar = (await site.GetHomeAsync(ct)).GuildWar;
 
         switch (this.Kind)
         {
