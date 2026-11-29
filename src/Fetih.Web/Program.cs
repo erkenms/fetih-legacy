@@ -5,10 +5,14 @@ using Fetih.Web;
 using Fetih.Web.Accounts;
 using Fetih.Web.Audit;
 using Fetih.Web.Auth;
-using Fetih.Web.Features;
+using Fetih.Web.Features.Board;
+using Fetih.Web.Features.Broadcasts;
+using Fetih.Web.Features.Players;
+using Fetih.Web.Features.PublicAccount;
+using Fetih.Web.Features.PublicSite;
+using Fetih.Web.Features.Server;
 using Fetih.Web.Game;
 using Fetih.Web.Pages;
-using Fetih.Web.Pages.Shared;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -73,19 +77,35 @@ Fetih.Game.Database.ServerDbContext.Configuration = new()
 };
 
 builder.WebHost.UseUrls(config.Web.Urls);
-// Serves wwwroot from the project folder when run from a build; a publish copies it instead
 builder.WebHost.UseStaticWebAssets();
 builder.Services.AddSingleton(config);
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddMemoryCache();
 builder.Services.AddDbContextFactory<WebDbContext>(options => options.UseMySql(
     config.Database.ConnectionString, MySqlServerVersion.LatestSupportedServerVersion));
+
 builder.Services.AddSingleton<AccountStore>();
 builder.Services.AddSingleton<AuditLog>();
 builder.Services.AddSingleton<GameRpc>();
-builder.Services.AddHostedService(services => services.GetRequiredService<GameRpc>());
+builder.Services.AddHostedService(sp => sp.GetRequiredService<GameRpc>());
 builder.Services.AddWebAuth(config);
 builder.Services.AddSingleton<SignIn>();
-// Pages keep Turkish letters as they are instead of &#x…; escapes
+
+// Features
+builder.Services.AddOptions<PublicAccountOptions>().BindConfiguration("PublicAccount");
+builder.Services.AddHttpClient("captcha");
+builder.Services.AddHttpClient("news", c => c.Timeout = TimeSpan.FromSeconds(5));
+builder.Services.AddSingleton<ICaptchaVerifier, HttpCaptchaVerifier>();
+builder.Services.AddSingleton<PublicAccountService>();
+builder.Services.AddSingleton<GitNewsService>();
+builder.Services.AddSingleton<PublicSiteService>();
+builder.Services.AddSingleton<PlayerService>();
+builder.Services.AddSingleton<ServerControlService>();
+builder.Services.AddSingleton<BoardService>();
+builder.Services.AddSingleton<BroadcastService>();
+builder.Services.AddSingleton<AnnouncementScheduler>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AnnouncementScheduler>());
+
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(options =>
     options.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(
         System.Text.Unicode.UnicodeRanges.All));
@@ -93,8 +113,6 @@ builder.Services.Configure<RouteOptions>(options => options.LowercaseUrls = true
 builder.Services.AddRazorPages(options =>
         options.Conventions.AuthorizeFolder("/Admin", Permissions.Policy(Permission.AdminArea)))
     .AddMvcOptions(options => options.Filters.Add<PageChecks>());
-foreach (var feature in FeatureRegistry.All)
-    feature.AddServices(builder.Services, config);
 
 if (config.Web.ForwardedHeaders)
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -108,11 +126,9 @@ var app = builder.Build();
 if (config.Web.ForwardedHeaders)
     app.UseForwardedHeaders();
 
-// Pages: errors and empty 403/404/503 answers render Pages/Hata
 app.UseExceptionHandler("/hata/500");
 app.UseStatusCodePagesWithReExecute("/hata/{0}");
 
-// Client art, built by tools/assets into web/assets. Pages show placeholders without it.
 string? assets = WebConfiguration.PathsSection.Resolve(config.Paths.AssetsDirectory);
 if (assets != null)
 {
@@ -125,13 +141,20 @@ if (assets != null)
 }
 
 app.UseStaticFiles();
-// After the error pages, so a re-executed /hata/… request is routed again
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-foreach (var feature in FeatureRegistry.All)
-    feature.MapRoot(app);
+app.MapGet("/healthz", async (IDbContextFactory<WebDbContext> factory, GameRpc game) =>
+{
+    static async Task<bool> ProbeAsync(Func<Task<bool>> f) { try { return await f(); } catch { return false; } }
+    await using var db = await factory.CreateDbContextAsync();
+    bool gameDb = await ProbeAsync(() => db.Database.CanConnectAsync());
+    bool accDb = await ProbeAsync(async () => { await using var a = new Fetih.Account.Database.ServerDbContext(); return await a.Database.CanConnectAsync(); });
+    string[] down = [.. gameDb ? [] : new[] { "game database" }, .. accDb ? [] : new[] { "account database" }, .. game.Connected ? [] : new[] { "game server" }];
+    return down.Length == 0 ? Results.Text("ok") : Results.Text("down: " + string.Join(", ", down), statusCode: StatusCodes.Status503ServiceUnavailable);
+}).AllowAnonymous();
+
 app.MapRazorPages();
 
 LogEvents.For<WebConfiguration>(WebEvents.Start).Information("Web listening on {Urls}", config.Web.Urls);

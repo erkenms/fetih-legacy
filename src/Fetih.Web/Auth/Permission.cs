@@ -2,17 +2,12 @@ namespace Fetih.Web.Auth;
 
 using Fetih.Game.States;
 
-// What a web user may do. Endpoints require a permission, never an authority level, so
-// moving a permission between roles is a change to Grants alone.
+// What a web user may do. Endpoints require a permission, never an authority level.
 public enum Permission
 {
     AdminArea,
-    ViewCatalogs,
-    ViewLive,
     Moderate,
     ManageCharacters,
-    Studio,
-    ManageAccounts,
     ServerControl,
 }
 
@@ -21,12 +16,8 @@ public static class Permissions
     public static Authority Minimum(Permission permission) => permission switch
     {
         Permission.AdminArea => Authority.Moderator,
-        Permission.ViewCatalogs => Authority.Moderator,
-        Permission.ViewLive => Authority.Moderator,
         Permission.Moderate => Authority.Moderator,
         Permission.ManageCharacters => Authority.GameMaster,
-        Permission.Studio => Authority.ProjectManager,
-        Permission.ManageAccounts => Authority.Administrator,
         Permission.ServerControl => Authority.Administrator,
         _ => Authority.Administrator,
     };

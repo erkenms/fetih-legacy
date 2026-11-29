@@ -14,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 // Errors are codes (invalid_countdown, already_running, …); a GameOfflineException means
 // the live game RPC could not be reached.
 public sealed class ServerControlService(
-    IDbContextFactory<ServerControlDbContext> factory, GameRpc rpc, AuditLog audit)
+    IDbContextFactory<WebDbContext> factory, GameRpc rpc, AuditLog audit)
 {
     public bool GameConnected => rpc.Connected;
 

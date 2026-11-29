@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 // Broadcasts sent now, the scheduled announcements and the paid broadcast queue. Errors are
 // codes (invalid_message, not_found, …); a GameOfflineException means nothing was sent.
 public sealed class BroadcastService(
-    IDbContextFactory<BroadcastsDbContext> factory, GameRpc rpc, AuditLog audit)
+    IDbContextFactory<WebDbContext> factory, GameRpc rpc, AuditLog audit)
 {
     public const int MaxTitleLength = 127;
     public const int MaxMessageLength = 512;

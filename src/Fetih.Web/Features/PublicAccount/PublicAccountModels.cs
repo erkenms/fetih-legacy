@@ -31,14 +31,3 @@ public record MyAccountResponse(
     DateTime Registered,
     MyCharacterSummary[] Characters,
     LoginHistoryEntry[] Logins);
-
-public sealed class PublicAccountFeature : IFeature
-{
-    public void AddServices(IServiceCollection services, WebConfiguration config)
-    {
-        services.AddOptions<PublicAccountOptions>().BindConfiguration("PublicAccount");
-        services.AddHttpClient("captcha");
-        services.AddSingleton<ICaptchaVerifier, HttpCaptchaVerifier>();
-        services.AddSingleton<PublicAccountService>();
-    }
-}

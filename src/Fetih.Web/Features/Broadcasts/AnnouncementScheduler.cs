@@ -2,11 +2,12 @@ namespace Fetih.Web.Features.Broadcasts;
 
 using Fetih.Core.Logging;
 using Fetih.Shared.Models.Admin;
+using Fetih.Web.Audit;
 using Fetih.Web.Game;
 using Microsoft.EntityFrameworkCore;
 
 public sealed class AnnouncementScheduler(
-    IDbContextFactory<BroadcastsDbContext> dbFactory,
+    IDbContextFactory<WebDbContext> dbFactory,
     GameRpc rpc) : BackgroundService
 {
     public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(15);
