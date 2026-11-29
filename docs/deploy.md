@@ -39,7 +39,7 @@ First admin account (once):
 
 ```bash
 sudo -u fetih /opt/fetih/account/Fetih.Account create-account <email> <password>
-mariadb fetih_account -e "UPDATE account SET AuthorityID = 6 WHERE Email = '<email>'"
+mariadb fetih_account -e "UPDATE account SET AuthorityID = 5 WHERE Email = '<email>'"
 ```
 
 ## Deploy

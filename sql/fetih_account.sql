@@ -105,12 +105,12 @@ CREATE TABLE `realm` (
   UNIQUE KEY `Name_UNIQUE` (`Name`),
   KEY `fk_realm_account_authority_idx` (`AuthorityID`),
   CONSTRAINT `fk_realm_account_authority` FOREIGN KEY (`AuthorityID`) REFERENCES `account_authority` (`authorityid`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8 COLLATE=utf8_bin;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 LOCK TABLES `realm` WRITE;
 /*!40000 ALTER TABLE `realm` DISABLE KEYS */;
-INSERT INTO `realm` VALUES (1,'Altay',1,'172.16.60.1','127.0.0.1',5816,5817),(2,'Mihenk',2,'127.0.0.1','127.0.0.1',5826,5827);
+INSERT INTO `realm` VALUES (1,'Altay',1,'172.16.60.1','127.0.0.1',5816,5817);
 /*!40000 ALTER TABLE `realm` ENABLE KEYS */;
 UNLOCK TABLES;
 
