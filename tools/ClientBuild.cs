@@ -7,17 +7,14 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-static class ClientBuild
-{
+static class ClientBuild {
     static readonly StringComparer Comparer = StringComparer.OrdinalIgnoreCase;
 
-    public static int Decrypt(string clientInputsDir, string baseClientDir, string encryptedPath)
-    {
+    public static int Decrypt(string clientInputsDir, string baseClientDir, string encryptedPath) {
         var keyPath = Path.Combine(clientInputsDir, "rsa.pem");
         var moduli = new List<BigInteger>();
         var exePath = Path.Combine(baseClientDir, "Conquer.exe");
-        if (File.Exists(exePath))
-        {
+        if (File.Exists(exePath)) {
             var exe = File.ReadAllBytes(exePath);
             if (Rsa.ReadModulus(exe) is { } tqModulus)
                 moduli.Add(tqModulus);
@@ -36,8 +33,7 @@ static class ClientBuild
         return 0;
     }
 
-    public static int Run(string clientInputsDir, string source, string output, string? accountIp, IReadOnlyDictionary<string, byte[]> generated)
-    {
+    public static int Run(string clientInputsDir, string source, string output, string? accountIp, IReadOnlyDictionary<string, byte[]> generated) {
         if (string.IsNullOrWhiteSpace(accountIp))
             return Fail("Account server IP is required: pass --ip <ipv4> or set FETIH_ACCOUNT_IP");
         if (!IPAddress.TryParse(accountIp, out var parsedIp) || parsedIp.AddressFamily != AddressFamily.InterNetwork || accountIp.Length > 15)
@@ -68,8 +64,7 @@ static class ClientBuild
             Directory.EnumerateDirectories(source, "*", SearchOption.AllDirectories).Select(d => Relative(source, d)), Comparer);
 
         var deleted = 0;
-        foreach (var line in File.ReadAllLines(Path.Combine(clientInputsDir, "delete.txt")))
-        {
+        foreach (var line in File.ReadAllLines(Path.Combine(clientInputsDir, "delete.txt"))) {
             var entry = line.Split('#')[0].Trim().Replace('\\', '/');
             if (entry.Length == 0)
                 continue;
@@ -87,8 +82,7 @@ static class ClientBuild
         var replaced = 0;
         var added = 0;
         if (Directory.Exists(overlay))
-            foreach (var path in Directory.EnumerateFiles(overlay, "*", SearchOption.AllDirectories))
-            {
+            foreach (var path in Directory.EnumerateFiles(overlay, "*", SearchOption.AllDirectories)) {
                 if (Path.GetFileName(path) is ".DS_Store" or ".gitkeep")
                     continue;
                 var key = Relative(overlay, path);
@@ -98,8 +92,7 @@ static class ClientBuild
                 files.Remove(key);
                 files[key] = path;
             }
-        foreach (var key in generated.Keys)
-        {
+        foreach (var key in generated.Keys) {
             if (files.ContainsKey(key))
                 return Fail($"{key} is built (the launcher); remove it from the client");
             files[key] = key;
@@ -153,13 +146,11 @@ static class ClientBuild
         var serverDatPlain = Encoding.ASCII.GetBytes(servers.Render(accountIp));
 
         var written = 0;
-        foreach (var (key, from) in files)
-        {
+        foreach (var (key, from) in files) {
             var to = Path.Combine(output, key);
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
             byte[]? bytes = generated.GetValueOrDefault(key);
-            if (Comparer.Equals(key, exeName))
-            {
+            if (Comparer.Equals(key, exeName)) {
                 bytes = File.ReadAllBytes(from);
                 Rsa.WriteModulus(bytes, ourKey.N);
             }
@@ -167,35 +158,29 @@ static class ClientBuild
                 bytes = Rsa.Encrypt(serverDatPlain, ourKey);
             else if (signed.TryGetValue(key, out var plaintext))
                 bytes = Rsa.Encrypt(from.StartsWith(overlay + Path.DirectorySeparatorChar) ? File.ReadAllBytes(from) : plaintext, ourKey);
-            if (Comparer.Equals(key, itemTypeName) && itemTypeEdits.Count > 0)
-            {
+            if (Comparer.Equals(key, itemTypeName) && itemTypeEdits.Count > 0) {
                 bytes ??= File.ReadAllBytes(from);
                 var (edited, error) = ItemTypeEdit.ApplyAll(bytes, itemTypeEdits);
                 if (error != null)
                     return Fail($"itemtype.json: {error}");
                 bytes = edited;
             }
-            if (flashByFile.TryGetValue(key, out var fileBitmaps))
-            {
+            if (flashByFile.TryGetValue(key, out var fileBitmaps)) {
                 var (swapped, error) = FlashBitmap.ApplyAll(bytes ?? File.ReadAllBytes(from), fileBitmaps, clientInputsDir);
                 if (error != null)
                     return Fail($"flash.json: {key}: {error}");
                 bytes = swapped;
             }
-            if (patchesByFile.TryGetValue(key, out var filePatches))
-            {
+            if (patchesByFile.TryGetValue(key, out var filePatches)) {
                 bytes ??= File.ReadAllBytes(from);
-                foreach (var patch in filePatches)
-                {
+                foreach (var patch in filePatches) {
                     var error = patch.Apply(bytes);
                     if (error != null)
                         return Fail($"patches.json: {key} at {patch.Offset} ({patch.Reason}): {error}");
                 }
             }
-            if (bytes != null)
-            {
-                if (!File.Exists(to) || !File.ReadAllBytes(to).AsSpan().SequenceEqual(bytes))
-                {
+            if (bytes != null) {
+                if (!File.Exists(to) || !File.ReadAllBytes(to).AsSpan().SequenceEqual(bytes)) {
                     File.WriteAllBytes(to, bytes);
                     written++;
                 }
@@ -212,11 +197,9 @@ static class ClientBuild
         }
 
         var stale = 0;
-        if (Directory.Exists(output))
-        {
+        if (Directory.Exists(output)) {
             foreach (var path in Directory.EnumerateFiles(output, "*", SearchOption.AllDirectories).ToList())
-                if (!files.ContainsKey(Relative(output, path)))
-                {
+                if (!files.ContainsKey(Relative(output, path))) {
                     File.Delete(path);
                     stale++;
                 }
@@ -233,8 +216,7 @@ static class ClientBuild
 
     static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
 
-    static int Fail(string message)
-    {
+    static int Fail(string message) {
         Console.Error.WriteLine(message);
         return 1;
     }
@@ -242,10 +224,8 @@ static class ClientBuild
     static string RealPath(string path) =>
         Directory.Exists(path) ? new DirectoryInfo(path).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? path : path;
 
-    sealed record ServerList(ServerGroup Group, List<ServerRealm> Realms)
-    {
-        public string Render(string ip)
-        {
+    sealed record ServerList(ServerGroup Group, List<ServerRealm> Realms) {
+        public string Render(string ip) {
             var sb = new StringBuilder();
             void Line(string s) => sb.Append(s).Append("\r\n");
 
@@ -266,8 +246,7 @@ static class ClientBuild
             Line("\t</table_structure>");
             Line("\t<table_data name=\"outenserver\">");
 
-            void Row(int id, string serverName, string serverIp, int serverPort, string flashName, string flashIcon, string flashHint, int child)
-            {
+            void Row(int id, string serverName, string serverIp, int serverPort, string flashName, string flashIcon, string flashHint, int child) {
                 Line("\t<row>");
                 Line($"\t\t<field name=\"id\">{id}</field>");
                 Line($"\t\t<field name=\"ServerName\">{Esc(serverName)}</field>");
@@ -282,8 +261,7 @@ static class ClientBuild
 
             Row(0, "", "", 0, "", "", "", 1);
             Row(1, "", "", 0, Group.FlashName, Group.FlashIcon, Group.FlashHint ?? "", Realms.Count);
-            for (var i = 0; i < Realms.Count; i++)
-            {
+            for (var i = 0; i < Realms.Count; i++) {
                 var r = Realms[i];
                 Row(101 + i, r.Name, ip, r.Port, r.FlashName ?? r.Name, r.FlashIcon, r.FlashHint ?? "", 0);
             }
@@ -300,8 +278,7 @@ static class ClientBuild
     sealed record ServerGroup(string FlashName, string FlashIcon, string? FlashHint = null);
     sealed record ServerRealm(string Name, int Port, string? FlashName, string FlashIcon, string? FlashHint = null);
 
-    static class Rsa
-    {
+    static class Rsa {
         // The client builds its 2048-bit modulus at run time from 64 MOV [ebp+disp], imm32
         // instructions (C7 85 disp32 imm32, then C7 45 disp8 imm32). Of the stored words s,
         // s[i] ^ s[i + 1] is modulus word (17 + i) % 64 and s[63] is word 16, words counted
@@ -313,8 +290,7 @@ static class ClientBuild
         const int BlockData = Block - 11;
         static readonly BigInteger Exponent = 65537;
 
-        public static BigInteger? ReadModulus(byte[] exe)
-        {
+        public static BigInteger? ReadModulus(byte[] exe) {
             if (FindModulus(exe) is not { } at)
                 return null;
             var stored = at.Select(o => BitConverter.ToUInt32(exe, o)).ToArray();
@@ -326,8 +302,7 @@ static class ClientBuild
             return new BigInteger(bytes, isUnsigned: true, isBigEndian: true);
         }
 
-        public static void WriteModulus(byte[] exe, BigInteger n)
-        {
+        public static void WriteModulus(byte[] exe, BigInteger n) {
             var at = FindModulus(exe) ?? throw new InvalidOperationException("No RSA modulus to replace");
             var bytes = ToBlock(n);
             var words = Enumerable.Range(0, 64).Select(i => (uint)(bytes[4 * i] << 24 | bytes[4 * i + 1] << 16 | bytes[4 * i + 2] << 8 | bytes[4 * i + 3])).ToArray();
@@ -339,16 +314,13 @@ static class ClientBuild
                 BitConverter.TryWriteBytes(exe.AsSpan(at[i]), stored[i]);
         }
 
-        static int[]? FindModulus(byte[] exe)
-        {
+        static int[]? FindModulus(byte[] exe) {
             var first = BitConverter.GetBytes(FirstStored);
-            for (var start = exe.AsSpan().IndexOf(first); start >= 0;)
-            {
+            for (var start = exe.AsSpan().IndexOf(first); start >= 0;) {
                 var at = new int[64];
                 at[0] = start;
                 var count = 1;
-                for (; count < 64; count++)
-                {
+                for (; count < 64; count++) {
                     var next = at[count - 1] + 4;
                     if (next + 2 > exe.Length || exe[next] != 0xC7 || exe[next + 1] is not (0x85 or 0x45))
                         break;
@@ -363,13 +335,11 @@ static class ClientBuild
         }
 
         // Gzip, cut into blocks with type 1 padding, each raised to the private exponent
-        public static byte[]? Decrypt(byte[] data, BigInteger n)
-        {
+        public static byte[]? Decrypt(byte[] data, BigInteger n) {
             if (data.Length == 0 || data.Length % Block != 0)
                 return null;
             var payload = new MemoryStream();
-            for (var i = 0; i < data.Length; i += Block)
-            {
+            for (var i = 0; i < data.Length; i += Block) {
                 var block = ToBlock(BigInteger.ModPow(new BigInteger(data.AsSpan(i, Block), isUnsigned: true, isBigEndian: true), Exponent, n));
                 var end = block.AsSpan(2).IndexOf((byte)0);
                 if (block[0] != 0 || block[1] != 1 || end < 8)
@@ -378,27 +348,23 @@ static class ClientBuild
             }
             payload.Position = 0;
             var plain = new MemoryStream();
-            try
-            {
+            try {
                 using var gzip = new GZipStream(payload, CompressionMode.Decompress);
                 gzip.CopyTo(plain);
             }
-            catch (InvalidDataException)
-            {
+            catch (InvalidDataException) {
                 return null;
             }
             return plain.ToArray();
         }
 
-        public static byte[] Encrypt(byte[] plain, Key key)
-        {
+        public static byte[] Encrypt(byte[] plain, Key key) {
             var compressed = new MemoryStream();
             using (var gzip = new GZipStream(compressed, CompressionLevel.SmallestSize))
                 gzip.Write(plain);
             var data = compressed.ToArray();
             var output = new MemoryStream();
-            for (var i = 0; i < data.Length; i += BlockData)
-            {
+            for (var i = 0; i < data.Length; i += BlockData) {
                 var chunk = data.AsSpan(i, Math.Min(BlockData, data.Length - i));
                 var block = new byte[Block];
                 block[1] = 1;
@@ -409,8 +375,7 @@ static class ClientBuild
             return output.ToArray();
         }
 
-        public static Key LoadKey(string path)
-        {
+        public static Key LoadKey(string path) {
             using var rsa = RSA.Create();
             rsa.ImportFromPem(File.ReadAllText(path));
             var p = rsa.ExportParameters(includePrivateParameters: true);
@@ -419,8 +384,7 @@ static class ClientBuild
             return new Key(new BigInteger(p.Modulus, isUnsigned: true, isBigEndian: true), new BigInteger(p.D, isUnsigned: true, isBigEndian: true));
         }
 
-        static byte[] ToBlock(BigInteger value)
-        {
+        static byte[] ToBlock(BigInteger value) {
             var bytes = value.ToByteArray(isUnsigned: true, isBigEndian: true);
             var block = new byte[Block];
             bytes.CopyTo(block, Block - bytes.Length);
@@ -431,10 +395,8 @@ static class ClientBuild
     }
 
     // Bytes as hex, spaces allowed: "ff 75 10"
-    sealed record Patch(string File, string Offset, string Original, string Patched, string Reason)
-    {
-        public string? Apply(byte[] bytes)
-        {
+    sealed record Patch(string File, string Offset, string Original, string Patched, string Reason) {
+        public string? Apply(byte[] bytes) {
             var offset = Convert.ToInt64(this.Offset, 16);
             var original = Convert.FromHexString(this.Original.Replace(" ", ""));
             var patched = Convert.FromHexString(this.Patched.Replace(" ", ""));
@@ -450,22 +412,18 @@ static class ClientBuild
         }
     }
 
-    sealed record ItemTypeEdit(uint Id, int Field, string Original, string Patched, string Reason)
-    {
-        public static (byte[]? Bytes, string? Error) ApplyAll(byte[] encrypted, List<ItemTypeEdit> edits)
-        {
+    sealed record ItemTypeEdit(uint Id, int Field, string Original, string Patched, string Reason) {
+        public static (byte[]? Bytes, string? Error) ApplyAll(byte[] encrypted, List<ItemTypeEdit> edits) {
             var plain = ItemTypeCipher.Decrypt(encrypted);
             var lines = Encoding.Latin1.GetString(plain).Split("\r\n");
             var byId = new Dictionary<uint, int>();
-            for (var i = 0; i < lines.Length; i++)
-            {
+            for (var i = 0; i < lines.Length; i++) {
                 var sep = lines[i].IndexOf("@@", StringComparison.Ordinal);
                 if (sep > 0 && uint.TryParse(lines[i].AsSpan(0, sep), out var id))
                     byId.TryAdd(id, i);
             }
 
-            foreach (var edit in edits)
-            {
+            foreach (var edit in edits) {
                 if (!byId.TryGetValue(edit.Id, out var index))
                     return (null, $"item {edit.Id} ({edit.Reason}): not found");
                 var fields = lines[index].Split("@@");
@@ -481,8 +439,7 @@ static class ClientBuild
         }
     }
 
-    sealed record FlashBitmap(string File, int Id, string Png, string Reason)
-    {
+    sealed record FlashBitmap(string File, int Id, string Png, string Reason) {
         const int DefineBitsLossless2 = 36, End = 0;
 
         // SWF: "FWS" or "CWS" (zlib after the 8-byte header), version, file length. The body
@@ -490,13 +447,11 @@ static class ClientBuild
         // count, then tags: u16 code << 6 | length, length 63 meaning a u32 length follows.
         // DefineBitsLossless2 is id u16, format u8 (5 = 32-bit), width u16, height u16, then
         // zlib of premultiplied ARGB rows.
-        public static (byte[]? Bytes, string? Error) ApplyAll(byte[] swf, List<FlashBitmap> swaps, string inputsDir)
-        {
+        public static (byte[]? Bytes, string? Error) ApplyAll(byte[] swf, List<FlashBitmap> swaps, string inputsDir) {
             if (swf.Length < 8 || swf[1] != 'W' || swf[2] != 'S' || swf[0] is not ((byte)'F' or (byte)'C'))
                 return (null, "not a SWF file");
             byte[] body;
-            if (swf[0] == 'C')
-            {
+            if (swf[0] == 'C') {
                 using var inflate = new ZLibStream(new MemoryStream(swf, 8, swf.Length - 8), CompressionMode.Decompress);
                 var inflated = new MemoryStream();
                 inflate.CopyTo(inflated);
@@ -510,19 +465,16 @@ static class ClientBuild
             var at = ((5 + 4 * (body[0] >> 3) + 7) >> 3) + 4;
             output.Write(body, 0, at);
             var done = new HashSet<int>();
-            while (at < body.Length)
-            {
+            while (at < body.Length) {
                 int start = at, header = BitConverter.ToUInt16(body, at), code = header >> 6, length = header & 63;
                 at += 2;
-                if (length == 63)
-                {
+                if (length == 63) {
                     length = BitConverter.ToInt32(body, at);
                     at += 4;
                 }
                 var tag = body.AsSpan(at, length);
                 at += length;
-                if (code == DefineBitsLossless2 && byId.TryGetValue(BitConverter.ToUInt16(tag), out var swap))
-                {
+                if (code == DefineBitsLossless2 && byId.TryGetValue(BitConverter.ToUInt16(tag), out var swap)) {
                     var (replaced, error) = swap.Replace(tag, inputsDir);
                     if (error != null)
                         return (null, $"bitmap {swap.Id} ({swap.Reason}): {error}");
@@ -550,8 +502,7 @@ static class ClientBuild
             return (result.ToArray(), null);
         }
 
-        (byte[]? Tag, string? Error) Replace(ReadOnlySpan<byte> tag, string inputsDir)
-        {
+        (byte[]? Tag, string? Error) Replace(ReadOnlySpan<byte> tag, string inputsDir) {
             int format = tag[2], width = BitConverter.ToUInt16(tag[3..]), height = BitConverter.ToUInt16(tag[5..]);
             if (format != 5)
                 return (null, $"expected a 32-bit bitmap, found format {format}");
@@ -563,8 +514,7 @@ static class ClientBuild
 
             var argb = new byte[width * height * 4];
             for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                {
+                for (var x = 0; x < width; x++) {
                     var c = png.GetPixel(x, y);
                     var i = (y * width + x) * 4;
                     argb[i] = c.Alpha;
@@ -580,15 +530,12 @@ static class ClientBuild
         }
     }
 
-    static class ItemTypeCipher
-    {
+    static class ItemTypeCipher {
         static readonly byte[] Key = CreateKey(0x2537);
 
-        public static byte[] Decrypt(byte[] data)
-        {
+        public static byte[] Decrypt(byte[] data) {
             var result = new byte[data.Length];
-            for (var i = 0; i < data.Length; i++)
-            {
+            for (var i = 0; i < data.Length; i++) {
                 var b = data[i] ^ Key[i % Key.Length];
                 var shift = i % 8;
                 result[i] = (byte)((b >> shift) | (b << (8 - shift)));
@@ -596,11 +543,9 @@ static class ClientBuild
             return result;
         }
 
-        public static byte[] Encrypt(byte[] data)
-        {
+        public static byte[] Encrypt(byte[] data) {
             var result = new byte[data.Length];
-            for (var i = 0; i < data.Length; i++)
-            {
+            for (var i = 0; i < data.Length; i++) {
                 var shift = i % 8;
                 int b = data[i];
                 result[i] = (byte)(((b << shift) | (b >> (8 - shift))) ^ Key[i % Key.Length]);
@@ -608,11 +553,9 @@ static class ClientBuild
             return result;
         }
 
-        static byte[] CreateKey(uint seed)
-        {
+        static byte[] CreateKey(uint seed) {
             var key = new byte[128];
-            for (var i = 0; i < key.Length; i++)
-            {
+            for (var i = 0; i < key.Length; i++) {
                 seed = seed * 214013 + 2531011;
                 key[i] = (byte)((seed >> 16) & 0x7FFF);
             }

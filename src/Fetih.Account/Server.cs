@@ -1,73 +1,69 @@
-namespace Fetih.Account
+namespace Fetih.Account;
+
+using System.Net.Sockets;
+using Fetih.Account.Database;
+using Fetih.Account.Packets;
+using Fetih.Account.States;
+using Fetih.Core.Logging;
+using Fetih.Network.Packets;
+using Fetih.Network.Sockets;
+
+internal sealed class Server : TcpServerListener<Client>
 {
-    using System;
-    using System.Net.Sockets;
-    using System.Threading;
-    using System.Threading.Tasks;
-    using Fetih.Account.Database;
-    using Fetih.Account.Packets;
-    using Fetih.Account.States;
-    using Fetih.Core.Logging;
-    using Fetih.Network.Packets;
-    using Fetih.Network.Sockets;
+    private readonly PacketProcessor<Client> Processor;
+    private readonly Task ProcessorTask;
 
-    internal sealed class Server : TcpServerListener<Client>
+    public Server(ServerConfiguration config)
+        : base(maxConn: config.Network.MaxConn,
+            maxConnPerIP: config.Network.MaxConnPerIP,
+            maxAttemptsPerMinute: config.Network.MaxAttemptsPerMinute,
+            loginTimeoutSeconds: config.Network.LoginTimeoutSeconds)
     {
-        private readonly PacketProcessor<Client> Processor;
-        private readonly Task ProcessorTask;
+        this.Processor = new PacketProcessor<Client>(this.ProcessAsync);
+        this.ProcessorTask = this.Processor.StartAsync(CancellationToken.None);
+    }
 
-        public Server(ServerConfiguration config)
-            : base(maxConn: config.Network.MaxConn,
-                maxConnPerIP: config.Network.MaxConnPerIP,
-                maxAttemptsPerMinute: config.Network.MaxAttemptsPerMinute,
-                loginTimeoutSeconds: config.Network.LoginTimeoutSeconds)
-        {
-            this.Processor = new PacketProcessor<Client>(this.ProcessAsync);
-            this.ProcessorTask = this.Processor.StartAsync(CancellationToken.None);
-        }
+    protected override async Task<Client> AcceptedAsync(Socket socket, Memory<byte> buffer)
+    {
+        uint partition = this.Processor.SelectPartition();
+        var client = new Client(socket, buffer, partition);
+        var seed = (uint)(await Kernel.NextAsync(10000, int.MaxValue));
+        await client.SendAsync(new MsgEncryptCode(seed));
+        return client;
+    }
 
-        protected override async Task<Client> AcceptedAsync(Socket socket, Memory<byte> buffer)
-        {
-            uint partition = this.Processor.SelectPartition();
-            var client = new Client(socket, buffer, partition);
-            var seed = (uint)(await Kernel.NextAsync(10000, int.MaxValue));
-            await client.SendAsync(new MsgEncryptCode(seed));
-            return client;
-        }
+    protected override void Received(Client actor, ReadOnlySpan<byte> packet)
+    {
+        this.Processor.Queue(actor, packet.ToArray());
+    }
 
-        protected override void Received(Client actor, ReadOnlySpan<byte> packet)
-        {
-            this.Processor.Queue(actor, packet.ToArray());
-        }
+    private async Task ProcessAsync(Client actor, byte[] packet)
+    {
+        if (!actor.Socket.Connected)
+            return;
 
-        private async Task ProcessAsync(Client actor, byte[] packet) 
+        var length = BitConverter.ToUInt16(packet, 0);
+        var type = (PacketType)BitConverter.ToUInt16(packet, 2);
+
+        try
         {
-            if (!actor.Socket.Connected)
+            MsgBase<Client> msg = PacketHandlers.Create(type);
+            if (msg == null)
+            {
+                LogEvents.For<Server>(LogEvents.PacketUnhandled).Warning(
+                    "Unhandled packet {PacketType} ({Length} bytes) from connection {ConnId}: {Hex}",
+                    type, length, actor.ConnId, Convert.ToHexString(packet));
                 return;
-
-            var length = BitConverter.ToUInt16(packet, 0);
-            var type = (PacketType)BitConverter.ToUInt16(packet, 2);
-
-            try
-            {
-                MsgBase<Client> msg = PacketHandlers.Create(type);
-                if (msg == null)
-                {
-                    LogEvents.For<Server>(LogEvents.PacketUnhandled).Warning(
-                        "Unhandled packet {PacketType} ({Length} bytes) from connection {ConnId}: {Hex}",
-                        type, length, actor.ConnId, Convert.ToHexString(packet));
-                    return;
-                }
-
-                msg.Decode(packet);
-                await msg.ProcessAsync(actor);
             }
-            catch (Exception e)
-            {
-                LogEvents.For<Server>(LogEvents.PacketError).Error(e,
-                    "Failed to process packet {PacketType} from connection {ConnId}",
-                    type, actor.ConnId);
-            }
+
+            msg.Decode(packet);
+            await msg.ProcessAsync(actor);
+        }
+        catch (Exception e)
+        {
+            LogEvents.For<Server>(LogEvents.PacketError).Error(e,
+                "Failed to process packet {PacketType} from connection {ConnId}",
+                type, actor.ConnId);
         }
     }
 }

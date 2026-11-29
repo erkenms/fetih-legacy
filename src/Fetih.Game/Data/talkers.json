@@ -2,93 +2,26 @@
 // one answer, which closes the dialog. Texts are from the original NPC scripts.
 {
   "talkers": [
-    {
-      "id": 4573, "face": 67, // GhoulKong, Desert City
-      "text": ["If only I were 10 years younger..."],
-      "reply": "In your dreams.",
-    },
-    {
-      "id": 30103, "face": 22, // StoneBandit, Desert City
-      "text": ["Go out from my sight or I will kill you."],
-      "reply": "I am busy.",
-    },
-    {
-      "id": 2000, "face": 67, // CloudSaint, market
-      "text": ["It's a chaotic world. Demons are ruining the peace. Will you be a Demon Exterminator to defend the peace when you reach level 120?"],
-      "reply": "Sure.",
-    },
-    {
-      "id": 4579, "face": 118, // NetPeddler, Bird Island
-      "text": [
-        "The Hut is at the center of Bird Island. It's owned by the Ruan brothers. Man, I'm so jealous. They are crazy rich.",
-        " I don't care if I'm poor, I won't be a bandit. Selling fishing supplies is a decent trade, and safer, too!",
-      ],
-      "reply": "As long as you're happy.",
-    },
-    {
-      "id": 4575, "face": 0, // TimeDoor, Bird Island
-      "text": ["These stone doors are cursed. They can only be opened with the Iron Poise owned by Ye Sheng (192,212) on Bird Island."],
-      "reply": "I'll pass.",
-    },
-    {
-      "id": 4576, "face": 0, // SeasonDoor
-      "text": ["These stone doors are all glowing with a strange aura. Break them open with the Iron Poise."],
-      "reply": "I'll pass.",
-    },
-    {
-      "id": 4577, "face": 0, // DreamDoor
-      "text": ["Take these stone doors seriously. They are cursed and can only be opened with the Iron Poise."],
-      "reply": "I'll pass.",
-    },
-    { "id": 4587, "face": 0, "text": ["This stone pillar looks mysterious..."], "reply": "Yeah..." }, // SparrowPillar
-    { "id": 4588, "face": 0, "text": ["This stone pillar looks mysterious..."], "reply": "Yeah..." }, // DragonPillar
-    { "id": 4589, "face": 0, "text": ["This stone pillar looks mysterious..."], "reply": "Yeah..." }, // TigerPillar
-    { "id": 4590, "face": 0, "text": ["This stone pillar looks mysterious..."], "reply": "Yeah..." }, // LeopardPillar
-    { "id": 4591, "face": 0, "text": ["The Teleport Platform looks mysterious..."], "reply": "Yeah..." }, // Platform
-    {
-      "id": 8396, "face": 67, // BoldBoy
-      "text": ["Good and Evil each have their own destiny. I hope people in this world can find their place."],
-      "reply": "Nice to meet you.",
-    },
-    {
-      "id": 425, "face": 91, // OldGeneralYang, Birth Village
-      "text": ["Welcome! The Recruit Master is waiting for you! Go speak to him, and find out more about this new world!"],
-      "reply": "Thanks.",
-    },
-    {
-      "id": 10004, "face": 6, // VillageWiseGuy, Birth Village
-      "text": ["Well, if you want to talk to any of the traders or people in town, just walk up and click them! Easy, huh?"],
-      "reply": "I see.",
-    },
-    {
-      "id": 10005, "face": 9, // Blacksmith, Birth Village
-      "text": ["We blacksmiths can be found from north to south, east to west. We promise a fine selection of weapons for you to purchase!"],
-      "reply": "I see.",
-    },
-    {
-      "id": 10006, "face": 10, // Warehouseman, Birth Village
-      "text": ["Welcome! I run a warehouse in every city. You can store your money and items in my warehouses, and retrieve them for free."],
-      "reply": "I see.",
-    },
-    {
-      "id": 10007, "face": 7, // Armorer, Birth Village
-      "text": ["Armorers swear only to provide the very best in defense. Whether it's robes or helmets, we stock it all."],
-      "reply": "I see.",
-    },
-    {
-      "id": 10008, "face": 1, // Pharmacist, Birth Village
-      "text": ["Hi! I am selling all kinds of potions and City Gate Scrolls in the cities. I also sell fireworks and skill books in the market."],
-      "reply": "I see.",
-    },
-    {
-      "id": 10009, "face": 6, // VillageIdiot, Birth Village
-      "text": ["Hello, there! Welcome! It is so nice to see that another young person has chosen to follow the path of Light!"],
-      "reply": "Thank you.",
-    },
-    {
-      "id": 10055, "face": 6, // TaoistStar, Birth Village
-      "text": ["Welcome! The Recruit Master is waiting for you! Go speak to him, and find out more about this new world!"],
-      "reply": "Thanks.",
-    },
+    {"id": 4573, "face": 67, "text": ["If only I were 10 years younger..."], "reply": "In your dreams."},
+    {"id": 30103, "face": 22, "text": ["Go out from my sight or I will kill you."], "reply": "I am busy."},
+    {"id": 2000, "face": 67, "text": ["It's a chaotic world. Demons are ruining the peace. Will you be a Demon Exterminator to defend the peace when you reach level 120?"], "reply": "Sure."},
+    {"id": 4579, "face": 118, "text": ["The Hut is at the center of Bird Island. It's owned by the Ruan brothers. Man, I'm so jealous. They are crazy rich.", " I don't care if I'm poor, I won't be a bandit. Selling fishing supplies is a decent trade, and safer, too!"], "reply": "As long as you're happy."},
+    {"id": 4575, "face": 0, "text": ["These stone doors are cursed. They can only be opened with the Iron Poise owned by Ye Sheng (192,212) on Bird Island."], "reply": "I'll pass."},
+    {"id": 4576, "face": 0, "text": ["These stone doors are all glowing with a strange aura. Break them open with the Iron Poise."], "reply": "I'll pass."},
+    {"id": 4577, "face": 0, "text": ["Take these stone doors seriously. They are cursed and can only be opened with the Iron Poise."], "reply": "I'll pass."},
+    {"id": 4587, "face": 0, "text": ["This stone pillar looks mysterious..."], "reply": "Yeah..."},
+    {"id": 4588, "face": 0, "text": ["This stone pillar looks mysterious..."], "reply": "Yeah..."},
+    {"id": 4589, "face": 0, "text": ["This stone pillar looks mysterious..."], "reply": "Yeah..."},
+    {"id": 4590, "face": 0, "text": ["This stone pillar looks mysterious..."], "reply": "Yeah..."},
+    {"id": 4591, "face": 0, "text": ["The Teleport Platform looks mysterious..."], "reply": "Yeah..."},
+    {"id": 8396, "face": 67, "text": ["Good and Evil each have their own destiny. I hope people in this world can find their place."], "reply": "Nice to meet you."},
+    {"id": 425, "face": 91, "text": ["Welcome! The Recruit Master is waiting for you! Go speak to him, and find out more about this new world!"], "reply": "Thanks."},
+    {"id": 10004, "face": 6, "text": ["Well, if you want to talk to any of the traders or people in town, just walk up and click them! Easy, huh?"], "reply": "I see."},
+    {"id": 10005, "face": 9, "text": ["We blacksmiths can be found from north to south, east to west. We promise a fine selection of weapons for you to purchase!"], "reply": "I see."},
+    {"id": 10006, "face": 10, "text": ["Welcome! I run a warehouse in every city. You can store your money and items in my warehouses, and retrieve them for free."], "reply": "I see."},
+    {"id": 10007, "face": 7, "text": ["Armorers swear only to provide the very best in defense. Whether it's robes or helmets, we stock it all."], "reply": "I see."},
+    {"id": 10008, "face": 1, "text": ["Hi! I am selling all kinds of potions and City Gate Scrolls in the cities. I also sell fireworks and skill books in the market."], "reply": "I see."},
+    {"id": 10009, "face": 6, "text": ["Hello, there! Welcome! It is so nice to see that another young person has chosen to follow the path of Light!"], "reply": "Thank you."},
+    {"id": 10055, "face": 6, "text": ["Welcome! The Recruit Master is waiting for you! Go speak to him, and find out more about this new world!"], "reply": "Thanks."}
   ]
 }

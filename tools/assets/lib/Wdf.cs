@@ -4,8 +4,7 @@ using System.Text;
 // A TQ .wdf package (data.wdf, c3.wdf). Little-endian: "PFDW", uint32 file count, uint32 index
 // offset; the index holds per file uint32 name hash, offset, size and reserved space. Files
 // are stored whole, without compression, and found only by the hash of their path.
-sealed class WdfPackage : IDisposable
-{
+sealed class WdfPackage : IDisposable {
     public readonly record struct Entry(uint Hash, uint Offset, uint Size);
 
     public string Path { get; }
@@ -13,8 +12,7 @@ sealed class WdfPackage : IDisposable
     private readonly Dictionary<uint, Entry> entries = new();
     private readonly FileStream stream;
 
-    public WdfPackage(string path)
-    {
+    public WdfPackage(string path) {
         Path = path;
         stream = File.OpenRead(path);
         Span<byte> header = stackalloc byte[12];
@@ -26,8 +24,7 @@ sealed class WdfPackage : IDisposable
         var index = new byte[count * 16];
         stream.Position = indexOffset;
         stream.ReadExactly(index);
-        for (var i = 0; i < count; i++)
-        {
+        for (var i = 0; i < count; i++) {
             var e = index.AsSpan(i * 16);
             var entry = new Entry(
                 BinaryPrimitives.ReadUInt32LittleEndian(e),
@@ -39,11 +36,9 @@ sealed class WdfPackage : IDisposable
 
     public bool TryGet(string path, out Entry entry) => entries.TryGetValue(Hash(path), out entry);
 
-    public byte[] Read(Entry entry)
-    {
+    public byte[] Read(Entry entry) {
         var data = new byte[entry.Size];
-        lock (stream)
-        {
+        lock (stream) {
             stream.Position = entry.Offset;
             stream.ReadExactly(data);
         }
@@ -55,8 +50,7 @@ sealed class WdfPackage : IDisposable
     // The client hashes the path lowercased, with '/' separators
     public static string Normalize(string path) => path.Replace('\\', '/').ToLowerInvariant();
 
-    public static uint Hash(string path)
-    {
+    public static uint Hash(string path) {
         var bytes = Encoding.Latin1.GetBytes(Normalize(path));
         var m = new uint[70];
         Buffer.BlockCopy(bytes, 0, m, 0, Math.Min(bytes.Length, 256));
@@ -66,8 +60,7 @@ sealed class WdfPackage : IDisposable
         m[n++] = 0x9BE74448;
         m[n++] = 0x66F42C48;
         uint v = 0xF4FA8928, x = 0x37A8470E, y = 0x7758B42B;
-        for (var i = 0; i < n; i++)
-        {
+        for (var i = 0; i < n; i++) {
             v = (v << 1) | (v >> 31);
             var w = 0x267B0B11 ^ v;
             x ^= m[i];

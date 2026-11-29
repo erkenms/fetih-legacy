@@ -1,13 +1,10 @@
-namespace Fetih.Network.Security
+namespace Fetih.Network.Security;
+
+public interface ICipher
 {
-    using System;
+    void GenerateKeys(object[] seeds);
 
-    public interface ICipher
-    {
-        void GenerateKeys(object[] seeds);
+    void Decrypt(Span<byte> src, Span<byte> dst);
 
-        void Decrypt(Span<byte> src, Span<byte> dst);
-        
-        void Encrypt(Span<byte> src, Span<byte> dst);
-    }
+    void Encrypt(Span<byte> src, Span<byte> dst);
 }

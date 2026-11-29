@@ -177,11 +177,11 @@ sealed unsafe class LauncherWindow
                     InvalidateRect(hwnd, 0, 0);
                 return 0;
             case WM_NCHITTEST:
-            {
-                var pt = new POINT { X = LowWord(l), Y = HighWord(l) };
-                ScreenToClient(hwnd, &pt);
-                return this.HitTest(pt.X, pt.Y) >= 0 ? HTCLIENT : HTCAPTION;
-            }
+                {
+                    var pt = new POINT { X = LowWord(l), Y = HighWord(l) };
+                    ScreenToClient(hwnd, &pt);
+                    return this.HitTest(pt.X, pt.Y) >= 0 ? HTCLIENT : HTCAPTION;
+                }
             case WM_SETCURSOR:
                 if (LowWord(l) == HTCLIENT)
                 {
@@ -190,16 +190,16 @@ sealed unsafe class LauncherWindow
                 }
                 break;
             case WM_MOUSEMOVE:
-            {
-                if (!_tracking)
                 {
-                    var tme = new TRACKMOUSEEVENT { Size = (uint)sizeof(TRACKMOUSEEVENT), Flags = TME_LEAVE, Hwnd = hwnd };
-                    TrackMouseEvent(&tme);
-                    _tracking = true;
+                    if (!_tracking)
+                    {
+                        var tme = new TRACKMOUSEEVENT { Size = (uint)sizeof(TRACKMOUSEEVENT), Flags = TME_LEAVE, Hwnd = hwnd };
+                        TrackMouseEvent(&tme);
+                        _tracking = true;
+                    }
+                    this.SetHover(this.HitTest(LowWord(l), HighWord(l)));
+                    return 0;
                 }
-                this.SetHover(this.HitTest(LowWord(l), HighWord(l)));
-                return 0;
-            }
             case WM_MOUSELEAVE:
                 _tracking = false;
                 this.SetHover(-1);
@@ -210,14 +210,14 @@ sealed unsafe class LauncherWindow
                 InvalidateRect(hwnd, 0, 0);
                 return 0;
             case WM_LBUTTONUP:
-            {
-                ReleaseCapture();
-                var clicked = _pressed >= 0 && _pressed == this.HitTest(LowWord(l), HighWord(l)) ? _hot[_pressed].Click : null;
-                _pressed = -1;
-                InvalidateRect(hwnd, 0, 0);
-                clicked?.Invoke();
-                return 0;
-            }
+                {
+                    ReleaseCapture();
+                    var clicked = _pressed >= 0 && _pressed == this.HitTest(LowWord(l), HighWord(l)) ? _hot[_pressed].Click : null;
+                    _pressed = -1;
+                    InvalidateRect(hwnd, 0, 0);
+                    clicked?.Invoke();
+                    return 0;
+                }
             case WM_CLOSE:
                 DestroyWindow(hwnd);
                 return 0;
@@ -421,7 +421,8 @@ sealed unsafe class LauncherWindow
         {
             click();
             InvalidateRect(_hwnd, 0, 0);
-        }));
+        }
+        ));
         return _hot.Count - 1;
     }
 

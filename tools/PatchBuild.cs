@@ -1,29 +1,24 @@
 using System.Diagnostics;
 using Fetih.Patch;
 
-static class PatchBuild
-{
+static class PatchBuild {
     public static int Run(
         string repoRoot,
         string clientDir,
         string patchDir,
-        int keepVersions)
-    {
-        if (!Directory.Exists(clientDir))
-        {
+        int keepVersions) {
+        if (!Directory.Exists(clientDir)) {
             Console.Error.WriteLine($"No built client at {clientDir}");
             return 1;
         }
-        if (keepVersions < 1)
-        {
+        if (keepVersions < 1) {
             Console.Error.WriteLine($"--keep must be at least 1, got {keepVersions}");
             return 1;
         }
 
         var sw = Stopwatch.StartNew();
         var gitSha = ReadGitShortSha(repoRoot);
-        var result = PatchPublisher.Publish(new PatchPublishOptions
-        {
+        var result = PatchPublisher.Publish(new PatchPublishOptions {
             ClientDirectory = clientDir,
             PatchDirectory = patchDir,
             GitShortSha = gitSha,
@@ -45,12 +40,9 @@ static class PatchBuild
         return 0;
     }
 
-    static string ReadGitShortSha(string repoRoot)
-    {
-        try
-        {
-            var psi = new ProcessStartInfo("git", "rev-parse --short HEAD")
-            {
+    static string ReadGitShortSha(string repoRoot) {
+        try {
+            var psi = new ProcessStartInfo("git", "rev-parse --short HEAD") {
                 WorkingDirectory = repoRoot,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
@@ -63,8 +55,7 @@ static class PatchBuild
             proc.WaitForExit(5000);
             return proc.ExitCode == 0 && output.Length > 0 ? output : "nogit";
         }
-        catch
-        {
+        catch {
             return "nogit";
         }
     }

@@ -45,19 +45,6 @@ public class PagesTests(WebFixture fixture)
     }
 
     [Fact]
-    public async Task PickersAnswerWithAList()
-    {
-        string email = await fixture.CreateAccountAsync(authority: 2);
-        var client = await fixture.SignInAsync(email, "secret1");
-        foreach (string kind in new[] { "Item", "Monster", "Look", "Map" })
-        {
-            var response = await client.GetAsync($"/admin/pickers?kind={kind}&q=a");
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.DoesNotContain("<html", await response.Content.ReadAsStringAsync());
-        }
-    }
-
-    [Fact]
     public async Task UnknownPageAnswers404()
     {
         string email = await fixture.CreateAccountAsync(authority: 2);

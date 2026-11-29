@@ -1,12 +1,10 @@
-namespace Fetih.Game.States
+namespace Fetih.Game.States;
+// The account_authority table
+public enum Authority : ushort
 {
-    // The account_authority table
-    public enum Authority : ushort
-    {
-        Player = 1,
-        Moderator,
-        GameMaster,
-        ProjectManager,
-        Administrator
-    }
+    Player = 1,
+    Moderator,
+    GameMaster,
+    ProjectManager,
+    Administrator
 }

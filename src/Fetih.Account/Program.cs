@@ -1,10 +1,5 @@
 ﻿namespace Fetih.Account
 {
-    using System;
-    using System.Collections.Generic;
-    using System.Linq;
-    using System.Threading;
-    using System.Threading.Tasks;
     using Fetih.Account.Database;
     using Fetih.Account.Database.Repositories;
     using Fetih.Core.Database;
@@ -36,7 +31,7 @@
             LogSetup.Configure("account", config.Logging);
             PacketTrace.Configure(config.Logging?.PacketTrace);
             PacketTrace.SetDecoder(Network.Packets.PacketDecoder.For<States.Client>(Packets.PacketHandlers.Create));
-            if (!config.Valid) 
+            if (!config.Valid)
             {
                 Log.Error("Invalid server configuration file");
                 Log.CloseAndFlush();
@@ -67,13 +62,13 @@
             await EnsureFirstAdminAsync(config.FirstAdminFile);
 
             var tasks = new List<Task>();
-            tasks.Add(RealmsRepository.LoadAsync());
+            tasks.Add(RealmsRepository.LoadAsync(config.Realm));
             await Task.WhenAll(tasks.ToArray());
-            
+
             tasks = new List<Task>();
             tasks.Add(Kernel.Services.Randomness.StartAsync(CancellationToken.None));
             await Task.WhenAll(tasks.ToArray());
-            
+
             Log.Information("Launching server listener...");
             var server = new Server(config);
             var serverTask = server.StartAsync(config.Network.Port, config.Network.IPAddress);
@@ -81,7 +76,7 @@
             LogEvents.For(typeof(Program), LogEvents.ServerStart).Information(
                 "Listening for new connections on {IPAddress}:{Port}",
                 config.Network.IPAddress, config.Network.Port);
-            
+
             await serverTask;
             return 0;
         }

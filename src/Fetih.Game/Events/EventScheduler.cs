@@ -1,108 +1,100 @@
-namespace Fetih.Game.Events
+namespace Fetih.Game.Events;
+
+// Runs the client's weekly events: once a second it finds the sign-up, start and end times
+// passed since the last tick and calls whoever subscribed to that event's name. Times
+// missed while the server was down are not caught up.
+public static class EventScheduler
 {
-    using System;
-    using System.Collections.Generic;
-    using System.Linq;
-    using System.Threading;
-    using System.Threading.Tasks;
-    using Fetih.Core.Logging;
+    public delegate Task Handler(ScheduledEvent ev, EventWindow window, EventEdge edge, DateTime utcNow);
 
-    // Runs the client's weekly events: once a second it finds the sign-up, start and end times
-    // passed since the last tick and calls whoever subscribed to that event's name. Times
-    // missed while the server was down are not caught up.
-    public static class EventScheduler
+    private static readonly object Sync = new object();
+    private static readonly Dictionary<string, List<Handler>> Handlers =
+        new Dictionary<string, List<Handler>>(StringComparer.OrdinalIgnoreCase);
+    private static DateTime? LastLocal;
+
+    public static EventSchedule Schedule { get; set; } = EventSchedule.Empty;
+
+    public static void Subscribe(string name, Handler handler)
     {
-        public delegate Task Handler(ScheduledEvent ev, EventWindow window, EventEdge edge, DateTime utcNow);
-
-        private static readonly object Sync = new object();
-        private static readonly Dictionary<string, List<Handler>> Handlers =
-            new Dictionary<string, List<Handler>>(StringComparer.OrdinalIgnoreCase);
-        private static DateTime? LastLocal;
-
-        public static EventSchedule Schedule { get; set; } = EventSchedule.Empty;
-
-        public static void Subscribe(string name, Handler handler)
+        lock (Sync)
         {
-            lock (Sync)
+            if (!Handlers.TryGetValue(name, out var list))
+                Handlers[name] = list = new List<Handler>();
+            list.Add(handler);
+        }
+    }
+
+    public static async Task RunAsync(TimeSpan interval, CancellationToken cancellation)
+    {
+        using var timer = new PeriodicTimer(interval);
+        while (await timer.WaitForNextTickAsync(cancellation))
+        {
+            try { await TickAsync(DateTime.UtcNow); }
+            catch (Exception e)
             {
-                if (!Handlers.TryGetValue(name, out var list))
-                    Handlers[name] = list = new List<Handler>();
-                list.Add(handler);
+                LogEvents.For(typeof(EventScheduler), LogEvents.EventLoopFailed).Error(e, "Event scheduler failed");
             }
         }
+    }
 
-        public static async Task RunAsync(TimeSpan interval, CancellationToken cancellation)
+    public static async Task TickAsync(DateTime utcNow)
+    {
+        var local = Clock.Local(utcNow);
+        DateTime? from;
+        lock (Sync)
         {
-            using var timer = new PeriodicTimer(interval);
-            while (await timer.WaitForNextTickAsync(cancellation))
-            {
-                try { await TickAsync(DateTime.UtcNow); }
-                catch (Exception e)
-                {
-                    LogEvents.For(typeof(EventScheduler), LogEvents.EventLoopFailed).Error(e, "Event scheduler failed");
-                }
-            }
+            from = LastLocal;
+            LastLocal = local;
         }
+        // Only the last few minutes: a clock jump forward doesn't replay a day of events
+        if (from == null || local - from.Value > TimeSpan.FromMinutes(5))
+            return;
 
-        public static async Task TickAsync(DateTime utcNow)
+        foreach (var ev in Schedule.All)
         {
-            var local = Clock.Local(utcNow);
-            DateTime? from;
+            List<Handler> handlers;
             lock (Sync)
             {
-                from = LastLocal;
-                LastLocal = local;
+                if (!Handlers.TryGetValue(ev.Name, out var list))
+                    continue;
+                handlers = list.ToList();
             }
-            // Only the last few minutes: a clock jump forward doesn't replay a day of events
-            if (from == null || local - from.Value > TimeSpan.FromMinutes(5))
-                return;
-
-            foreach (var ev in Schedule.All)
+            foreach (var (window, edge, at) in EventSchedule.Edges(ev, from.Value, local))
             {
-                List<Handler> handlers;
-                lock (Sync)
+                LogEvents.For(typeof(EventScheduler), LogEvents.EventEdge).Information(
+                    "Event {EventName} ({EventId}, levels {LevelMin}-{LevelMax}): {Edge} at {At:HH:mm}",
+                    ev.Name, ev.ID, ev.LevelMin, ev.LevelMax, edge, at);
+                foreach (var handler in handlers)
                 {
-                    if (!Handlers.TryGetValue(ev.Name, out var list))
-                        continue;
-                    handlers = list.ToList();
-                }
-                foreach (var (window, edge, at) in EventSchedule.Edges(ev, from.Value, local))
-                {
-                    LogEvents.For(typeof(EventScheduler), LogEvents.EventEdge).Information(
-                        "Event {EventName} ({EventId}, levels {LevelMin}-{LevelMax}): {Edge} at {At:HH:mm}",
-                        ev.Name, ev.ID, ev.LevelMin, ev.LevelMax, edge, at);
-                    foreach (var handler in handlers)
+                    try { await handler(ev, window, edge, utcNow); }
+                    catch (Exception e)
                     {
-                        try { await handler(ev, window, edge, utcNow); }
-                        catch (Exception e)
-                        {
-                            LogEvents.For(typeof(EventScheduler), LogEvents.EventLoopFailed).Error(e,
-                                "Event {EventName} ({EventId}) failed on {Edge}", ev.Name, ev.ID, edge);
-                        }
+                        LogEvents.For(typeof(EventScheduler), LogEvents.EventLoopFailed).Error(e,
+                            "Event {EventName} ({EventId}) failed on {Edge}", ev.Name, ev.ID, edge);
                     }
                 }
             }
         }
+    }
 
-        // For tests: forget the last tick
-        public static void Reset()
+    // For tests: forget the last tick
+    public static void Reset()
+    {
+        lock (Sync)
         {
-            lock (Sync)
-            {
-                LastLocal = null;
-                Handlers.Clear();
-            }
+            LastLocal = null;
+            Handlers.Clear();
         }
+    }
 
-        public static string StatusText(DateTime utcNow)
-        {
-            var local = Clock.Local(utcNow);
-            var lines = Schedule.All
-                .Select(e => (Event: e, Next: EventSchedule.NextSignUp(e, local)))
-                .Where(x => x.Next != null)
-                .OrderBy(x => x.Next)
-                .Select(x => $"{x.Event.Name} {x.Event.LevelMin}-{x.Event.LevelMax}: {x.Next:ddd HH:mm}");
-            return $"{Schedule.All.Count} weekly events. Next sign-ups: " + string.Join("; ", lines.Take(8));
-        }
+    public static string StatusText(DateTime utcNow)
+    {
+        var local = Clock.Local(utcNow);
+        var lines = Schedule.All
+            .Select(e => (Event: e, Next: EventSchedule.NextSignUp(e, local)))
+            .Where(x => x.Next != null)
+            .OrderBy(x => x.Next)
+            .Select(x => $"{x.Event.Name} {x.Event.LevelMin}-{x.Event.LevelMax}: {x.Next:ddd HH:mm}");
+        return $"{Schedule.All.Count} weekly events. Next sign-ups: " + string.Join("; ", lines.Take(8));
     }
 }

@@ -10,8 +10,7 @@ public static class WebUser
     public const string CheckedClaim = "checked";
 
     public static ClaimsPrincipal Create(DbAccount account) =>
-        new(new ClaimsIdentity(new[]
-        {
+        new(new ClaimsIdentity(new[] {
             new Claim(ClaimTypes.NameIdentifier, account.AccountID.ToString()),
             new Claim(ClaimTypes.Name, account.Username),
             new Claim(AuthorityClaim, account.AuthorityID.ToString()),

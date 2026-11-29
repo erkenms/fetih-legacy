@@ -1,38 +1,34 @@
-namespace Fetih.Network.Services
+namespace Fetih.Network.Services;
+
+using System.Threading.Channels;
+using Microsoft.Extensions.Hosting;
+using Org.BouncyCastle.Math;
+
+public class PrimeGeneratorService : BackgroundService
 {
-    using System;
-    using System.Threading;
-    using System.Threading.Channels;
-    using System.Threading.Tasks;
-    using Microsoft.Extensions.Hosting;
-    using Org.BouncyCastle.Math;
+    private int BitLength;
+    private Channel<BigInteger> BufferChannel;
+    protected Random Generator;
 
-    public class PrimeGeneratorService : BackgroundService
+    public PrimeGeneratorService(int capacity = 100, int bitLength = 256)
     {
-        private int BitLength;
-        private Channel<BigInteger> BufferChannel;
-        protected Random Generator;
+        this.BitLength = bitLength;
+        this.BufferChannel = Channel.CreateBounded<BigInteger>(capacity);
+        this.Generator = new Random();
+    }
 
-        public PrimeGeneratorService(int capacity = 100, int bitLength = 256)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
         {
-            this.BitLength = bitLength;
-            this.BufferChannel = Channel.CreateBounded<BigInteger>(capacity);
-            this.Generator = new Random();
+            await this.BufferChannel.Writer.WriteAsync(
+                BigInteger.ProbablePrime(this.BitLength, this.Generator),
+                stoppingToken);
         }
+    }
 
-        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-        {
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                await this.BufferChannel.Writer.WriteAsync(
-                    BigInteger.ProbablePrime(this.BitLength, this.Generator), 
-                    stoppingToken);
-            }
-        }
-
-        public Task<BigInteger> NextAsync() 
-        {
-            return this.BufferChannel.Reader.ReadAsync().AsTask();
-        } 
+    public Task<BigInteger> NextAsync()
+    {
+        return this.BufferChannel.Reader.ReadAsync().AsTask();
     }
 }

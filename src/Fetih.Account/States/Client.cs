@@ -1,22 +1,20 @@
-namespace Fetih.Account.States
+namespace Fetih.Account.States;
+
+using System.Net.Sockets;
+using Fetih.Account.Database.Models;
+using Fetih.Network.Security;
+using Fetih.Network.Sockets;
+
+public sealed class Client : TcpServerActor
 {
-    using System;
-    using System.Net.Sockets;
-    using Fetih.Account.Database.Models;
-    using Fetih.Network.Security;
-    using Fetih.Network.Sockets;
+    public DbAccount Account;
 
-    public sealed class Client : TcpServerActor
+    public Srp6 Srp;
+    public byte[] UsernameBytes;
+    public string Realm;
+
+    public Client(Socket socket, Memory<byte> buffer, uint partition)
+        : base(socket, buffer, new TQCipher(), partition)
     {
-        public DbAccount Account;
-
-        public Srp6 Srp;
-        public byte[] UsernameBytes;
-        public string Realm;
-
-        public Client(Socket socket, Memory<byte> buffer, uint partition) 
-            : base(socket, buffer, new TQCipher(), partition)
-        {
-        }
     }
 }

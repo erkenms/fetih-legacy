@@ -6,8 +6,7 @@ using System.Text.Json.Serialization;
 // The output folder. .build.json remembers, per output file, the stamp of the inputs it was
 // made from; an image whose stamp is unchanged isn't decoded again. Files a run no longer
 // produces are deleted at the end.
-sealed class Output
-{
+sealed class Output {
     public string Root { get; }
     public int Written => written;
     public int Skipped => skipped;
@@ -19,48 +18,40 @@ sealed class Output
     private readonly string version;
     private int written, skipped;
 
-    private static readonly JsonSerializerOptions Json = new()
-    {
+    private static readonly JsonSerializerOptions Json = new() {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    private static readonly JsonSerializerOptions Compact = new(Json)
-    {
+    private static readonly JsonSerializerOptions Compact = new(Json) {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault,
     };
 
-    public Output(string root, string version)
-    {
+    public Output(string root, string version) {
         Root = root;
         this.version = version;
         manifestPath = Path.Combine(root, ".build.json");
         previous = new Dictionary<string, string>();
-        try
-        {
+        try {
             if (File.Exists(manifestPath))
                 previous = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(manifestPath)) ?? previous;
         }
-        catch (JsonException)
-        {
+        catch (JsonException) {
         }
     }
 
     // Writes the image at `path` (relative, .png) unless it's current. Returns false when the
     // source can't be decoded; the error is collected.
-    public bool Image(string path, string stamp, Func<Rgba> load)
-    {
+    public bool Image(string path, string stamp, Func<Rgba> load) {
         stamp = $"{version}|{stamp}";
         var full = Full(path);
-        if (previous.TryGetValue(path, out var old) && old == stamp && File.Exists(full))
-        {
+        if (previous.TryGetValue(path, out var old) && old == stamp && File.Exists(full)) {
             current[path] = stamp;
             Interlocked.Increment(ref skipped);
             return true;
         }
-        try
-        {
+        try {
             var png = Images.Png(load());
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
             File.WriteAllBytes(full + ".tmp", png);
@@ -69,8 +60,7 @@ sealed class Output
             Interlocked.Increment(ref written);
             return true;
         }
-        catch (Exception e) when (e is not IOException and not UnauthorizedAccessException)
-        {
+        catch (Exception e) when (e is not IOException and not UnauthorizedAccessException) {
             Errors.Add($"{path}: {e.Message}");
             return false;
         }
@@ -78,13 +68,11 @@ sealed class Output
 
     // Writes JSON, touching the file only when its content changed. Null fields are left out,
     // and with omitZero also zeros and false.
-    public void Write<T>(string path, T value, bool omitZero = false)
-    {
+    public void Write<T>(string path, T value, bool omitZero = false) {
         var bytes = JsonSerializer.SerializeToUtf8Bytes(value, omitZero ? Compact : Json);
         var full = Full(path);
         current[path] = "json";
-        if (File.Exists(full) && File.ReadAllBytes(full).AsSpan().SequenceEqual(bytes))
-        {
+        if (File.Exists(full) && File.ReadAllBytes(full).AsSpan().SequenceEqual(bytes)) {
             Interlocked.Increment(ref skipped);
             return;
         }
@@ -95,14 +83,11 @@ sealed class Output
     }
 
     // Deletes what earlier runs wrote and this one didn't, then saves the manifest
-    public int Finish()
-    {
+    public int Finish() {
         var removed = 0;
-        foreach (var path in previous.Keys.Where(p => !current.ContainsKey(p)))
-        {
+        foreach (var path in previous.Keys.Where(p => !current.ContainsKey(p))) {
             var full = Full(path);
-            if (File.Exists(full))
-            {
+            if (File.Exists(full)) {
                 File.Delete(full);
                 removed++;
             }

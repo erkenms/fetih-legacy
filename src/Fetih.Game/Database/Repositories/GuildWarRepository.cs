@@ -1,28 +1,23 @@
-namespace Fetih.Game.Database.Repositories
+namespace Fetih.Game.Database.Repositories;
+
+public static class GuildWarRepository
 {
-    using System.Threading.Tasks;
-    using Fetih.Game.Database.Models;
-    using Microsoft.EntityFrameworkCore;
+    public const uint RowID = 1;
 
-    public static class GuildWarRepository
+    public static async Task<DbGuildWar> LoadAsync()
     {
-        public const uint RowID = 1;
+        using var db = new ServerDbContext();
+        return await db.GuildWar.FirstOrDefaultAsync(x => x.ID == RowID);
+    }
 
-        public static async Task<DbGuildWar> LoadAsync()
-        {
-            using var db = new ServerDbContext();
-            return await db.GuildWar.FirstOrDefaultAsync(x => x.ID == RowID);
-        }
-
-        public static async Task SaveAsync(DbGuildWar state)
-        {
-            state.ID = RowID;
-            using var db = new ServerDbContext();
-            if (await db.GuildWar.AnyAsync(x => x.ID == RowID))
-                db.GuildWar.Update(state);
-            else
-                db.GuildWar.Add(state);
-            await db.SaveChangesAsync();
-        }
+    public static async Task SaveAsync(DbGuildWar state)
+    {
+        state.ID = RowID;
+        using var db = new ServerDbContext();
+        if (await db.GuildWar.AnyAsync(x => x.ID == RowID))
+            db.GuildWar.Update(state);
+        else
+            db.GuildWar.Add(state);
+        await db.SaveChangesAsync();
     }
 }

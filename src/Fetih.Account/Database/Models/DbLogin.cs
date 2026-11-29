@@ -1,6 +1,5 @@
 ﻿namespace Fetih.Account.Database.Models
 {
-    using System;
     using System.ComponentModel.DataAnnotations.Schema;
 
     [Table("logins")]

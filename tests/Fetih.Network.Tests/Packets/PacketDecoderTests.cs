@@ -1,7 +1,5 @@
 namespace Fetih.Network.Tests.Packets;
 
-using System;
-using System.Collections.Generic;
 using Fetih.Network.Packets;
 using Xunit;
 

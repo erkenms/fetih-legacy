@@ -1,7 +1,6 @@
-namespace Fetih.Network.RPC
+namespace Fetih.Network.RPC;
+
+public interface IRpcServerTarget
 {
-    public interface IRpcServerTarget
-    {
-        void Connected(string agentName);
-    }
+    void Connected(string agentName);
 }

@@ -1,0 +1,16 @@
+global using System.Buffers.Binary;
+global using System.Collections.Concurrent;
+global using System.ComponentModel.DataAnnotations.Schema;
+global using System.Text;
+global using Fetih.Core.Logging;
+global using Fetih.Game.Chat;
+global using Fetih.Game.Database.Models;
+global using Fetih.Game.Database.Repositories;
+global using Fetih.Game.Items;
+global using Fetih.Game.Packets;
+global using Fetih.Game.Social;
+global using Fetih.Game.States;
+global using Fetih.Game.World;
+global using Fetih.Network.Packets;
+global using Microsoft.EntityFrameworkCore;
+global using Serilog;

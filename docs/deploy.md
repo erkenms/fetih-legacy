@@ -1,74 +1,69 @@
 # Deploy
 
-NixOS host (`163.5.53.47`) running one realm, `Altay` (`5816`). Every push to `main` that
-passes CI deploys it. There is no test server; try things locally.
+Single hand-configured Ubuntu 24.04 VPS running `Fetih.Account` (`9960`), `Fetih.Game`
+(`5816`, RPC `5817`), `Fetih.Web` (`127.0.0.1:5820`), MariaDB (Unix socket only), and Caddy
+(`80`, `443`). Open ports: `22`, `80`, `443` (TCP+UDP), `9960`, `5816`.
 
-Runs: `Fetih.Account` (`9960`), `Fetih.Game` (`5816`, RPC `5817`), `Fetih.Web`
-(`127.0.0.1:5820`), MariaDB (Unix socket only, one `fetih` user), Caddy (`80`, `443`). All
-three servers run as the `fetih` user. Open ports: `22`, `80`, `443` (TCP+UDP), `9960`,
-`5816`. Logs: `/var/log/fetih/<server>/`, kept 90 days.
+## Setting up a fresh Ubuntu box (once)
 
-## How a push deploys
+1. Packages and firewall:
+   ```bash
+   apt update && apt install -y mariadb-server caddy rclone rsync ufw zstd
+   ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443 && ufw allow 9960/tcp && ufw allow 5816/tcp && ufw enable
+   ```
+2. User and folders:
+   ```bash
+   useradd --system --home-dir /opt/fetih --shell /usr/sbin/nologin fetih
+   install -d -o fetih -g fetih /opt/fetih/{account,game,web,data,client,assets} /var/log/fetih/{account,game,web} /var/lib/fetih/web-keys
+   ```
+3. MariaDB: set `skip-networking`, `character-set-server = utf8mb3`,
+   `collation-server = utf8mb3_bin` in `/etc/mysql/mariadb.conf.d/60-fetih.cnf`, restart
+   `mariadb`, then create `fetih_account` + `fetih_game` and grant `ALL` to `'fetih'@'localhost' IDENTIFIED VIA unix_socket`.
+4. Caddy (`/etc/caddy/Caddyfile`):
+   ```caddy
+   fetihoyun.com {
+       encode zstd gzip
+       reverse_proxy 127.0.0.1:5820
+   }
+   ```
+5. Runtime env (`/etc/fetih/env`, `root:fetih` `0640`): point `Database__Hostname` to
+   `/run/mysqld/mysqld.sock`, `Username=fetih`, `FETIH_ACCOUNT_Realm__GameIPAddress=<ip>`,
+   `FETIH_GAME_Maps__ClientDirectory=/opt/fetih/client`, `FETIH_GAME_Data__Directory=/opt/fetih/data`,
+   `FETIH_WEB_Paths__AssetsDirectory=/opt/fetih/assets`, `FETIH_WEB_Paths__KeysDirectory=/var/lib/fetih/web-keys`,
+   `FETIH_WEB_Web__SecureCookies=true`, `FETIH_WEB_Web__ForwardedHeaders=true`.
+6. Create 3 systemd units (`fetih-account`, `fetih-game`, `fetih-web`) running as `fetih` with
+   `EnvironmentFile=/etc/fetih/env` and `ExecStart=/opt/fetih/<svc>/Fetih.<Svc>`. For
+   `fetih-game`, use `ExecStop` to call `/opt/fetih/web/Fetih.Web shutdown-game 127.0.0.1 5817 60 "Sunucu güncelleniyor"` before exiting.
 
-CI's `deploy` job runs `ssh root@163.5.53.47 <commit>`. The `DEPLOY_KEY` secret is a key
-that can only run `deploy/nix/deploy.nix`'s script, which runs
-`nixos-rebuild switch --flake github:erkenms/fetih/<commit>#fetih`. That restarts only the
-services whose package or unit changed.
-
-- Restarting `fetih-game` always gives players a 60s countdown first (`ExecStop`).
-- `fetih-client` rebuilds the client, web assets and patches, then uploads the patches to R2
-  (`fetih-indir`), only when their inputs change (`inputs` in `deploy/nix/client.nix`).
-- Studio is read-only. Edit data locally, then commit and push.
-- Deploy by hand: `ssh root@163.5.53.47 nixos-rebuild switch --flake github:erkenms/fetih/<commit>#fetih`.
-
-Set up the CI key once (keep the private key only in GitHub):
-
-```bash
-ssh-keygen -t ed25519 -N '' -C fetih-ci -f /tmp/fetih-ci && mv /tmp/fetih-ci.pub deploy/nix/ci.pub
-gh secret set DEPLOY_KEY < /tmp/fetih-ci && rm /tmp/fetih-ci
-gh variable set DEPLOY_KNOWN_HOSTS --body "$(ssh-keyscan -t ed25519 163.5.53.47)"
-```
-
-Commit `ci.pub` and deploy by hand once so the host accepts the key. Until
-`DEPLOY_KNOWN_HOSTS` is set, CI skips the deploy.
-
-## Secrets (`deploy/secrets.sh`)
-
-Keep only in iCloud Passwords (never on disk or in git). `deploy/secrets.sh` prompts with hidden
-input and streams each secret over SSH into `/var/lib/fetih/secrets/` (`root`, `0400`):
-
-- `r2`: `R2 Access Key ID` and `R2 Secret Access Key` (S3 credentials for `fetih-r2`; endpoint/bucket are in `deploy/nix/r2.nix`)
-- `admin`: first admin email and temporary password (change after first login)
-
-Upload the pinned client archives once, then push secrets anytime:
+First admin account (once):
 
 ```bash
-./deploy/upload-client-base.sh
-./deploy/secrets.sh 163.5.53.47        # or r2|admin
+sudo -u fetih /opt/fetih/account/Fetih.Account create-account <email> <password>
+mariadb fetih_account -e "UPDATE account SET AuthorityID = 6 WHERE Email = '<email>'"
 ```
 
-## Patches (`indir.fetihoyun.com`)
-
-R2 bucket `fetih-indir`, public through its custom domain `indir.fetihoyun.com`: `Fetih.exe`,
-`manifest.json`, `manifests/`, `objects/`. Never put anything private in it; backups go to
-`fetih`. The R2 token needs read/write on both buckets. `systemctl start fetih-indir` uploads
-`/var/lib/fetih/client/patch` (its `download/Fetih.exe` goes to the root).
-
-## Backups and restore
-
-R2 lifecycle rules: expire `backups/hourly/` after 2 days, `backups/daily/` after 14 days.
-`fetih-backup-hourly` dumps `fetih_account` + `fetih_game` to `<time>/db.sql.gz`;
-`fetih-backup-daily` (04:00) adds `audit.tar.zst` (`*-audit-*.jsonl`). Restore into a scratch
-schema to verify:
+## Deploy
 
 ```bash
-rclone copyto r2:fetih/backups/hourly/<time>/db.sql.gz /tmp/restore.sql.gz
-mariadb -e "CREATE DATABASE restore_scratch;"
-zcat /tmp/restore.sql.gz | sed 's/`fetih_game`/`restore_scratch`/g; s/`fetih_account`/`restore_scratch`/g' | mariadb restore_scratch
-mariadb -e "SHOW TABLES FROM restore_scratch; DROP DATABASE restore_scratch;"
+./deploy/deploy.sh root@<ip>
 ```
 
-## Emergencies
+Publishes self-contained `linux-x64` binaries for all three servers, `rsync`s them plus
+`src/Fetih.Game/Data/` to `/opt/fetih/`, and restarts the systemd services.
 
-Boot the previous NixOS generation from the provider console, or run
-`nixos-rebuild switch --rollback` over SSH. A failed switch leaves the old generation running.
+To auto-deploy on push to `main`, set `DEPLOY_KEY` (secret), `DEPLOY_HOST`, and
+`DEPLOY_KNOWN_HOSTS` (variables) in GitHub.
+
+## Client & patches (`indir.fetihoyun.com`)
+
+```bash
+R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... ./deploy/publish-client.sh <ip> root@<ip>
+```
+
+Builds client, web assets, and patches locally, syncs maps + web assets to the VPS, and
+uploads patches + `Fetih.exe` to R2 (`fetih-indir`).
+
+## Backups
+
+Add `/etc/fetih/r2.env` (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) and run
+`/opt/fetih/backup.sh` hourly via cron or systemd timer.

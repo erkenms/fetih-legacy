@@ -131,8 +131,12 @@ public class IndexModel(BroadcastService broadcasts) : PageModel
 
         public static AnnouncementForm From(AnnouncementDto a) => new()
         {
-            Id = a.Id, Title = a.Title, Channel = a.Channel, Message = a.Message,
-            IntervalMinutes = a.IntervalMinutes, Enabled = a.Enabled,
+            Id = a.Id,
+            Title = a.Title,
+            Channel = a.Channel,
+            Message = a.Message,
+            IntervalMinutes = a.IntervalMinutes,
+            Enabled = a.Enabled,
             StartAt = a.StartAt == null ? null : WebTime.ToLocal(a.StartAt.Value),
             EndAt = a.EndAt == null ? null : WebTime.ToLocal(a.EndAt.Value),
         };

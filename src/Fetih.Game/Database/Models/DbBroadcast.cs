@@ -1,15 +1,12 @@
-namespace Fetih.Game.Database.Models
-{
-    using System.ComponentModel.DataAnnotations.Schema;
+namespace Fetih.Game.Database.Models;
 
-    [Table("broadcast")]
-    public class DbBroadcast
-    {
-        public uint ID { get; set; }
-        public uint Position { get; set; }
-        public uint CharacterID { get; set; }
-        public string SenderName { get; set; }
-        public string Message { get; set; }
-        public uint Addition { get; set; }
-    }
+[Table("broadcast")]
+public class DbBroadcast
+{
+    public uint ID { get; set; }
+    public uint Position { get; set; }
+    public uint CharacterID { get; set; }
+    public string SenderName { get; set; }
+    public string Message { get; set; }
+    public uint Addition { get; set; }
 }

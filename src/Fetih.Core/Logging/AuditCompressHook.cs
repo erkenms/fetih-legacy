@@ -1,61 +1,57 @@
-namespace Fetih.Core.Logging
+namespace Fetih.Core.Logging;
+
+using System.IO.Compression;
+using System.Text;
+using Serilog.Sinks.File;
+
+// Compresses previous days' rolled audit files to .jsonl.gz whenever a new audit file opens.
+public sealed class AuditCompressHook : FileLifecycleHooks
 {
-    using System;
-    using System.IO;
-    using System.IO.Compression;
-    using System.Text;
-    using System.Threading.Tasks;
-    using Serilog.Sinks.File;
+    private readonly string prefix;
 
-    // Compresses previous days' rolled audit files to .jsonl.gz whenever a new audit file opens.
-    public sealed class AuditCompressHook : FileLifecycleHooks
+    public AuditCompressHook(string prefix)
     {
-        private readonly string prefix;
+        this.prefix = prefix;
+    }
 
-        public AuditCompressHook(string prefix)
+    public override Stream OnFileOpened(string path, Stream underlyingStream, Encoding encoding)
+    {
+        var dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+            _ = Task.Run(() => CompressRolledFiles(dir, path, this.prefix));
+
+        return underlyingStream;
+    }
+
+    public static void CompressRolledFiles(string directory, string activePath, string prefix)
+    {
+        if (!Directory.Exists(directory))
+            return;
+
+        var activeFull = string.IsNullOrEmpty(activePath) ? null : Path.GetFullPath(activePath);
+        foreach (var file in Directory.EnumerateFiles(directory, prefix + "*.jsonl"))
         {
-            this.prefix = prefix;
-        }
+            if (activeFull != null &&
+                string.Equals(Path.GetFullPath(file), activeFull, StringComparison.OrdinalIgnoreCase))
+                continue;
 
-        public override Stream OnFileOpened(string path, Stream underlyingStream, Encoding encoding)
-        {
-            var dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir))
-                _ = Task.Run(() => CompressRolledFiles(dir, path, this.prefix));
-
-            return underlyingStream;
-        }
-
-        public static void CompressRolledFiles(string directory, string activePath, string prefix)
-        {
-            if (!Directory.Exists(directory))
-                return;
-
-            var activeFull = string.IsNullOrEmpty(activePath) ? null : Path.GetFullPath(activePath);
-            foreach (var file in Directory.EnumerateFiles(directory, prefix + "*.jsonl"))
+            var gzPath = file + ".gz";
+            var tmpPath = gzPath + ".tmp";
+            try
             {
-                if (activeFull != null &&
-                    string.Equals(Path.GetFullPath(file), activeFull, StringComparison.OrdinalIgnoreCase))
-                    continue;
-
-                var gzPath = file + ".gz";
-                var tmpPath = gzPath + ".tmp";
-                try
+                using (var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+                using (var output = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                using (var gzip = new GZipStream(output, CompressionLevel.Optimal))
                 {
-                    using (var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
-                    using (var output = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                    using (var gzip = new GZipStream(output, CompressionLevel.Optimal))
-                    {
-                        input.CopyTo(gzip);
-                    }
+                    input.CopyTo(gzip);
+                }
 
-                    File.Move(tmpPath, gzPath, overwrite: true);
-                    File.Delete(file);
-                }
-                catch
-                {
-                    try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
-                }
+                File.Move(tmpPath, gzPath, overwrite: true);
+                File.Delete(file);
+            }
+            catch
+            {
+                try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { }
             }
         }
     }

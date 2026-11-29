@@ -1,25 +1,13 @@
 ﻿namespace Fetih.Game
 {
-    using System;
-    using System.Collections.Generic;
-    using System.Linq;
     using System.Runtime.InteropServices;
-    using System.Threading;
-    using System.Threading.Tasks;
     using Fetih.Core.Database;
-    using Fetih.Core.Logging;
     using Fetih.Network.Sockets;
     using Fetih.Game.Database;
-    using Fetih.Game.Database.Repositories;
-    using Fetih.Game.Items;
     using Fetih.Game.Npcs;
-    using Fetih.Game.Packets;
     using Fetih.Game.Pk;
-    using Fetih.Game.States;
-    using Fetih.Game.World;
     using Fetih.Network.RPC;
     using Fetih.Network.Security;
-    using Serilog;
 
     internal static class Program
     {
@@ -64,7 +52,7 @@
 
             PacketTrace.Configure(config.Logging?.PacketTrace);
             PacketTrace.SetDecoder(Network.Packets.PacketDecoder.For<Client>(PacketHandlers.Create));
-            if (!config.Valid) 
+            if (!config.Valid)
             {
                 Log.Error("Invalid server configuration file");
                 Log.CloseAndFlush();
@@ -409,9 +397,6 @@
 
                 var bossesFile = System.IO.Path.GetFullPath(config.Monsters.BossesFile, DataFiles.PathOf(""));
                 var bossSpawns = BossSpawn.Load(bossesFile, Kernel.MonsterTypes);
-                DataReload.SpawnsFile = spawnsFile;
-                DataReload.DropsFile = dropsFile;
-                DataReload.BossesFile = bossesFile;
                 Kernel.Bosses = new BossSchedule();
                 var (bossesRegistered, bossesSkipped) = Kernel.Bosses.Register(bossSpawns, DateTime.UtcNow);
                 LogEvents.For(typeof(Program), LogEvents.BossesLoaded).Information(
@@ -442,7 +427,7 @@
             tasks.Add(Kernel.Services.Randomness.StartAsync(CancellationToken.None));
             tasks.Add(DiffieHellman.ProbablePrimes.StartAsync(CancellationToken.None));
             await Task.WhenAll(tasks.ToArray());
-            
+
             Log.Information("Launching server listeners...");
             var rpcServer = new RpcServerListener(new Remote());
             var rpcServerTask = rpcServer.StartAsync(config.RpcNetwork.Port, config.RpcNetwork.IPAddress);
@@ -453,7 +438,7 @@
             LogEvents.For(typeof(Program), LogEvents.ServerStart).Information(
                 "Listening for new connections on {IPAddress}:{Port}",
                 config.GameNetwork.IPAddress, config.GameNetwork.Port);
-            
+
             Ground.Lifetime = TimeSpan.FromSeconds(Math.Max(1, config.Ground.ExpireSeconds));
             Combat.Death.ReviveDelay = TimeSpan.FromSeconds(Math.Max(0, config.Death.ReviveSeconds));
             Training.GodExp.OnlineInterval = TimeSpan.FromSeconds(Math.Max(1, config.Training.OnlineSeconds));

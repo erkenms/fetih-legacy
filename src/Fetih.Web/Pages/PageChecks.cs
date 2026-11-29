@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 // Runs around every page handler: checks [Requires] on the page model and the handler, and
 // turns GameOfflineException into the "oyun sunucusu kapalı" box instead of an error page.
-public sealed class PageChecks(WebConfiguration config) : IAsyncPageFilter
+public sealed class PageChecks : IAsyncPageFilter
 {
     public Task OnPageHandlerSelectionAsync(PageHandlerSelectedContext context) => Task.CompletedTask;
 
@@ -16,8 +16,7 @@ public sealed class PageChecks(WebConfiguration config) : IAsyncPageFilter
         PageHandlerExecutionDelegate next)
     {
         var user = context.HttpContext.User;
-        var requirements = new[]
-        {
+        var requirements = new[] {
             context.HandlerInstance.GetType().GetCustomAttribute<RequiresAttribute>(),
             context.HandlerMethod?.MethodInfo.GetCustomAttribute<RequiresAttribute>(),
         };
@@ -29,8 +28,7 @@ public sealed class PageChecks(WebConfiguration config) : IAsyncPageFilter
                 return;
             }
 
-            if ((requires.Permission is { } permission && !user.Has(permission)) ||
-                (requires.StudioWrite && config.Web.StudioReadOnly))
+            if (requires.Permission is { } permission && !user.Has(permission))
             {
                 context.Result = new ForbidResult();
                 return;

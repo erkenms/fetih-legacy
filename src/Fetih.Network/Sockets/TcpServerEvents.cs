@@ -1,28 +1,25 @@
-namespace Fetih.Network.Sockets
+namespace Fetih.Network.Sockets;
+
+using System.Net.Sockets;
+using Fetih.Network.Packets;
+
+public abstract class TcpServerEvents<TActor>
+    where TActor : TcpServerActor
 {
-    using System;
-    using System.Net.Sockets;
-    using System.Threading.Tasks;
-    using Fetih.Network.Packets;
+    protected abstract Task<TActor> AcceptedAsync(Socket socket, Memory<byte> buffer);
 
-    public abstract class TcpServerEvents<TActor> 
-        where TActor : TcpServerActor
+    protected virtual bool Exchanged(TActor actor, ReadOnlySpan<byte> buffer)
     {
-        protected abstract Task<TActor> AcceptedAsync(Socket socket, Memory<byte> buffer);
+        throw new NotImplementedException();
+    }
 
-        protected virtual bool Exchanged(TActor actor, ReadOnlySpan<byte> buffer)
-        {
-            throw new NotImplementedException();
-        }
+    protected virtual void Received(TActor actor, ReadOnlySpan<byte> packet)
+    {
+        Serilog.Log.ForContext(this.GetType()).Verbose(
+            "Received {Length} bytes: {Hex}", packet.Length, Convert.ToHexString(packet));
+    }
 
-        protected virtual void Received(TActor actor, ReadOnlySpan<byte> packet)
-        {
-            Serilog.Log.ForContext(this.GetType()).Verbose(
-                "Received {Length} bytes: {Hex}", packet.Length, Convert.ToHexString(packet));
-        }
-
-        protected virtual void Disconnected(TActor actor) 
-        {
-        }
+    protected virtual void Disconnected(TActor actor)
+    {
     }
 }

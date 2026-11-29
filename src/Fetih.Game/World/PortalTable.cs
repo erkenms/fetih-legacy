@@ -1,45 +1,40 @@
-namespace Fetih.Game.World
+namespace Fetih.Game.World;
+
+public readonly record struct PortalTarget(uint MapID, ushort X, ushort Y);
+
+public sealed class PortalTable
 {
-    using System.Collections.Generic;
-    using System.IO;
-    using System.Linq;
+    private readonly Dictionary<(uint MapID, uint Index), PortalTarget> Targets =
+        new Dictionary<(uint, uint), PortalTarget>();
 
-    public readonly record struct PortalTarget(uint MapID, ushort X, ushort Y);
+    private sealed record PortalFile(List<Portal> Portals);
 
-    public sealed class PortalTable
+    public static List<Portal> Load(string path)
     {
-        private readonly Dictionary<(uint MapID, uint Index), PortalTarget> Targets =
-            new Dictionary<(uint, uint), PortalTarget>();
+        var portals = DataFiles.Read<PortalFile>(path).Portals ?? new List<Portal>();
+        var repeated = portals.GroupBy(p => (p.MapID, p.PortalIndex)).Where(g => g.Count() > 1)
+            .Select(g => $"{g.Key.MapID}/{g.Key.PortalIndex}").ToList();
+        if (repeated.Count > 0)
+            throw new InvalidDataException($"{path} lists these map/portal pairs more than once: {string.Join(", ", repeated)}");
+        return portals;
+    }
 
-        private sealed record PortalFile(List<Portal> Portals);
+    public PortalTable(IEnumerable<Portal> portals)
+    {
+        foreach (var portal in portals)
+            this.Targets[(portal.MapID, portal.PortalIndex)] =
+                new PortalTarget(portal.TargetMapID, portal.TargetX, portal.TargetY);
+    }
 
-        public static List<Portal> Load(string path)
-        {
-            var portals = DataFiles.Read<PortalFile>(path).Portals ?? new List<Portal>();
-            var repeated = portals.GroupBy(p => (p.MapID, p.PortalIndex)).Where(g => g.Count() > 1)
-                .Select(g => $"{g.Key.MapID}/{g.Key.PortalIndex}").ToList();
-            if (repeated.Count > 0)
-                throw new InvalidDataException($"{path} lists these map/portal pairs more than once: {string.Join(", ", repeated)}");
-            return portals;
-        }
+    public int Count => this.Targets.Count;
 
-        public PortalTable(IEnumerable<Portal> portals)
-        {
-            foreach (var portal in portals)
-                this.Targets[(portal.MapID, portal.PortalIndex)] =
-                    new PortalTarget(portal.TargetMapID, portal.TargetX, portal.TargetY);
-        }
+    public bool TryGet(uint mapID, uint index, out PortalTarget target) =>
+        this.Targets.TryGetValue((mapID, index), out target);
 
-        public int Count => this.Targets.Count;
-
-        public bool TryGet(uint mapID, uint index, out PortalTarget target) =>
-            this.Targets.TryGetValue((mapID, index), out target);
-
-        // Where some portal into this map lands, or null if none leads there
-        public PortalTarget? Into(uint mapID)
-        {
-            var into = this.Targets.Where(t => t.Value.MapID == mapID).OrderBy(t => t.Key).ToList();
-            return into.Count > 0 ? into[0].Value : null;
-        }
+    // Where some portal into this map lands, or null if none leads there
+    public PortalTarget? Into(uint mapID)
+    {
+        var into = this.Targets.Where(t => t.Value.MapID == mapID).OrderBy(t => t.Key).ToList();
+        return into.Count > 0 ? into[0].Value : null;
     }
 }

@@ -1,26 +1,22 @@
-namespace Fetih.Network.Packets
+namespace Fetih.Network.Packets;
+
+public abstract class MsgBase<TClient> : IPacket
 {
-    using System;
-    using System.Threading.Tasks;
+    public ushort Length { get; protected set; }
+    public PacketType Type { get; protected set; }
 
-    public abstract class MsgBase<TClient> : IPacket
+    public virtual void Decode(byte[] bytes)
     {
-        public ushort Length { get; protected set; }
-        public PacketType Type { get; protected set; }
+        throw new NotImplementedException();
+    }
 
-        public virtual void Decode(byte[] bytes)
-        {
-            throw new NotImplementedException();
-        }
+    public virtual byte[] Encode()
+    {
+        throw new NotImplementedException();
+    }
 
-        public virtual byte[] Encode()
-        {
-            throw new NotImplementedException();
-        }
-
-        public virtual Task ProcessAsync(TClient client)
-        {
-            return Task.CompletedTask;
-        }
+    public virtual Task ProcessAsync(TClient client)
+    {
+        return Task.CompletedTask;
     }
 }

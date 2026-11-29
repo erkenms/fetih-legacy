@@ -1,32 +1,29 @@
-namespace Fetih.Core.Logging
+namespace Fetih.Core.Logging;
+
+public class LoggingConfiguration
 {
-    using System.Collections.Generic;
+    public string Level { get; set; } = "info";
 
-    public class LoggingConfiguration
-    {
-        public string Level { get; set; } = "info";
+    public string ConsoleLevel { get; set; }
 
-        public string ConsoleLevel { get; set; }
+    public Dictionary<string, string> Overrides { get; set; } = new Dictionary<string, string>();
 
-        public Dictionary<string, string> Overrides { get; set; } = new Dictionary<string, string>();
+    public string Directory { get; set; } = "logs";
 
-        public string Directory { get; set; } = "logs";
+    public int RetainDays { get; set; } = 30;
 
-        public int RetainDays { get; set; } = 30;
+    public bool AuditEnabled { get; set; } = true;
 
-        public bool AuditEnabled { get; set; } = true;
+    public string AuditDirectory { get; set; }
 
-        public string AuditDirectory { get; set; }
+    public PacketTraceConfiguration PacketTrace { get; set; } = new PacketTraceConfiguration();
+}
 
-        public PacketTraceConfiguration PacketTrace { get; set; } = new PacketTraceConfiguration();
-    }
+public class PacketTraceConfiguration
+{
+    public bool All { get; set; }
 
-    public class PacketTraceConfiguration
-    {
-        public bool All { get; set; }
+    public List<uint> Accounts { get; set; } = new List<uint>();
 
-        public List<uint> Accounts { get; set; } = new List<uint>();
-
-        public List<string> IPs { get; set; } = new List<string>();
-    }
+    public List<string> IPs { get; set; } = new List<string>();
 }

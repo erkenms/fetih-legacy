@@ -59,13 +59,17 @@ if (!config.Valid)
 
 Fetih.Account.Database.ServerDbContext.Configuration = new()
 {
-    Hostname = config.AccountDatabase.Hostname, Schema = config.AccountDatabase.Schema,
-    Username = config.AccountDatabase.Username, Password = config.AccountDatabase.Password,
+    Hostname = config.AccountDatabase.Hostname,
+    Schema = config.AccountDatabase.Schema,
+    Username = config.AccountDatabase.Username,
+    Password = config.AccountDatabase.Password,
 };
 Fetih.Game.Database.ServerDbContext.Configuration = new()
 {
-    Hostname = config.Database.Hostname, Schema = config.Database.Schema,
-    Username = config.Database.Username, Password = config.Database.Password,
+    Hostname = config.Database.Hostname,
+    Schema = config.Database.Schema,
+    Username = config.Database.Username,
+    Password = config.Database.Password,
 };
 
 builder.WebHost.UseUrls(config.Web.Urls);
@@ -77,12 +81,10 @@ builder.Services.AddDbContextFactory<WebDbContext>(options => options.UseMySql(
     config.Database.ConnectionString, MySqlServerVersion.LatestSupportedServerVersion));
 builder.Services.AddSingleton<AccountStore>();
 builder.Services.AddSingleton<AuditLog>();
-builder.Services.AddSingleton<ClientFiles>();
 builder.Services.AddSingleton<GameRpc>();
 builder.Services.AddHostedService(services => services.GetRequiredService<GameRpc>());
 builder.Services.AddWebAuth(config);
 builder.Services.AddSingleton<SignIn>();
-builder.Services.AddSingleton<PickerSearch>();
 // Pages keep Turkish letters as they are instead of &#x…; escapes
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(options =>
     options.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(

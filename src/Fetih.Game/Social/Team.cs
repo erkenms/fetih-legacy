@@ -1,27 +1,23 @@
-namespace Fetih.Game.Social
+namespace Fetih.Game.Social;
+
+// Only changed under Teams' lock
+public sealed class Team
 {
-    using System.Collections.Generic;
-    using Fetih.Game.States;
+    public const int Capacity = 5;
 
-    // Only changed under Teams' lock
-    public sealed class Team
+    public Client Leader { get; }
+
+    // The leader first
+    public List<Client> Members { get; } = new List<Client>();
+
+    public HashSet<uint> Invited { get; } = new HashSet<uint>();
+    public HashSet<uint> Applicants { get; } = new HashSet<uint>();
+
+    public Team(Client leader)
     {
-        public const int Capacity = 5;
-
-        public Client Leader { get; }
-
-        // The leader first
-        public List<Client> Members { get; } = new List<Client>();
-
-        public HashSet<uint> Invited { get; } = new HashSet<uint>();
-        public HashSet<uint> Applicants { get; } = new HashSet<uint>();
-
-        public Team(Client leader)
-        {
-            this.Leader = leader;
-            this.Members.Add(leader);
-        }
-
-        public bool Full => this.Members.Count >= Capacity;
+        this.Leader = leader;
+        this.Members.Add(leader);
     }
+
+    public bool Full => this.Members.Count >= Capacity;
 }

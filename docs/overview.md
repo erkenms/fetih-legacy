@@ -8,7 +8,7 @@ Conquer Online server for the 5619 client.
 | `tests/` | .NET tests |
 | `client/`, `tools/build.cs` | Build the playable client with the launcher (`Fetih.Launcher`), web assets, patches |
 | `sql/` | Schemas and `migrations/` (applied at startup) |
-| `deploy/` | NixOS host (`deploy/nix/`) and its scripts |
+| `deploy/` | Ubuntu server setup, deploy, backup, and client publish scripts |
 
 ## Run
 

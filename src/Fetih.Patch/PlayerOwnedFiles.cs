@@ -5,8 +5,7 @@ namespace Fetih.Patch;
 public static class PlayerOwnedFiles
 {
     // Exact relative paths (case-insensitive, '/' separator)
-    static readonly HashSet<string> ExactPaths = new(StringComparer.OrdinalIgnoreCase)
-    {
+    static readonly HashSet<string> ExactPaths = new(StringComparer.OrdinalIgnoreCase) {
         "ini/GameSetUp.ini",      // Resolution, fullscreen/windowed, last group/server, interface
         "ini/c3.wdb",             // GraphicData.dll rebuilds this cache from the ini files at runtime
         "debug.log",

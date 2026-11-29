@@ -31,24 +31,27 @@ jobs:
       - name: Test
         run: dotnet test Fetih.slnx
 
-  # The key in DEPLOY_KEY can only run deploy/nix/deploy.nix's script, which switches the
-  # host to this commit. Only the newest waiting push deploys.
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.DEPLOY_KNOWN_HOSTS != ''
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.DEPLOY_HOST != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     concurrency:
       group: deploy
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
       - name: Deploy
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
           KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519
-          ssh root@163.5.53.47 "$GITHUB_SHA"
+          ./deploy/deploy.sh "root@${DEPLOY_HOST}"

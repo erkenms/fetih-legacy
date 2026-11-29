@@ -14,14 +14,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fetih.Game\Fetih.Game.csproj" />
-    <!-- Writes test map files, and builds and parses packets as the client would, apart from the server -->
-    <ProjectReference Include="..\..\src\Fetih.TestClient\Fetih.TestClient.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- A small DMap packed with libarchive's 7z writer, to test reading .7z maps, and
-         jumps seen in VM on map 1010, to check the real map's walkable cells -->
-    <None Include="World\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

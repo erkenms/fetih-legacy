@@ -1,8 +1,7 @@
-namespace Fetih.Network.Packets
+namespace Fetih.Network.Packets;
+
+public interface IPacket
 {
-    public interface IPacket
-    {
-        void Decode(byte[] bytes);
-        byte[] Encode();
-    }
+    void Decode(byte[] bytes);
+    byte[] Encode();
 }

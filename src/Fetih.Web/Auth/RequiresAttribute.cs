@@ -14,7 +14,4 @@ public sealed class RequiresAttribute : Attribute
     public RequiresAttribute(Permission permission) => this.Permission = permission;
 
     public Permission? Permission { get; }
-
-    // The handler writes the game's data files, which Web:StudioReadOnly forbids
-    public bool StudioWrite { get; init; }
 }

@@ -25,8 +25,6 @@ and on **every** `OnPost…` (`PagesTests` fails without it):
 ```csharp
 [Requires(Permission.Moderate)]
 public async Task<IActionResult> OnPostDeleteAsync(uint id)
-
-[Requires(Permission.Studio, StudioWrite = true)]   // also refused when StudioReadOnly
 ```
 
 `[Requires]` alone: any signed-in user. `[AllowAnonymous]` pages are exempt. Checks on the
@@ -43,9 +41,6 @@ target (rank, ownership) go in the handler. Hide buttons with `User.Has(...)`.
   failed post with `class="open"`. Dangerous forms: `data-confirm="… silinsin mi?"`.
 - htmx swaps a piece of the page: `hx-get="@Url.Page("Index", "Queue")"` →
   `OnGetQueueAsync` → `this.Partial("_Queue", this)`.
-- Pickers post an ID:
-  `<partial name="_Picker" model='new PickerField(PickerKind.Item, "ItemId", Model.ItemId)' />`
-  (`Item`, `Monster`, `Look`, `Map`).
 - CSS: `wwwroot/css/site.css` (shared) and `admin.css`, by what a thing is, not by page. No
   `<style>` blocks. Script: `wwwroot/js/site.js`; a page that needs more gets
   `wwwroot/js/<page>.js`.

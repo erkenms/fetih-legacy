@@ -24,7 +24,10 @@ public sealed class WebFixture : IAsyncLifetime
 
     private string ConnectionString(string database = "") => new MySqlConnectionStringBuilder
     {
-        Server = DbHost, UserID = DbUser, Password = DbPassword, Database = database,
+        Server = DbHost,
+        UserID = DbUser,
+        Password = DbPassword,
+        Database = database,
         AllowUserVariables = true,
     }.ConnectionString;
 
@@ -35,10 +38,14 @@ public sealed class WebFixture : IAsyncLifetime
 
         var settings = new Dictionary<string, string>
         {
-            ["Database:Hostname"] = DbHost, ["Database:Schema"] = this.GameSchema,
-            ["Database:Username"] = DbUser, ["Database:Password"] = DbPassword,
-            ["AccountDatabase:Hostname"] = DbHost, ["AccountDatabase:Schema"] = this.AccountSchema,
-            ["AccountDatabase:Username"] = DbUser, ["AccountDatabase:Password"] = DbPassword,
+            ["Database:Hostname"] = DbHost,
+            ["Database:Schema"] = this.GameSchema,
+            ["Database:Username"] = DbUser,
+            ["Database:Password"] = DbPassword,
+            ["AccountDatabase:Hostname"] = DbHost,
+            ["AccountDatabase:Schema"] = this.AccountSchema,
+            ["AccountDatabase:Username"] = DbUser,
+            ["AccountDatabase:Password"] = DbPassword,
             ["Web:LoginAttemptsPerMinute"] = "1000",
             ["PublicAccount:RegisterAttemptsPerMinute"] = "1000",
             ["PublicAccount:PasswordChangesPerMinute"] = "1000",

@@ -56,7 +56,8 @@ public sealed class GameRpc(WebConfiguration config) : BackgroundService
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception e) when (e is SocketException or IOException or ConnectionLostException
-                or RemoteInvocationException) { }
+                or RemoteInvocationException)
+            { }
 
             this.Rpc = null;
             if (wasConnected)

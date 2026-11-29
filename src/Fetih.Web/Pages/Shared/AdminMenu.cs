@@ -21,22 +21,6 @@ public static class AdminMenu
         [
             new("Oyuncular", "/admin/players", Permission.AdminArea),
         ]),
-        new("Stüdyo",
-        [
-            new("Değişiklikler", "/admin/studio/changes", Permission.Studio),
-            new("Seviyeler", "/admin/studio/levels", Permission.Studio),
-            new("Hedefler", "/admin/studio/goals", Permission.Studio),
-            new("Işınlayıcılar", "/admin/studio/teleporters", Permission.Studio),
-            new("Konuşmacılar", "/admin/studio/talkers", Permission.Studio),
-            new("Canavarlar", "/admin/studio/monsters", Permission.ViewCatalogs),
-            new("Haritalar", "/admin/maps", Permission.ViewCatalogs),
-        ]),
-        new("Başvuru",
-        [
-            new("Eşyalar", "/admin/items", Permission.ViewCatalogs),
-            new("Büyüler", "/admin/catalogs/spells", Permission.ViewCatalogs),
-            new("Dükkânlar", "/admin/catalogs/shops", Permission.ViewCatalogs),
-        ]),
     ];
 
     public static IEnumerable<Section> For(System.Security.Claims.ClaimsPrincipal user) =>

@@ -37,9 +37,6 @@ public class WebConfiguration
         // X-Forwarded-For and X-Forwarded-Proto headers. Any sender is trusted, so only
         // when nothing but the proxy can reach the web.
         public bool ForwardedHeaders { get; set; }
-
-        // Disables Studio writes and reloads (used on production, where deploys own the checkout)
-        public bool StudioReadOnly { get; set; }
     }
 
     public class GameRpcSection
@@ -53,10 +50,7 @@ public class WebConfiguration
     {
         public string? DataDirectory { get; set; }
         public string? AssetsDirectory { get; set; }
-        public string? ClientDirectory { get; set; }
         public string? KeysDirectory { get; set; }
-        public string? TileCacheDirectory { get; set; }
-        public long TileCacheMaxBytes { get; set; } = 1024L * 1024 * 1024;
 
         public static string? Resolve(string? path) =>
             string.IsNullOrEmpty(path) ? null : Path.GetFullPath(path, AppContext.BaseDirectory);
