@@ -9,6 +9,9 @@
     <Project Path="src/Fetih.Shared/Fetih.Shared.csproj" />
     <Project Path="src/Fetih.Web/Fetih.Web.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Fetih.Studio/Fetih.Studio.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Fetih.Account.Tests/Fetih.Account.Tests.csproj" />
     <Project Path="tests/Fetih.Core.Tests/Fetih.Core.Tests.csproj" />

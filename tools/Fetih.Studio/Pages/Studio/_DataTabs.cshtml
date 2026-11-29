@@ -1,0 +1,7 @@
+@model string
+<nav class="tabs" aria-label="Veri dosyaları">
+    <a class="@(Model == "levels" ? "on" : "")" href="/studio/levels">Seviyeler</a>
+    <a class="@(Model == "goals" ? "on" : "")" href="/studio/goals">Hedefler</a>
+    <a class="@(Model == "teleporters" ? "on" : "")" href="/studio/teleporters">Işınlayıcılar</a>
+    <a class="@(Model == "talkers" ? "on" : "")" href="/studio/talkers">Konuşmacılar</a>
+</nav>

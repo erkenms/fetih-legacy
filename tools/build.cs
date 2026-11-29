@@ -49,13 +49,21 @@
 #:include assets/lib/Png.cs
 #:include assets/lib/Output.cs
 #:include assets/lib/Catalogs.cs
+#:include assets/lib/C3.cs
+#:include assets/Looks/Raster.cs
+#:include assets/Looks/Looks.cs
+#:include assets/Maps/MapFiles.cs
+#:include assets/Maps/MapTiles.cs
+#:include assets/Maps/TerrainNpcs.cs
+#:include assets/Maps/MapTileRenderer.cs
 using System.Runtime.CompilerServices;
 
 var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ScriptPath())!, ".."));
 var clientInputsDir = Path.Combine(root, "client");
 var dataDir = Path.Combine(root, "src", "Fetih.Game", "Data");
 
-if (args.Length == 0 || args[0] is "-h" or "--help") {
+if (args.Length == 0 || args[0] is "-h" or "--help")
+{
     PrintUsage();
     return args.Length == 0 ? 1 : 0;
 }
@@ -63,7 +71,8 @@ if (args.Length == 0 || args[0] is "-h" or "--help") {
 var command = args[0];
 var rest = args[1..];
 
-if (command == "extract") {
+if (command == "extract")
+{
     if (rest.Length is < 2 or > 3)
         return Fail("Usage: dotnet run tools/build.cs extract <client> <path> [dest]");
     return AssetsBuild.Extract(rest[0], rest[1], rest.Length > 2 ? rest[2] : null);
@@ -81,10 +90,13 @@ HashSet<uint>? onlyMaps = null;
 var keepVersions = 10;
 var positionals = new List<string>();
 
-for (var i = 0; i < rest.Length; i++) {
+for (var i = 0; i < rest.Length; i++)
+{
     string Next(string opt) => i + 1 < rest.Length ? rest[++i] : throw new ArgumentException($"Missing value for {opt}");
-    try {
-        switch (rest[i]) {
+    try
+    {
+        switch (rest[i])
+        {
             case "--base":
                 baseOverride = Next("--base");
                 break;
@@ -126,7 +138,8 @@ for (var i = 0; i < rest.Length; i++) {
                 break;
         }
     }
-    catch (Exception ex) when (ex is ArgumentException or FormatException) {
+    catch (Exception ex) when (ex is ArgumentException or FormatException)
+    {
         return Fail(ex.Message);
     }
 }
@@ -137,7 +150,8 @@ var outDir = outOverride ?? Path.Combine(root, "_CLIENT", "fetih");
 var assetsDir = assetsOverride ?? Path.Combine(root, "web", "assets");
 var patchDir = patchOverride ?? Path.Combine(root, "_CLIENT", "patch");
 
-switch (command) {
+switch (command)
+{
     case "decrypt":
         if (positionals.Count != 1)
             return Fail("Usage: dotnet run tools/build.cs decrypt <file> [--base <dir>]");
@@ -151,7 +165,7 @@ switch (command) {
     case "assets":
         if (positionals.Count != 0)
             return Fail($"Unexpected arguments for assets: {string.Join(' ', positionals)}");
-        return AssetsBuild.Run(outDir, assetsDir, dataDir);
+        return AssetsBuild.Run(outDir, assetsDir, dataDir, onlyMaps);
 
     case "patch":
         if (positionals.Count != 0)
@@ -164,7 +178,7 @@ switch (command) {
         var clientExit = BuildClient();
         if (clientExit != 0)
             return clientExit;
-        var assetsExit = AssetsBuild.Run(outDir, assetsDir, dataDir);
+        var assetsExit = AssetsBuild.Run(outDir, assetsDir, dataDir, onlyMaps);
         if (assetsExit != 0)
             return assetsExit;
         return PatchBuild.Run(root, outDir, patchDir, keepVersions);
@@ -173,12 +187,14 @@ switch (command) {
         return Fail($"Unknown command '{command}'. Run with --help for usage.");
 }
 
-int BuildClient() {
+int BuildClient()
+{
     var launcher = LauncherBuild.Run(root, artDir, url, patchUrl);
     return launcher == null ? 1 : ClientBuild.Run(clientInputsDir, baseDir, outDir, ip, launcher);
 }
 
-static void PrintUsage() {
+static void PrintUsage()
+{
     Console.WriteLine("""
         Usage: dotnet run tools/build.cs <command> [options]
 
@@ -204,7 +220,8 @@ static void PrintUsage() {
         """);
 }
 
-static int Fail(string message) {
+static int Fail(string message)
+{
     Console.Error.WriteLine(message);
     return 1;
 }

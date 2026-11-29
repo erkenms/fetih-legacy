@@ -1,0 +1,49 @@
+@{
+    string path = Context.Request.Path;
+    string On(string url) => path == url || path.StartsWith(url + "/") ? "on" : "";
+}
+<!doctype html>
+<html lang="tr">
+<head>
+    <partial name="_Head" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
+</head>
+<body>
+<header class="admin-top">
+    <div class="brand">
+        <a class="logo" href="/maps">Fetih Studio</a>
+        <span class="subtitle">Yerel Veri &amp; Harita Editörü</span>
+    </div>
+    <div class="links">
+        <span>Yerel çalışma ortamı (veritabanı gerekmez)</span>
+    </div>
+</header>
+
+<div class="admin-columns">
+    <aside class="admin-side">
+        <panel title="Stüdyo" icon="2000095">
+            <nav class="menu" aria-label="Stüdyo menüsü">
+                <h3>Düzenle</h3>
+                <a class="@On("/maps")" href="/maps">» Haritalar</a>
+                <a class="@On("/studio/monsters")" href="/studio/monsters">» Canavarlar</a>
+                <a class="@On("/studio/teleporters")" href="/studio/teleporters">» Işınlayıcılar</a>
+                <a class="@On("/studio/talkers")" href="/studio/talkers">» Konuşmacılar</a>
+                <a class="@On("/studio/levels")" href="/studio/levels">» Seviyeler</a>
+                <a class="@On("/studio/goals")" href="/studio/goals">» Hedefler</a>
+                <a class="@On("/studio/changes")" href="/studio/changes">» Değişiklikler</a>
+                <h3>Başvuru</h3>
+                <a class="@On("/items")" href="/items">» Eşyalar</a>
+                <a class="@On("/catalogs/spells")" href="/catalogs/spells">» Büyüler</a>
+                <a class="@On("/catalogs/shops")" href="/catalogs/shops">» Dükkânlar</a>
+            </nav>
+        </panel>
+    </aside>
+    <main class="admin-main">
+        <partial name="_Flash" />
+        @RenderBody()
+    </main>
+</div>
+
+<div class="admin-foot">Fetih Studio — yalnızca yerel geliştirme içindir</div>
+</body>
+</html>
