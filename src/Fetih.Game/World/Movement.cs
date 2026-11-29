@@ -61,6 +61,7 @@ public static class Movement
         var now = DateTime.UtcNow;
         client.LandsAt = now + JumpTime(client, x, y, toX, toY, now);
         await MoveAsync(client, map, x, y, (ushort)toX, (ushort)toY, jump);
+        ActivityTracker.Jump(client);
         await Items.Riding.SpendAsync(client,
             Items.Riding.JumpCost(Math.Max(Math.Abs(toX - x), Math.Abs(toY - y))), DateTime.UtcNow);
         LogEvents.For(typeof(Movement), LogEvents.MoveJump).Debug(

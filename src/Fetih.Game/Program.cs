@@ -273,6 +273,7 @@ internal static class Program
         _ = Events.EventScheduler.RunAsync(oneSec, CancellationToken.None);
         _ = Broadcasts.RunAsync(oneSec, CancellationToken.None);
         _ = SaveLoop.RunAsync(TimeSpan.FromSeconds(Math.Max(1, config.Saving.IntervalSeconds)), CancellationToken.None);
+        _ = ActivityTracker.RunAsync(TimeSpan.FromSeconds(60), CancellationToken.None);
     }
 
     private static bool Step(string error, Action action)
@@ -323,6 +324,7 @@ internal static class Program
         else
             LogEvents.For(typeof(Program), LogEvents.ServerShutdown).Information(
                 "Logged out {Online} characters in {DurationMs} ms", online, watch.ElapsedMilliseconds);
+        ActivityTracker.Flush();
         Log.CloseAndFlush();
     }
 }

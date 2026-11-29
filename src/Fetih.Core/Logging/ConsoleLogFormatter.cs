@@ -27,7 +27,7 @@ public sealed class ConsoleLogFormatter : ITextFormatter
             output.Write(' ');
         }
 
-        output.Write(JsonLogFormatter.RenderMessage(logEvent));
+        output.Write(logEvent.RenderMessage());
         output.Write(Environment.NewLine);
 
         if (logEvent.Exception != null)

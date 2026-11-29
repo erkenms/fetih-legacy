@@ -2,6 +2,7 @@
 @model Fetih.Web.Pages.Admin.IndexModel
 @{
     ViewData["Title"] = "Yönetim paneli";
+    var s = Model.Stats;
 }
 <panel title="Sunucu Durumu" icon="726056">
     <div hx-get="@Url.Page("Index", "Status")" hx-trigger="every 5s">
@@ -12,16 +13,73 @@
         <p style="margin: 6px 0 0"><a href="/admin/server">Sunucu kontrolüne git »</a></p>
     }
 </panel>
+
 <div class="sections">
-    @foreach (var group in AdminMenu.For(User))
-    {
-        <panel title="@group.Title">
-            <nav class="menu">
-                @foreach (var link in group.Links)
-                {
-                    <a href="@link.Url">» @link.Text</a>
-                }
-            </nav>
-        </panel>
-    }
+    <panel title="Kayıt &amp; Aktiflik">
+        <table class="grid">
+            <thead>
+                <tr><th></th><th>24 saat</th><th>7 gün</th><th>30 gün</th><th>Toplam</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><b>Kayıtlı hesap</b></td>
+                    <td>+@s.Reg24h</td>
+                    <td>+@s.Reg7d</td>
+                    <td>+@s.Reg30d</td>
+                    <td><b>@s.TotalAccounts.ToString("N0")</b> <span class="muted">(@s.BannedAccounts yasaklı)</span></td>
+                </tr>
+                <tr>
+                    <td><b>Aktif hesap (giriş)</b></td>
+                    <td><b>@s.Active24h</b></td>
+                    <td>@s.Active7d</td>
+                    <td>@s.Active30d</td>
+                    <td>—</td>
+                </tr>
+                <tr>
+                    <td><b>Karakter</b></td>
+                    <td>+@s.NewChars24h</td>
+                    <td>+@s.NewChars7d</td>
+                    <td>+@s.NewChars30d</td>
+                    <td><b>@s.TotalCharacters.ToString("N0")</b></td>
+                </tr>
+            </tbody>
+        </table>
+    </panel>
+
+    <panel title="Ekonomi &amp; Sınıflar">
+        <table class="grid">
+            <tbody>
+                <tr><td>Toplam Gümüş</td><td><b>@s.TotalSilver.ToString("N0")</b></td></tr>
+                <tr><td>Toplam CP</td><td><b>@s.TotalCp.ToString("N0")</b></td></tr>
+                <tr><td>Lonca sayısı</td><td><b>@s.TotalGuilds</b></td></tr>
+                <tr>
+                    <td>Sınıflar</td>
+                    <td>@string.Join(" · ", s.Classes.Select(c => $"{c.ClassName}: {c.Count}"))</td>
+                </tr>
+            </tbody>
+        </table>
+    </panel>
 </div>
+
+@if (s.RecentAudit.Length > 0)
+{
+    <panel title="Son Yönetici İşlemleri">
+        <table class="grid">
+            <thead>
+                <tr><th>Zaman</th><th>Yönetici</th><th>İşlem</th><th>Hedef</th><th>Özet</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var a in s.RecentAudit)
+            {
+                <tr>
+                    <td class="muted">@WebTime.Format(a.Timestamp)</td>
+                    <td>@a.Username</td>
+                    <td><span class="tag">@a.Action</span></td>
+                    <td>@a.TargetType #@a.TargetID</td>
+                    <td>@a.Summary</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </panel>
+}

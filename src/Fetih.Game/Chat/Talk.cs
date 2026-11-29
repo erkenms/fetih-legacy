@@ -169,10 +169,13 @@ public static class Talk
     private static uint Mesh(Character character) =>
         (uint)(character.Mesh + character.Avatar * 10000);
 
-    private static void Log(Client client, MsgTalk msg, string recipient) =>
+    private static void Log(Client client, MsgTalk msg, string recipient)
+    {
+        ActivityTracker.Chat(client);
         LogEvents.For(typeof(Talk), LogEvents.ChatMessage).Information(
             "{Name} said on {Channel} to {Recipient}: {Text}",
             client.Character.Name, msg.Channel.ToString(), recipient, msg.Message);
+    }
 
     private static Task RejectAsync(Client client, MsgTalk msg, string reason, string notice)
     {

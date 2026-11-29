@@ -239,6 +239,7 @@ public static class Attacks
             await SendAroundAsync(client, monster, new MsgInteract(InteractionType.Kill, client.ID, monster.Identity, x, y, data));
             if (Buffs.EndOblivion(client, now))
                 await Pking.SendStatusAsync(client);
+            ActivityTracker.Kill(client);
             LogEvents.For(typeof(Attacks), LogEvents.MonsterKilled).Information(
                 "{Name} killed {MonsterName} {MonsterId} (type {MonsterTypeId}) on map {MapId} at {X},{Y}",
                 character.Name, type.Name, monster.Identity, type.ID, monster.Map.Id, x, y);

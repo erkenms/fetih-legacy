@@ -38,3 +38,8 @@ msbuild.wrn
 sql/data
 
 logs/
+
+# SQLite logs & telemetry
+logs.db
+logs.db-wal
+logs.db-shm

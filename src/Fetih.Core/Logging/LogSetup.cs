@@ -25,8 +25,9 @@ public static class LogSetup
 
         logger.MinimumLevel.Override(PacketTraceSource, LogEventLevel.Verbose);
 
+        // Terminal / journald only sees errors and crashes (no duplicate normal logs)
         var consoleLevel = string.IsNullOrWhiteSpace(config.ConsoleLevel)
-            ? LevelAlias.Minimum
+            ? LogEventLevel.Error
             : LogLevels.Parse(config.ConsoleLevel);
 
         logger.WriteTo.Logger(console => console
@@ -34,27 +35,9 @@ public static class LogSetup
             .WriteTo.Console(
                 new ConsoleLogFormatter(colors: !Console.IsOutputRedirected),
                 restrictedToMinimumLevel: consoleLevel));
-        logger.WriteTo.File(
-            new JsonLogFormatter(),
-            Path.Combine(config.Directory, server + "-.jsonl"),
-            rollingInterval: RollingInterval.Day,
-            retainedFileCountLimit: config.RetainDays > 0 ? config.RetainDays : null);
 
-        if (config.AuditEnabled)
-        {
-            var auditDir = string.IsNullOrWhiteSpace(config.AuditDirectory)
-                ? Path.Combine(config.Directory, "audit")
-                : config.AuditDirectory;
-            var auditPrefix = server + "-audit-";
-            logger.WriteTo.Logger(audit => audit
-                .Filter.ByIncludingOnly(AuditEvents.IsAudited)
-                .WriteTo.File(
-                    new JsonLogFormatter(),
-                    Path.Combine(auditDir, auditPrefix + ".jsonl"),
-                    rollingInterval: RollingInterval.Day,
-                    retainedFileCountLimit: null,
-                    hooks: new AuditCompressHook(auditPrefix)));
-        }
+        string dbPath = config.ResolveDatabasePath();
+        logger.WriteTo.Sink(new SqliteLogSink(dbPath, server, config.RetainDays));
 
         Log.Logger = logger.CreateLogger();
         AppDomain.CurrentDomain.ProcessExit += (s, e) =>

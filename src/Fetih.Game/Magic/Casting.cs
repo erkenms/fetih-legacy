@@ -90,6 +90,7 @@ public static partial class Casting
         }
 
         Attacks.Stop(client);
+        ActivityTracker.Attack(client);
         if (spell.Sort != MagicSort.Riding)
             await Riding.DismountToFightAsync(client, "magic");
         switch (spell.Sort)

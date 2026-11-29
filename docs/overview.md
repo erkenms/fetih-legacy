@@ -26,13 +26,15 @@ Then each server in its own terminal (`dotnet watch` restarts on code changes):
 dotnet watch --project src/Fetih.Account
 dotnet watch --project src/Fetih.Game
 dotnet watch --project src/Fetih.Web
+dotnet watch --project tools/Fetih.Studio   # local visual editor (:5830), not deployed
 dotnet test Fetih.slnx
 dotnet run tools/build.cs all --ip <ip> --url <site> --patch-url <patch host>   # client, web assets, patches
 ```
 
 The baseline `Altay` realm points at `172.16.60.1`, the Mac as the Windows VM sees it.
-Settings: `.config` files, or env like `FETIH_GAME_Database__Hostname=db`. Logs are jsonl in
-each server's `logs/`; query them with `jq` or `duckdb`.
+Settings: `.config` files, or env like `FETIH_GAME_Database__Hostname=db`. Logs and 5-minute
+player activity telemetry go to one SQLite WAL database (`logs.db`), viewable at `/admin/logs`
+and `/admin/antibot`; console/journald only prints errors.
 
 ## Database
 

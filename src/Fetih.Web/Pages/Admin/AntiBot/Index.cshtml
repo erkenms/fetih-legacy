@@ -1,0 +1,73 @@
+@page "/admin/antibot"
+@model Fetih.Web.Pages.Admin.AntiBot.IndexModel
+@{
+    ViewData["Title"] = "Anti-Bot";
+}
+<panel title="Anti-Bot Şüphe Puanları (Son @Model.Days gün)" icon="2000095">
+    <form method="get" class="form-row">
+        <select name="days">
+            @foreach (var d in new[] { 1, 7, 14, 30 })
+            {
+                <option value="@d" selected="@(Model.Days == d)">Son @d gün</option>
+            }
+        </select>
+        <button>Güncelle</button>
+    </form>
+
+    @if (Model.Candidates.Length == 0)
+    {
+        <p class="muted">Henüz 5 dakikalık aktivite kaydı yok (oyun sunucusu her dakika SQLite'a yazar).</p>
+    }
+    else
+    {
+        <table class="grid">
+            <thead>
+                <tr>
+                    <th>Puan</th>
+                    <th>Karakter</th>
+                    <th>24s</th>
+                    <th>@Model.Days g</th>
+                    <th>En uzun seri</th>
+                    <th>Öldürme</th>
+                    <th>Sohbet</th>
+                    <th>İşaretler</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var c in Model.Candidates)
+            {
+                string tag = c.Score >= 60 ? "bad" : c.Score >= 30 ? "warn" : "good";
+                <tr>
+                    <td><span class="tag @tag">@c.Score</span></td>
+                    <td>
+                        @if (c.AccountId != null)
+                        {
+                            <a href="/admin/players/@c.AccountId"><b>@c.Name</b></a>
+                        }
+                        else
+                        {
+                            <b>@c.Name</b>
+                        }
+                        <span class="muted">Sv.@c.Level</span>
+                    </td>
+                    <td>@c.Hours24h.ToString("0.0")s</td>
+                    <td>@c.Hours7d.ToString("0.0")s</td>
+                    <td>@(c.LongestStreakMinutes / 60.0)s</td>
+                    <td>@c.Kills7d.ToString("N0")</td>
+                    <td>@c.Chats7d</td>
+                    <td>
+                        @foreach (var f in c.Flags)
+                        {
+                            <span class="tag warn">@f</span>
+                        }
+                    </td>
+                    <td>
+                        <a href="?handler=Export&characterId=@c.CharacterId&days=@Model.Days">LLM JSON</a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</panel>

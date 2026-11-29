@@ -28,6 +28,9 @@ Single hand-configured Ubuntu 24.04 VPS running `Fetih.Account` (`9960`), `Fetih
    ```
 5. Runtime env (`/etc/fetih/env`, `root:fetih` `0640`): point `Database__Hostname` to
    `/run/mysqld/mysqld.sock`, `Username=fetih`, `FETIH_ACCOUNT_Realm__GameIPAddress=<ip>`,
+   `FETIH_ACCOUNT_Logging__DatabasePath=/var/lib/fetih/logs.db`,
+   `FETIH_GAME_Logging__DatabasePath=/var/lib/fetih/logs.db`,
+   `FETIH_WEB_Logging__DatabasePath=/var/lib/fetih/logs.db`,
    `FETIH_GAME_Maps__ClientDirectory=/opt/fetih/client`, `FETIH_GAME_Data__Directory=/opt/fetih/data`,
    `FETIH_WEB_Paths__AssetsDirectory=/opt/fetih/assets`, `FETIH_WEB_Paths__KeysDirectory=/var/lib/fetih/web-keys`,
    `FETIH_WEB_Web__SecureCookies=true`, `FETIH_WEB_Web__ForwardedHeaders=true`.

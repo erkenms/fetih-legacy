@@ -20,6 +20,8 @@ public static class AdminMenu
         new("Oyuncular",
         [
             new("Oyuncular", "/admin/players", Permission.AdminArea),
+            new("Anti-Bot", "/admin/antibot", Permission.Moderate),
+            new("Loglar", "/admin/logs", Permission.AdminArea),
         ]),
     ];
 

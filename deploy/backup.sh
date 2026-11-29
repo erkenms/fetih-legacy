@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Hourly DB backup (+ daily audit logs at 04:xx) to Cloudflare R2.
+# Hourly DB backup to Cloudflare R2.
 # Expects R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY in environment (/etc/fetih/r2.env).
 
 R2_ENDPOINT="${R2_ENDPOINT:-https://c5d0a890b5bb2397e192cef5873bdd90.r2.cloudflarestorage.com}"
@@ -22,7 +22,5 @@ mariadb-dump --single-transaction --databases fetih_account fetih_game | gzip -c
 rclone --config /dev/null copy "$TMP/" "r2:${R2_BUCKET}/backups/hourly/$(date +%Y-%m-%d-%H%M)/"
 
 if [[ "$(date +%H)" == "04" ]]; then
-  find /var/log/fetih -name '*-audit-*.jsonl' -printf '%P\n' \
-    | tar -C /var/log/fetih -cf - -T - | zstd -q -o "$TMP/audit.tar.zst"
   rclone --config /dev/null copy "$TMP/" "r2:${R2_BUCKET}/backups/daily/$(date +%Y-%m-%d)/"
 fi
