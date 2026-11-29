@@ -1,0 +1,54 @@
+@page "/admin/logs"
+@model Fetih.Web.Pages.Admin.Logs.IndexModel
+@{
+    ViewData["Title"] = "Loglar";
+}
+<panel title="Loglar (@Model.Entries.Length kayıt)" icon="726056">
+    <form method="get" class="form-row">
+        <select name="server">
+            <option value="">Tüm sunucular</option>
+            @foreach (var srv in new[] { "game", "account", "web" })
+            {
+                <option value="@srv" selected="@(Model.Server == srv)">@srv</option>
+            }
+        </select>
+        <select name="level">
+            <option value="">Tüm seviyeler</option>
+            @foreach (var lvl in new[] { "fatal", "error", "warn", "info", "debug" })
+            {
+                <option value="@lvl" selected="@(Model.Level == lvl)">@lvl</option>
+            }
+        </select>
+        <input name="event" value="@Model.Event" placeholder="Olay (ör. player.login)">
+        <input name="characterId" type="number" value="@Model.CharacterId" placeholder="Karakter ID" style="width: 110px">
+        <input name="accountId" type="number" value="@Model.AccountId" placeholder="Hesap ID" style="width: 100px">
+        <input name="q" value="@Model.Q" placeholder="Metin ara…">
+        <button>Filtrele</button>
+    </form>
+
+    <table class="grid">
+        <thead>
+            <tr><th>Zaman</th><th>Sunucu</th><th>Seviye</th><th>Olay</th><th>Mesaj</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var e in Model.Entries)
+        {
+            string tag = e.Level is "error" or "fatal" ? "bad" : e.Level == "warn" ? "warn" : "";
+            <tr>
+                <td class="muted" style="white-space: nowrap">@WebTime.Format(e.Timestamp)</td>
+                <td>@e.Server</td>
+                <td><span class="tag @tag">@e.Level</span></td>
+                <td class="muted">@e.Event</td>
+                <td>
+                    @e.Message
+                    @if (!string.IsNullOrEmpty(e.Exception))
+                    {
+                        <pre style="margin: 4px 0 0; font-size: 10px; white-space: pre-wrap">@e.Exception</pre>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <p class="muted" style="margin-top: 6px">SQLite: @Model.DbPath</p>
+</panel>

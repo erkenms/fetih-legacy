@@ -4,16 +4,18 @@ Conquer Online server for the 5619 client.
 
 | Where | What |
 |---|---|
-| `src/` | Servers: `Fetih.Account` (login, `:9960`), `Fetih.Game` (world, `:5816`, RPC `:5817`), `Fetih.Web` (site and admin, `:5820`). Plus libraries and the test client. |
+| `src/` | Servers: `Fetih.Account` (login, `:9960`), `Fetih.Game` (world, `:5816`, RPC `:5817`), `Fetih.Web` (site and admin, `:5820`). Plus libraries and launcher. |
+| `data/` | Game content (items, monsters, NPCs, shops, drops, quests) |
 | `tests/` | .NET tests |
-| `client/`, `tools/build.cs` | Build the playable client with the launcher (`Fetih.Launcher`), web assets, patches |
+| `client/`, `tools/build/` | Build the playable client with the launcher (`Fetih.Launcher`), web assets, patches |
+| `tools/Fetih.Studio/` | Local visual editor for `data/` (`:5830`, not deployed) |
 | `sql/` | Schemas and `migrations/` (applied at startup) |
-| `deploy/` | Ubuntu server setup, deploy, backup, and client publish scripts |
+| `deploy/` | Ubuntu server deploy, backup, and client publish scripts |
 
 ## Run
 
 Everything runs natively with zero external database services — account, game, and logs all live
-in local SQLite WAL files under `sql/data/` (`account.db`, `game.db`, `logs.db`), created automatically on startup.
+in local SQLite WAL files under `.local/db/` (`account.db`, `game.db`, `logs.db`), created automatically on startup.
 Start each server in its own terminal (`dotnet watch` restarts on code changes):
 
 ```bash
@@ -22,7 +24,7 @@ dotnet watch --project src/Fetih.Game
 dotnet watch --project src/Fetih.Web
 dotnet watch --project tools/Fetih.Studio   # local visual editor (:5830), not deployed
 dotnet test Fetih.slnx
-dotnet run tools/build.cs all --ip <ip> --url <site> --patch-url <patch host>   # client, web assets, patches
+dotnet run tools/build/build.cs all --ip <ip> --url <site> --patch-url <patch host>   # client, web assets, patches
 ```
 
 The baseline `Altay` realm points at `172.16.60.1`, the Mac as the Windows VM sees it.
@@ -41,8 +43,8 @@ and `/admin/antibot`; console/journald only prints errors.
 Strongest first:
 
 1. Help pages: `~/Developer/co_help_files/` (`INDEX.md`). Not in this repo.
-2. Strings: `iconv -f GBK -t UTF-8 _CLIENT/co_5619/ini/Cn_Res.ini | grep -i <word>`
-3. Data files: `_CLIENT/co_5619/ini/`. If one holds the numbers, read it (like `Shop.dat`).
+2. Strings: `iconv -f GBK -t UTF-8 .local/client/co_5619/ini/Cn_Res.ini | grep -i <word>`
+3. Data files: `.local/client/co_5619/ini/`. If one holds the numbers, read it (like `Shop.dat`).
 4. Binaries: [client-notes.md](client-notes.md)
 5. Other emulators, ideas only: `~/Developer/Albetros1.1`, `~/Developer/worldconqueronline`
 

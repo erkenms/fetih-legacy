@@ -8,9 +8,9 @@ installs the game, keeps it in line with the server's manifest and starts it.
 - `src/Fetih.Launcher`: the Windows exe. Win32 by P/Invoke, self-contained, trimmed, one file;
   builds on Linux and macOS. The window is the old Play screen (`Play/Main.bmp`, the pirate
   `MainS.bmp`, the Oyna button, the game's own minimize and close); the art comes from the old
-  Turkish client (`--art`, default `_CLIENT/fo_3105`), not from git. DPI-aware: it scales the art
+  Turkish client (`--art`, default `.local/client/fo_3105`), not from git. DPI-aware: it scales the art
   itself.
-- `tools/build.cs client` builds it into the client with `launcher.json` (`--url`, the
+- `tools/build/build.cs client` builds it into the client with `launcher.json` (`--url`, the
   production site; `--patch-url`, where patches live). `patch` puts `Fetih.exe` in the manifest's
   `launcher` entry and copies it to `download/`.
 
@@ -37,5 +37,5 @@ Build the client pointing at the server or a local test build, serve the `--patc
 `--patch-url`, then run `download/Fetih.exe` in the VM:
 
 ```bash
-dotnet run tools/build.cs all --ip <ip> --url https://<domain> --patch-url https://<patch host>
+dotnet run tools/build/build.cs all --ip <ip> --url https://<domain> --patch-url https://<patch host>
 ```

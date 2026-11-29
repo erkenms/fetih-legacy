@@ -32,8 +32,8 @@
 // patches from client/patches.json, swaps the RSA modulus in Conquer.exe for client/rsa.pem
 // (committed in git so every build signs with the same key), and re-signs the RSA-signed .dat
 // files. Adds Fetih.exe (src/Fetih.Launcher) and launcher.json. Unchanged files are skipped.
-#:project ../src/Fetih.Game/Fetih.Game.csproj
-#:project ../src/Fetih.Patch/Fetih.Patch.csproj
+#:project ../../src/Fetih.Game/Fetih.Game.csproj
+#:project ../../src/Fetih.Patch/Fetih.Patch.csproj
 #:package StbImageSharp@2.30.15
 #:package SkiaSharp@3.119.1
 #:package SkiaSharp.NativeAssets.Linux.NoDependencies@3.119.1
@@ -58,9 +58,9 @@
 #:include assets/Maps/MapTileRenderer.cs
 using System.Runtime.CompilerServices;
 
-var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ScriptPath())!, ".."));
+var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ScriptPath())!, "..", ".."));
 var clientInputsDir = Path.Combine(root, "client");
-var dataDir = Path.Combine(root, "src", "Fetih.Game", "Data");
+var dataDir = Path.Combine(root, "data");
 
 if (args.Length == 0 || args[0] is "-h" or "--help")
 {
@@ -144,17 +144,17 @@ for (var i = 0; i < rest.Length; i++)
     }
 }
 
-var baseDir = baseOverride ?? Path.Combine(root, "_CLIENT", "co_5619");
-var artDir = artOverride ?? Path.Combine(root, "_CLIENT", "fo_3105");
-var outDir = outOverride ?? Path.Combine(root, "_CLIENT", "fetih");
-var assetsDir = assetsOverride ?? Path.Combine(root, "web", "assets");
-var patchDir = patchOverride ?? Path.Combine(root, "_CLIENT", "patch");
+var baseDir = baseOverride ?? Path.Combine(root, ".local", "client", "co_5619");
+var artDir = artOverride ?? Path.Combine(root, ".local", "client", "fo_3105");
+var outDir = outOverride ?? Path.Combine(root, ".local", "client", "fetih");
+var assetsDir = assetsOverride ?? Path.Combine(root, ".local", "assets");
+var patchDir = patchOverride ?? Path.Combine(root, ".local", "client", "patch");
 
 switch (command)
 {
     case "decrypt":
         if (positionals.Count != 1)
-            return Fail("Usage: dotnet run tools/build.cs decrypt <file> [--base <dir>]");
+            return Fail("Usage: dotnet run tools/build/build.cs decrypt <file> [--base <dir>]");
         return ClientBuild.Decrypt(clientInputsDir, baseDir, positionals[0]);
 
     case "client":
@@ -196,7 +196,7 @@ int BuildClient()
 static void PrintUsage()
 {
     Console.WriteLine("""
-        Usage: dotnet run tools/build.cs <command> [options]
+        Usage: dotnet run tools/build/build.cs <command> [options]
 
         Commands:
           client                         Build the client from the 5619 base, with the launcher
@@ -207,11 +207,11 @@ static void PrintUsage()
           extract <client> <path> [dest] Copy one client file, or convert to .png
 
         Options:
-          --base <dir>                   Base 5619 client (default: _CLIENT/5619)
-          --art <dir>                    Old Turkish client with Play/ (default: _CLIENT/tr/app)
-          --out <dir>                    Built client (default: _CLIENT/fetih)
-          --assets <dir>                 Web assets output (default: web/assets)
-          --patch <dir>                  Patch output (default: _CLIENT/patch)
+          --base <dir>                   Base 5619 client (default: .local/client/co_5619)
+          --art <dir>                    Old Turkish client with Play/ (default: .local/client/fo_3105)
+          --out <dir>                    Built client (default: .local/client/fetih)
+          --assets <dir>                 Web assets output (default: .local/assets)
+          --patch <dir>                  Patch output (default: .local/client/patch)
           --ip <ipv4>                    Account server IPv4 for Server.dat (or FETIH_ACCOUNT_IP)
           --url <url>                    Production site for launcher.json (or FETIH_URL)
           --patch-url <url>              Patch host for launcher.json (or FETIH_PATCH_URL)

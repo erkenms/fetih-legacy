@@ -16,18 +16,18 @@ R2_ENDPOINT="${R2_ENDPOINT:-https://c5d0a890b5bb2397e192cef5873bdd90.r2.cloudfla
 R2_INDIR_BUCKET="${R2_INDIR_BUCKET:-fetih-indir}"
 
 cd "$ROOT"
-dotnet run tools/build.cs all \
-  --base "${ROOT}/_CLIENT/co_5619" \
-  --art "${ROOT}/_CLIENT/fo_3105" \
+dotnet run tools/build/build.cs all \
+  --base "${ROOT}/.local/client/co_5619" \
+  --art "${ROOT}/.local/client/fo_3105" \
   --ip "$SERVER_IP" \
   --url https://fetihoyun.com \
   --patch-url https://indir.fetihoyun.com
 
 if [[ -n "$TARGET" ]]; then
   echo "Syncing map/ini files and web assets to ${TARGET}..."
-  rsync -az --delete "${ROOT}/_CLIENT/fetih/ini/" "${TARGET}:/opt/fetih/client/ini/"
-  rsync -az --delete "${ROOT}/_CLIENT/fetih/map/" "${TARGET}:/opt/fetih/client/map/"
-  rsync -az --delete "${ROOT}/web/assets/" "${TARGET}:/opt/fetih/assets/"
+  rsync -az --delete "${ROOT}/.local/client/fetih/ini/" "${TARGET}:/opt/fetih/client/ini/"
+  rsync -az --delete "${ROOT}/.local/client/fetih/map/" "${TARGET}:/opt/fetih/client/map/"
+  rsync -az --delete "${ROOT}/.local/assets/" "${TARGET}:/opt/fetih/assets/"
   ssh "$TARGET" "chown -R fetih:fetih /opt/fetih/client /opt/fetih/assets"
 fi
 
@@ -44,7 +44,7 @@ export RCLONE_CONFIG_R2_ENDPOINT="$R2_ENDPOINT"
 export RCLONE_CONFIG_R2_REGION=auto
 export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
 
-PATCH="${ROOT}/_CLIENT/patch"
+PATCH="${ROOT}/.local/client/patch"
 IMMUTABLE="Cache-Control: public, max-age=31536000, immutable"
 
 rclone --config /dev/null sync "$PATCH/objects" "r2:${R2_INDIR_BUCKET}/objects" --ignore-existing --fast-list --transfers 64 --checkers 64 --header-upload "$IMMUTABLE"

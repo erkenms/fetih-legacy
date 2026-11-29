@@ -25,7 +25,7 @@ static class AssetsBuild
         output = Path.GetFullPath(output);
         if (!File.Exists(Path.Combine(client, "ini", "itemtype.dat")))
         {
-            Console.Error.WriteLine($"No client at {client}; build it with 'dotnet run tools/build.cs client' or pass --out");
+            Console.Error.WriteLine($"No client at {client}; build it with 'dotnet run tools/build/build.cs client' or pass --out");
             return 1;
         }
 

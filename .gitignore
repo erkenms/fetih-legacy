@@ -1,5 +1,5 @@
-_CLIENT/
-web/assets/
+# Local runtime & generated files (db, assets, client, patches)
+.local/
 # Deployment settings (deploy/env.example)
 .env
 deploy/.env
@@ -33,8 +33,3 @@ msbuild.err
 msbuild.wrn
 
 .vs/
-
-# Local SQLite databases (account, game, logs)
-sql/data/
-
-logs/

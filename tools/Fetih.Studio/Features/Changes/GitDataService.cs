@@ -81,7 +81,7 @@ public sealed class GitDataService
             if (!File.Exists(path))
                 continue;
 
-            string repoPath = $"src/Fetih.Game/Data/{file}";
+            string repoPath = $"data/{file}";
             string content = (await File.ReadAllTextAsync(path, ct)).Replace("\r\n", "\n");
             bool endsWithNewline = content.EndsWith('\n');
             if (endsWithNewline)
@@ -123,7 +123,7 @@ public sealed class GitDataService
             .Replace("$", "\\$")
             .Replace("`", "\\`");
 
-        return $"git apply --3way <<'{delimiter}'\n{patch}{delimiter}\ngit add src/Fetih.Game/Data && git commit -m \"Studio: {summary}\"";
+        return $"git apply --3way <<'{delimiter}'\n{patch}{delimiter}\ngit add data && git commit -m \"Studio: {summary}\"";
     }
 
     // `git status --porcelain=v1 -uall -- .` run with WorkingDirectory = dataDir still reports

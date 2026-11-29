@@ -29,7 +29,7 @@ echo "Uploading binaries, game data, and backup script to ${TARGET}..."
 rsync -az --delete "${OUT}/account/" "${TARGET}:/opt/fetih/account/"
 rsync -az --delete "${OUT}/game/" "${TARGET}:/opt/fetih/game/"
 rsync -az --delete "${OUT}/web/" "${TARGET}:/opt/fetih/web/"
-rsync -az --delete "${ROOT}/src/Fetih.Game/Data/" "${TARGET}:/opt/fetih/data/"
+rsync -az --delete "${ROOT}/data/" "${TARGET}:/opt/fetih/data/"
 rsync -az "${ROOT}/deploy/backup.sh" "${TARGET}:/opt/fetih/backup.sh"
 
 echo "Restarting services..."

@@ -57,7 +57,7 @@ and `R2_SECRET_ACCESS_KEY`, then:
 ```
 
 Publishes self-contained `linux-x64` binaries for all three servers, `rsync`s them plus
-`src/Fetih.Game/Data/` to `/opt/fetih/`, and restarts the systemd services.
+`data/` to `/opt/fetih/`, and restarts the systemd services.
 
 To auto-deploy on push to `main`, set `DEPLOY_KEY` (secret), `DEPLOY_HOST`, and
 `DEPLOY_KNOWN_HOSTS` (variables) in GitHub.
