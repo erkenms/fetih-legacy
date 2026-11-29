@@ -144,6 +144,12 @@ table.grid th {
   white-space: nowrap;
 }
 
+table.grid th a,
+.box-body table.grid th a,
+.box-body table.grid th a:hover {
+  color: inherit;
+}
+
 table.grid td {
   padding: 3px 6px;
   border-bottom: 1px dotted #a88a5a;
@@ -276,6 +282,12 @@ button.plain,
   background: linear-gradient(#f4e6c2, #d9c08a);
   border-color: #8a6a3a;
   box-shadow: inset 0 1px 0 #fff8e4;
+}
+
+.box-body a.button.plain,
+dialog a.button.plain,
+a.button.plain:hover {
+  color: #5a3a1a;
 }
 
 button:disabled {

@@ -63,6 +63,13 @@ if (assets != null)
 }
 
 app.UseStaticFiles();
+
+// Shared site.css, admin.css, images, fonts, htmx and site.js come straight from Fetih.Web
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+        Path.GetFullPath("../../../../../src/Fetih.Web/wwwroot", AppContext.BaseDirectory)),
+});
 app.UseRouting();
 
 // Tile endpoint used by Leaflet map viewer/editor

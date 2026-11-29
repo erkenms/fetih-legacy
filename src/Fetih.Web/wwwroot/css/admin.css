@@ -16,11 +16,12 @@
 
 .admin-top .brand {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
 }
 
 .admin-top .logo {
+  padding-top: 0.14em; /* Cinzel caps sit high in the line box */
   font-size: 26px;
 }
 
