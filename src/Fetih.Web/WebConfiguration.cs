@@ -10,7 +10,6 @@ public class WebConfiguration
     public WebSection Web { get; set; } = new();
     public GameRpcSection GameRpc { get; set; } = new();
     public PathsSection Paths { get; set; } = new();
-    public ObservabilitySection Observability { get; set; } = new();
     public LoggingConfiguration Logging { get; set; } = new();
 
     public class DatabaseConfiguration
@@ -39,9 +38,6 @@ public class WebConfiguration
         // when nothing but the proxy can reach the web.
         public bool ForwardedHeaders { get; set; }
 
-        // Only Moderator (Authority >= 2) and above may sign in or register
-        public bool StaffOnly { get; set; }
-
         // Disables Studio writes and reloads (used on production, where deploys own the checkout)
         public bool StudioReadOnly { get; set; }
     }
@@ -64,11 +60,6 @@ public class WebConfiguration
 
         public static string? Resolve(string? path) =>
             string.IsNullOrEmpty(path) ? null : Path.GetFullPath(path, AppContext.BaseDirectory);
-    }
-
-    public sealed class ObservabilitySection
-    {
-        public string? Environment { get; set; }
     }
 
     [System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, nameof(Database), nameof(AccountDatabase))]

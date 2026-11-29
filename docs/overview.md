@@ -8,16 +8,31 @@ Conquer Online server for the 5619 client.
 | `tests/` | .NET tests |
 | `client/`, `tools/build.cs` | Build the playable client with the launcher (`Fetih.Launcher`), web assets, patches |
 | `sql/` | Schemas and `migrations/` (applied at startup) |
-| `deploy/`, `observability/` | NixOS flake (`deploy/nix/`), Grafana dashboards and alert rules |
+| `deploy/` | NixOS host (`deploy/nix/`) and its scripts |
 
 ## Run
 
+Everything runs natively; no containers. MariaDB from Homebrew, with the `root`/`password`
+login the `.config` files and tests use:
+
 ```bash
+brew install mariadb && brew services start mariadb
+mariadb -e "ALTER USER root@localhost IDENTIFIED VIA unix_socket OR mysql_native_password USING PASSWORD('password')"
+```
+
+Then each server in its own terminal (`dotnet watch` restarts on code changes):
+
+```bash
+dotnet watch --project src/Fetih.Account
+dotnet watch --project src/Fetih.Game
+dotnet watch --project src/Fetih.Web
 dotnet test Fetih.slnx
 dotnet run tools/build.cs all --ip <ip> --url <site> --patch-url <patch host>   # client, web assets, patches
 ```
 
-Settings: `.config` files, or env like `FETIH_GAME_Database__Hostname=db`.
+The baseline `Altay` realm points at `172.16.60.1`, the Mac as the Windows VM sees it.
+Settings: `.config` files, or env like `FETIH_GAME_Database__Hostname=db`. Logs are jsonl in
+each server's `logs/`; query them with `jq` or `duckdb`.
 
 ## Database
 

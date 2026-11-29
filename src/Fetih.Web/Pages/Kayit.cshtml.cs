@@ -70,7 +70,6 @@ public class KayitModel(PublicAccountService accounts) : PageModel
                 "captcha_required" => "Lütfen doğrulama adımını tamamlayın.",
                 "captcha_failed" => "Doğrulama başarısız oldu. Lütfen tekrar deneyin.",
                 "too_many_attempts" => "Çok fazla deneme; bir dakika sonra tekrar dene.",
-                "staff_only" => "Bu sunucuya şu anda yalnızca yetkililer kayıt olabilir.",
                 _ => "Kayıt tamamlanamadı.",
             };
             return this.Page();

@@ -9,10 +9,7 @@
     bool canModerate = User.Has(Permission.Moderate);
     bool canManageChar = User.Has(Permission.ManageCharacters);
     bool canManageAcc = User.Has(Permission.ManageAccounts);
-    bool canViewLogs = User.Has(Permission.ViewLogs);
-    bool canViewAudit = User.Has(Permission.ViewAudit);
     bool inJail = ch != null && ch.MapId == Jail.MapID;
-    string env = Model.GrafanaEnv;
     string TabUrl(string tab) => $"/admin/players/{acc.AccountId}?sekme={tab}";
     int itemCount = ch == null ? 0 : ch.Equipment.Length + ch.Inventory.Length + ch.Warehouses.Sum(w => w.Items.Length) + ch.Detained.Length;
 }
@@ -23,16 +20,6 @@
         @if (ch != null)
         {
             <a class="button plain" href="/admin/maps/@ch.MapId?x=@ch.X&y=@ch.Y">Haritada gör</a>
-        }
-        @if (canViewLogs)
-        {
-            <a class="button plain" href="@Grafana.PlayerUrl(ch?.CharacterId, acc.AccountId, env)">Oyuncu kayıtları (Grafana)</a>
-            <a class="button plain" href="@Grafana.ChatUrl(ch?.CharacterId, acc.AccountId, ch?.Name, env)">Sohbet</a>
-            <a class="button plain" href="@Grafana.PacketsUrl(acc.AccountId, env: env)">Paketler</a>
-        }
-        @if (canViewAudit)
-        {
-            <a class="button plain" href="@Grafana.AuditUrl(targetType: "account", targetId: acc.AccountId.ToString())">Denetim kaydı</a>
         }
     </div>
 </div>
@@ -271,7 +258,7 @@
         <div class="scroll" style="margin-bottom: 10px">
             <table class="grid">
                 <thead>
-                <tr><th>Yuva</th><th></th><th>Eşya</th><th>Geliştirme</th><th>Soketler</th><th>Dayanıklılık</th><th>Durum</th>@if (canViewLogs) { <th></th> }</tr>
+                <tr><th>Yuva</th><th></th><th>Eşya</th><th>Geliştirme</th><th>Soketler</th><th>Dayanıklılık</th><th>Durum</th></tr>
                 </thead>
                 <tbody>
                 @foreach (var item in ch.Equipment)
@@ -284,15 +271,11 @@
                         <td>@(item.Gem1 == 0 && item.Gem2 == 0 ? "—" : $"{PlayerText.Socket(item.Gem1)} / {PlayerText.Socket(item.Gem2)}")</td>
                         <td>@item.Amount / @item.AmountLimit</td>
                         <td>@(item.Locked ? "Kilitli" : "")</td>
-                        @if (canViewLogs)
-                        {
-                            <td class="actions"><a href="@Grafana.ItemsUrl(item.ItemId, env)">Geçmiş</a></td>
-                        }
                     </tr>
                 }
                 @if (ch.Equipment.Length == 0)
                 {
-                    <tr><td colspan="@(canViewLogs ? 8 : 7)" class="empty">Kuşanılmış eşya yok.</td></tr>
+                    <tr><td colspan="7" class="empty">Kuşanılmış eşya yok.</td></tr>
                 }
                 </tbody>
             </table>
@@ -317,10 +300,6 @@
                         <td>@item.Amount / @item.AmountLimit</td>
                         <td>@(item.Locked ? "Kilitli" : "")</td>
                         <td class="actions">
-                            @if (canViewLogs)
-                            {
-                                <a href="@Grafana.ItemsUrl(item.ItemId, env)">Geçmiş</a>
-                            }
                             @if (canManageChar)
                             {
                                 <form method="post" asp-page-handler="TakeItem" class="inline"
@@ -354,7 +333,7 @@
                 <div class="scroll" style="margin-bottom: 8px">
                     <table class="grid">
                         <thead>
-                        <tr><th></th><th>Eşya</th><th>Adet</th><th>Geliştirme</th><th>Soketler</th><th>Dayanıklılık</th>@if (canViewLogs) { <th></th> }</tr>
+                        <tr><th></th><th>Eşya</th><th>Adet</th><th>Geliştirme</th><th>Soketler</th><th>Dayanıklılık</th></tr>
                         </thead>
                         <tbody>
                         @foreach (var item in wh.Items)
@@ -366,10 +345,6 @@
                                 <td>@(item.Plus > 0 ? $"+{item.Plus} " : "")@(item.Bless > 0 ? $"-{item.Bless}% " : "")@(item.Enchant > 0 ? $"Büyü +{item.Enchant}" : "")</td>
                                 <td>@(item.Gem1 == 0 && item.Gem2 == 0 ? "—" : $"{PlayerText.Socket(item.Gem1)} / {PlayerText.Socket(item.Gem2)}")</td>
                                 <td>@item.Amount / @item.AmountLimit</td>
-                                @if (canViewLogs)
-                                {
-                                    <td class="actions"><a href="@Grafana.ItemsUrl(item.ItemId, env)">Geçmiş</a></td>
-                                }
                             </tr>
                         }
                         </tbody>
@@ -384,7 +359,7 @@
             <div class="scroll">
                 <table class="grid">
                     <thead>
-                    <tr><th></th><th>Eşya</th><th>Geliştirme</th><th>Soketler</th>@if (canViewLogs) { <th></th> }</tr>
+                    <tr><th></th><th>Eşya</th><th>Geliştirme</th><th>Soketler</th></tr>
                     </thead>
                     <tbody>
                     @foreach (var item in ch.Detained)
@@ -394,10 +369,6 @@
                             <td><b>@(item.Catalog?.Name ?? $"#{item.TypeId}")</b> <span class="muted">#@item.ItemId</span></td>
                             <td>@(item.Plus > 0 ? $"+{item.Plus} " : "")@(item.Bless > 0 ? $"-{item.Bless}% " : "")</td>
                             <td>@(item.Gem1 == 0 && item.Gem2 == 0 ? "—" : $"{PlayerText.Socket(item.Gem1)} / {PlayerText.Socket(item.Gem2)}")</td>
-                            @if (canViewLogs)
-                            {
-                                <td class="actions"><a href="@Grafana.ItemsUrl(item.ItemId, env)">Geçmiş</a></td>
-                            }
                         </tr>
                     }
                     </tbody>

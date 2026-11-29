@@ -117,14 +117,13 @@ public class ReferencePagesTests(WebFixture fixture)
             Assert.Contains("Dayanıklılık: 10/12", itemsHtml);
             Assert.Contains("Keskin kilic", itemsHtml);
 
-            // Item detail: Turkish labels, GroundIcon, Grafana link
+            // Item detail: Turkish labels, GroundIcon
             string detailHtml = WebUtility.HtmlDecode(await client.GetStringAsync("/admin/items/410009"));
             Assert.Contains("Süper", detailHtml);
             Assert.Contains("Trojan", detailHtml);
             Assert.Contains("Erkek", detailHtml);
             Assert.Contains("Boş Yuva", detailHtml);
             Assert.Contains("icons/ground/410009.png", detailHtml);
-            Assert.Contains("/grafana/d/fetih-items/items?var-itemId=410009", detailHtml);
 
             // Spells: percent power formatting and XP-only filter
             string spellsHtml = WebUtility.HtmlDecode(await client.GetStringAsync("/admin/catalogs/spells"));

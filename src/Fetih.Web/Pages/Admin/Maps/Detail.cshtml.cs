@@ -347,8 +347,7 @@ public class DetailModel(
                 if (this.SelectedNpc != null)
                 {
                     this.PanelKind = "npc";
-                    this.SelectedNpcDialog = await npcDialogs.GetAsync(entityId.Value,
-                        new NpcTalkStats(false, 0, 0, null, []));
+                    this.SelectedNpcDialog = await npcDialogs.GetAsync(entityId.Value);
                 }
                 else
                 {

@@ -31,7 +31,6 @@ namespace Fetih.Game.Database
         public CaptureTheFlagConfiguration CaptureTheFlag { get; set; } = new CaptureTheFlagConfiguration();
         public GuildPkConfiguration GuildPk { get; set; } = new GuildPkConfiguration();
         public BroadcastConfiguration Broadcast { get; set; } = new BroadcastConfiguration();
-        public MetricsConfiguration Metrics { get; set; } = new MetricsConfiguration();
 
         // The zone whose midnight starts a new day, as an IANA or Windows ID; the machine's
         // own zone when empty

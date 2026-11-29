@@ -2,7 +2,7 @@ namespace Fetih.Web.Pages.Shared;
 
 using Fetih.Web.Auth;
 
-// The admin menu, one line per page. The Grafana links are in _GrafanaLinks.cshtml.
+// The admin menu, one line per page.
 public static class AdminMenu
 {
     public sealed record Link(string Text, string Url, Permission Permission);

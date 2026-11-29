@@ -2,13 +2,17 @@ namespace Fetih.Web.Features.PublicSite;
 
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
 
-public sealed class GitNewsService(IMemoryCache cache, WebConfiguration config)
+// News is the commit log: from the checkout when there is one (local), else from GitHub
+// (the server runs from the Nix store). GitHub allows 60 anonymous calls an hour.
+public sealed class GitNewsService(IMemoryCache cache, WebConfiguration config, IHttpClientFactory http)
 {
     private const string CacheKey = "public:news";
-    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(10);
     private const int MaxCommits = 100;
+    private const string CommitsUrl = "https://api.github.com/repos/erkenms/fetih/commits?sha=main&per_page=100";
 
     public async Task<NewsEntry[]> GetNewsAsync(CancellationToken ct = default)
     {
@@ -24,7 +28,7 @@ public sealed class GitNewsService(IMemoryCache cache, WebConfiguration config)
     {
         string? repoRoot = FindRepoRoot();
         if (repoRoot == null)
-            return [];
+            return await ReadGitHubAsync(ct);
 
         var (ok, output) = await GitProcess.RunAsync(
             repoRoot,
@@ -32,6 +36,40 @@ public sealed class GitNewsService(IMemoryCache cache, WebConfiguration config)
             timeout: TimeSpan.FromSeconds(5),
             ct: ct);
         return ok ? ParseRecords(output) : [];
+    }
+
+    private async Task<NewsEntry[]> ReadGitHubAsync(CancellationToken ct)
+    {
+        try
+        {
+            var client = http.CreateClient("news");
+            using var request = new HttpRequestMessage(HttpMethod.Get, CommitsUrl);
+            request.Headers.UserAgent.ParseAdd("fetih-web");
+            request.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var response = await client.SendAsync(request, ct);
+            if (!response.IsSuccessStatusCode)
+                return [];
+            using var doc = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
+            var entries = new List<NewsEntry>();
+            foreach (var item in doc.RootElement.EnumerateArray())
+            {
+                string sha = item.GetProperty("sha").GetString() ?? "";
+                var commit = item.GetProperty("commit");
+                string message = commit.GetProperty("message").GetString() ?? "";
+                DateTime date = commit.GetProperty("author").GetProperty("date").GetDateTime().ToUniversalTime();
+                int newline = message.IndexOf('\n');
+                string subject = newline < 0 ? message : message[..newline];
+                string? body = newline < 0 ? null : message[(newline + 1)..].Trim();
+                entries.Add(new NewsEntry(sha, sha[..Math.Min(7, sha.Length)], date, subject,
+                    string.IsNullOrEmpty(body) ? null : body));
+            }
+            return [.. entries];
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException
+            or InvalidOperationException or KeyNotFoundException)
+        {
+            return [];
+        }
     }
 
     private static NewsEntry[] ParseRecords(string output)

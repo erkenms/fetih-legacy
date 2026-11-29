@@ -163,11 +163,9 @@ public class PlayersPageTests(WebFixture fixture)
         Assert.Contains("Hapiste", jailHtml);
         Assert.DoesNotContain("OzgunTao", jailHtml);
 
-        // Jailed character page shows release button and Grafana links
+        // Jailed character page shows release button
         string jailedDetail = await mod.GetStringAsync($"/admin/players/{jailedAcc}");
         Assert.Contains("Hapishaneden tahliye et", jailedDetail);
-        Assert.Contains($"/grafana/d/fetih-player/player?var-env=dev&amp;var-characterId=910101&amp;var-accountId={jailedAcc}", jailedDetail);
-        Assert.Contains("/grafana/d/fetih-chat/chat?", jailedDetail);
 
         // Release when game offline flashes offline error
         string token = await TokenFromAsync(mod, $"/admin/players/{jailedAcc}");

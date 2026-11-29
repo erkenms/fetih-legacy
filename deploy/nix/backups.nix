@@ -1,42 +1,43 @@
 { pkgs, ... }:
 let
   r2 = import ./r2.nix;
-  rcloneScript = unit: ''
+  # $1: hourly or daily. Daily adds the audit logs.
+  backup = pkgs.writeShellScript "fetih-backup" ''
     set -euo pipefail
-    source /run/credentials/${unit}/r2
+    source "$CREDENTIALS_DIRECTORY/r2"
     ${r2.rcloneEnv}
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+
+    ${pkgs.mariadb}/bin/mariadb-dump --single-transaction --databases fetih_account fetih_game \
+      | ${pkgs.gzip}/bin/gzip -c > "$tmp/db.sql.gz"
+    if [ "$1" = daily ]; then
+      dest="backups/daily/$(date +%Y-%m-%d)/"
+      find /var/log/fetih -name '*-audit-*.jsonl' -printf '%P\n' \
+        | ${pkgs.gnutar}/bin/tar -C /var/log/fetih -cf - -T - | ${pkgs.zstd}/bin/zstd -q -o "$tmp/audit.tar.zst"
+    else
+      dest="backups/hourly/$(date +%Y-%m-%d-%H%M)/"
+    fi
+    ${pkgs.rclone}/bin/rclone copy "$tmp/" "r2:$R2_BUCKET/$dest"
   '';
-in
-{
-  systemd.services.fetih-backup-hourly = {
-    description = "Hourly MariaDB backup to R2";
+  unit = kind: {
+    description = "${kind} backup to R2";
     after = [ "mysql.service" ];
     requires = [ "mysql.service" ];
     unitConfig.ConditionPathExists = "/var/lib/fetih/secrets/r2.env";
     serviceConfig = {
       Type = "oneshot";
-      User = "fetih-backup";
-      Group = "fetih-backup";
+      User = "fetih";
+      Group = "fetih";
       LoadCredential = "r2:/var/lib/fetih/secrets/r2.env";
-      ReadWritePaths = [ "/var/lib/fetih/textfile" ];
-      ReadOnlyPaths = [ "/run/mysqld" ];
       PrivateTmp = true;
+      ExecStart = "${backup} ${kind}";
     };
-    script = ''
-      ${rcloneScript "fetih-backup-hourly.service"}
-      stamp="$(date +%Y-%m-%d-%H%M)"
-      tmp="$(mktemp -d)"
-      trap 'rm -rf "$tmp"' EXIT
-
-      ${pkgs.mariadb}/bin/mariadb-dump --single-transaction --databases fetih_account fetih_game \
-        | ${pkgs.gzip}/bin/gzip -c > "$tmp/$stamp.sql.gz"
-      ${pkgs.rclone}/bin/rclone copyto "$tmp/$stamp.sql.gz" "r2:$R2_BUCKET/backups/hourly/$stamp.sql.gz"
-
-      prom="/var/lib/fetih/textfile/backup.prom"
-      printf 'fetih_backup_last_success_timestamp_seconds %s\n' "$(date +%s)" > "$prom.tmp"
-      mv "$prom.tmp" "$prom"
-    '';
   };
+in
+{
+  systemd.services.fetih-backup-hourly = unit "hourly";
+  systemd.services.fetih-backup-daily = unit "daily";
 
   systemd.timers.fetih-backup-hourly = {
     wantedBy = [ "timers.target" ];
@@ -46,51 +47,6 @@ in
       RandomizedDelaySec = "2m";
     };
   };
-
-  systemd.services.fetih-backup-daily = {
-    description = "Daily MariaDB, Grafana, and audit log backup to R2";
-    after = [ "mysql.service" ];
-    requires = [ "mysql.service" ];
-    unitConfig.ConditionPathExists = "/var/lib/fetih/secrets/r2.env";
-    serviceConfig = {
-      Type = "oneshot";
-      User = "root";
-      LoadCredential = "r2:/var/lib/fetih/secrets/r2.env";
-      ReadWritePaths = [ "/var/lib/fetih/textfile" ];
-      PrivateTmp = true;
-    };
-    script = ''
-      ${rcloneScript "fetih-backup-daily.service"}
-      day="$(date +%Y-%m-%d)"
-      tmp="$(mktemp -d)"
-      trap 'rm -rf "$tmp"' EXIT
-
-      ${pkgs.mariadb}/bin/mariadb-dump --single-transaction --databases fetih_account fetih_game \
-        | ${pkgs.gzip}/bin/gzip -c > "$tmp/db.sql.gz"
-
-      for db in /var/lib/grafana/data/grafana.db /var/lib/grafana/grafana.db; do
-        if [ -f "$db" ]; then
-          ${pkgs.sqlite}/bin/sqlite3 "$db" ".backup '$tmp/grafana.db'"
-          ${pkgs.gzip}/bin/gzip -c "$tmp/grafana.db" > "$tmp/grafana.db.gz"
-          rm -f "$tmp/grafana.db"
-          break
-        fi
-      done
-
-      mkdir -p "$tmp/audit"
-      find /var/lib/fetih/logs -type f -name '*-audit-*.jsonl' -exec cp --parents {} "$tmp/audit/" \; || true
-      ${pkgs.gnutar}/bin/tar -C "$tmp/audit" -cf - . | ${pkgs.zstd}/bin/zstd -q -o "$tmp/audit.tar.zst"
-      rm -rf "$tmp/audit"
-
-      ${pkgs.rclone}/bin/rclone copy "$tmp/" "r2:$R2_BUCKET/backups/daily/$day/"
-
-      prom="/var/lib/fetih/textfile/backup.prom"
-      printf 'fetih_backup_last_success_timestamp_seconds %s\n' "$(date +%s)" > "$prom.tmp"
-      chown fetih-backup:prometheus "$prom.tmp"
-      mv "$prom.tmp" "$prom"
-    '';
-  };
-
   systemd.timers.fetih-backup-daily = {
     wantedBy = [ "timers.target" ];
     timerConfig = {

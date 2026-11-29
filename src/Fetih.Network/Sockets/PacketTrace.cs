@@ -43,13 +43,11 @@ namespace Fetih.Network.Sockets
 
         public static void In(TcpServerActor actor, ReadOnlySpan<byte> packet)
         {
-            PacketMetrics.In(packet);
             Write(actor, LogEvents.PacketIn, packet);
         }
 
         public static void Out(TcpServerActor actor, ReadOnlySpan<byte> packet, IPacket source = null)
         {
-            PacketMetrics.Out(packet);
             Write(actor, LogEvents.PacketOut, packet, source);
         }
 

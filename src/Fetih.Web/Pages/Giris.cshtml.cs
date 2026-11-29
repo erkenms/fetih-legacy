@@ -30,7 +30,6 @@ public class GirisModel(SignIn signIn) : PageModel
                 "too_many_attempts" => "Çok fazla hatalı deneme. Bir dakika sonra tekrar dene.",
                 "banned" => "Bu hesap yasaklı.",
                 "locked" => "Bu hesap kilitli.",
-                "staff_only" => "Bu sunucuya yalnızca yetkililer girebilir.",
                 _ => "Hesap adı ya da şifre yanlış.",
             });
         }

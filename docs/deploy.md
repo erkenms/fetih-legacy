@@ -1,28 +1,36 @@
 # Deploy
 
-NixOS host (`163.5.53.47`) that pulls and builds from git itself.
+NixOS host (`163.5.53.47`) running one realm, `Altay` (`5816`). Every push to `main` that
+passes CI deploys it. There is no test server; try things locally.
 
-| Env | Realm | Port | Schema | Source |
-|---|---|---|---|---|
-| prod | Altay | 5816 | `fetih_game` | latest `v*` tag |
-| test | Mihenk | 5826 | `fetih_game_test` | `main` (staff only) |
+Runs: `Fetih.Account` (`9960`), `Fetih.Game` (`5816`, RPC `5817`), `Fetih.Web`
+(`127.0.0.1:5820`), MariaDB (Unix socket only, one `fetih` user), Caddy (`80`, `443`). All
+three servers run as the `fetih` user. Open ports: `22`, `80`, `443` (TCP+UDP), `9960`,
+`5816`. Logs: `/var/log/fetih/<server>/`, kept 90 days.
 
-Shared: `Fetih.Account` (`9960`), MariaDB (Unix socket only), Caddy (`80`, `443`), Loki, Alloy,
-Prometheus, Grafana (`/grafana/`, behind web sign-in). Open ports: `22`, `80`, `443` (TCP+UDP),
-`9960`, `5816`, `5826`. App state lives under `/var/lib/fetih/` (infra services use their NixOS defaults).
+## How a push deploys
 
-## How updates deploy
+CI's `deploy` job runs `ssh root@163.5.53.47 <commit>`. The `DEPLOY_KEY` secret is a key
+that can only run `deploy/nix/deploy.nix`'s script, which runs
+`nixos-rebuild switch --flake github:erkenms/fetih/<commit>#fetih`. That restarts only the
+services whose package or unit changed.
 
-GitHub pushes hit `https://fetihoyun.com/_deploy` (HMAC-SHA256 signed), which triggers
-`fetih-deploy` immediately (it also runs once on boot). It runs `nixos-rebuild switch`, which restarts only the services whose package or unit changed.
-Test services come from `main`; prod services from the latest `v*` tag, whose commit the deploy
-writes to `/var/lib/fetih/deploy/prod.rev` (so the rebuild needs `--impure`).
+- Restarting `fetih-game` always gives players a 60s countdown first (`ExecStop`).
+- `fetih-client` rebuilds the client, web assets and patches, then uploads the patches to R2
+  (`fetih-indir`), only when their inputs change (`inputs` in `deploy/nix/client.nix`).
+- Studio is read-only. Edit data locally, then commit and push.
+- Deploy by hand: `ssh root@163.5.53.47 nixos-rebuild switch --flake github:erkenms/fetih/<commit>#fetih`.
 
-- Restarting `fetih-prod-game` always gives players a 60s countdown first (`ExecStop`).
-- A new tag also rebuilds + uploads the client/patches to R2 (`fetih-indir`) only when client,
-  launcher, patch, or game-data inputs changed.
-- Studio is read-only on both realms. Edit data with a local `Fetih.Web` (plus `Fetih.Game` for
-  live reload) on your checkout, then commit and push.
+Set up the CI key once (keep the private key only in GitHub):
+
+```bash
+ssh-keygen -t ed25519 -N '' -C fetih-ci -f /tmp/fetih-ci && mv /tmp/fetih-ci.pub deploy/nix/ci.pub
+gh secret set DEPLOY_KEY < /tmp/fetih-ci && rm /tmp/fetih-ci
+gh variable set DEPLOY_KNOWN_HOSTS --body "$(ssh-keyscan -t ed25519 163.5.53.47)"
+```
+
+Commit `ci.pub` and deploy by hand once so the host accepts the key. Until
+`DEPLOY_KNOWN_HOSTS` is set, CI skips the deploy.
 
 ## Secrets (`deploy/secrets.sh`)
 
@@ -30,15 +38,13 @@ Keep only in iCloud Passwords (never on disk or in git). `deploy/secrets.sh` pro
 input and streams each secret over SSH into `/var/lib/fetih/secrets/` (`root`, `0400`):
 
 - `r2`: `R2 Access Key ID` and `R2 Secret Access Key` (S3 credentials for `fetih-r2`; endpoint/bucket are in `deploy/nix/r2.nix`)
-- `discord`: Discord webhook URL
 - `admin`: first admin email and temporary password (change after first login)
-- `webhook`: GitHub webhook secret for `https://fetihoyun.com/_deploy` (`application/json`, push events)
 
 Upload the pinned client archives once, then push secrets anytime:
 
 ```bash
 ./deploy/upload-client-base.sh
-./deploy/secrets.sh 163.5.53.47        # or r2|discord|admin|webhook
+./deploy/secrets.sh 163.5.53.47        # or r2|admin
 ```
 
 ## Patches (`indir.fetihoyun.com`)
@@ -51,11 +57,12 @@ R2 bucket `fetih-indir`, public through its custom domain `indir.fetihoyun.com`:
 ## Backups and restore
 
 R2 lifecycle rules: expire `backups/hourly/` after 2 days, `backups/daily/` after 14 days.
-`fetih-backup-hourly` dumps `fetih_account` + `fetih_game`; `fetih-backup-daily` (04:00) adds
-`grafana.db` and `*-audit-*.jsonl`. Restore into a scratch schema to verify:
+`fetih-backup-hourly` dumps `fetih_account` + `fetih_game` to `<time>/db.sql.gz`;
+`fetih-backup-daily` (04:00) adds `audit.tar.zst` (`*-audit-*.jsonl`). Restore into a scratch
+schema to verify:
 
 ```bash
-rclone copyto r2:fetih/backups/hourly/<file>.sql.gz /tmp/restore.sql.gz
+rclone copyto r2:fetih/backups/hourly/<time>/db.sql.gz /tmp/restore.sql.gz
 mariadb -e "CREATE DATABASE restore_scratch;"
 zcat /tmp/restore.sql.gz | sed 's/`fetih_game`/`restore_scratch`/g; s/`fetih_account`/`restore_scratch`/g' | mariadb restore_scratch
 mariadb -e "SHOW TABLES FROM restore_scratch; DROP DATABASE restore_scratch;"
@@ -65,5 +72,3 @@ mariadb -e "SHOW TABLES FROM restore_scratch; DROP DATABASE restore_scratch;"
 
 Boot the previous NixOS generation from the provider console, or run
 `nixos-rebuild switch --rollback` over SSH. A failed switch leaves the old generation running.
-Rebuild by hand with `systemctl start fetih-deploy`, not a bare `nixos-rebuild` (prod needs
-`--impure`).

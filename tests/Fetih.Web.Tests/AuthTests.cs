@@ -51,26 +51,4 @@ public class AuthTests(WebFixture fixture)
         Assert.NotNull(entry);
         Assert.Equal("{\"level\":2}", entry.After);
     }
-
-    [Fact]
-    public async Task AuthCheckGatesGrafanaToStaffWithViewLogs()
-    {
-        var anon = this.Client();
-        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync("/auth/check")).StatusCode);
-
-        var forwarded = new HttpRequestMessage(HttpMethod.Get, "/auth/check");
-        forwarded.Headers.Add("X-Forwarded-Uri", "/grafana/d/fetih-overview/overview");
-        var redirect = await anon.SendAsync(forwarded);
-        Assert.Equal(HttpStatusCode.Redirect, redirect.StatusCode);
-        Assert.Equal("/?donus=%2Fgrafana%2Fd%2Ffetih-overview%2Foverview", redirect.Headers.Location?.ToString());
-
-        var player = await fixture.SignInAsync(WebFixture.Player, WebFixture.PlayerPassword);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await player.GetAsync("/auth/check")).StatusCode);
-
-        string modEmail = await fixture.CreateAccountAsync(authority: 2);
-        var mod = await fixture.SignInAsync(modEmail, "secret1");
-        var ok = await mod.GetAsync("/auth/check");
-        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
-        Assert.Equal(modEmail, Assert.Single(ok.Headers.GetValues("X-Webauth-User")));
-    }
 }

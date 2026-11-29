@@ -25,16 +25,7 @@ public sealed class NpcDialogsStore
         this.gameSourceDir = gameSourceDir;
     }
 
-    public NpcDialogSummary[] List(IReadOnlyDictionary<uint, int>? talks)
-    {
-        var shops = this.ShopItemCounts();
-        return this.maps.AllNpcs()
-            .Select(n => Summary(n, Kind(n, shops), talks == null ? null : talks.GetValueOrDefault(n.Npc.Id)))
-            .OrderBy(n => n.MapId).ThenBy(n => n.NpcId)
-            .ToArray();
-    }
-
-    public async Task<NpcDialogDetailResponse?> GetAsync(uint npcId, NpcTalkStats stats)
+    public async Task<NpcDialogDetailResponse?> GetAsync(uint npcId)
     {
         var shops = this.ShopItemCounts();
         var npc = this.maps.AllNpcs().FirstOrDefault(n => n.Npc.Id == npcId);
@@ -83,9 +74,9 @@ public sealed class NpcDialogsStore
 
         var faces = this.catalogs.Faces.Npc.ToDictionary(f => f.Id, f => f.Path);
         pages = [.. pages.Select(p => p with { FacePath = faces.GetValueOrDefault((uint)p.Face) })];
-        return new NpcDialogDetailResponse(Summary(npc, kind, stats.LokiAvailable ? stats.TotalTalks : null),
+        return new NpcDialogDetailResponse(Summary(npc, kind),
             npc.Npc.Role, handler, sourceFile, npc.Teleporter?.Fare, shops.TryGetValue(npcId, out int items) ? items : null,
-            pages, stats);
+            pages);
     }
 
     private static int? Constant(Type? type, string name) =>
@@ -109,9 +100,9 @@ public sealed class NpcDialogsStore
         : npc.Npc.Role == Npc.StorageRole ? "warehouse"
         : "default";
 
-    private static NpcDialogSummary Summary(MapNpcData npc, string kind, int? talks) => new(
+    private static NpcDialogSummary Summary(MapNpcData npc, string kind) => new(
         npc.Npc.Id, npc.Npc.Name, npc.MapId, npc.MapName, npc.Npc.X, npc.Npc.Y, npc.Npc.Lookface, npc.Npc.FacePath,
-        kind, talks);
+        kind);
 
     private Dictionary<uint, int> ShopItemCounts() => this.catalogs.Shops
         .Where(s => s.NpcId.HasValue)

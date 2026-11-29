@@ -13,7 +13,6 @@ using Microsoft.Extensions.Options;
 using GameDbContext = Fetih.Game.Database.ServerDbContext;
 
 public sealed class PublicAccountService(
-    WebConfiguration config,
     IOptions<PublicAccountOptions> options,
     ICaptchaVerifier captcha,
     AccountStore accounts,
@@ -42,9 +41,6 @@ public sealed class PublicAccountService(
     public async Task<(DbAccount? Account, string? Error)> RegisterAsync(
         HttpContext http, string? username, string? password, string? captchaToken, CancellationToken ct = default)
     {
-        if (config.Web.StaffOnly)
-            return (null, "staff_only");
-
         using (var lease = this.registrations.AttemptAcquire(http.Connection.RemoteIpAddress?.ToString() ?? ""))
             if (!lease.IsAcquired)
                 return (null, "too_many_attempts");

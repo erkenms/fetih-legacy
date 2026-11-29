@@ -9,12 +9,6 @@
       "port": 9960,
       "flashName": "Altay",
       "flashIcon": "Group1/server2.swf"
-    },
-    {
-      "name": "Mihenk",
-      "port": 9960,
-      "flashName": "Mihenk",
-      "flashIcon": "Group2/server10.swf"
     }
   ]
 }

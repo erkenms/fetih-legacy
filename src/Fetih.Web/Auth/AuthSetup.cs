@@ -68,10 +68,8 @@ public static class AuthSetup
             return;
 
         var accounts = context.HttpContext.RequestServices.GetRequiredService<AccountStore>();
-        var config = context.HttpContext.RequestServices.GetRequiredService<WebConfiguration>();
         DbAccount? account = await accounts.FindAsync(principal.AccountId());
-        if (account == null || AccountStore.LoginRefusal(account) != null ||
-            (config.Web.StaffOnly && (Fetih.Game.States.Authority)account.AuthorityID < Fetih.Game.States.Authority.Moderator))
+        if (account == null || AccountStore.LoginRefusal(account) != null)
         {
             context.RejectPrincipal();
             await context.HttpContext.SignOutAsync(Scheme);

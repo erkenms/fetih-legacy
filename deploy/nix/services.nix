@@ -1,12 +1,12 @@
-{ pkgs, lib, self, prod, ... }:
+{ pkgs, lib, self, ... }:
 let
-  skiaLibPath = lib.makeLibraryPath [
-    pkgs.stdenv.cc.cc.lib
-    pkgs.zlib
-    pkgs.fontconfig
-    pkgs.freetype
-  ];
+  packages = self.packages.x86_64-linux;
+  socket = "/run/mysqld/mysqld.sock";
+  gameSource = ../../src/Fetih.Game;
+  client = "/var/lib/fetih/client";
   hardened = {
+    User = "fetih";
+    Group = "fetih";
     NoNewPrivileges = true;
     ProtectSystem = "strict";
     ProtectHome = true;
@@ -24,234 +24,134 @@ let
     Restart = "always";
     RestartSec = "5s";
   };
-  socket = "/run/mysqld/mysqld.sock";
-  prodPackages = prod.packages.x86_64-linux;
-
-  # prod runs the latest v* tag (prod.rev), test runs main and is staff only. Studio is read-only
-  # on both; edit data locally.
-  envs = {
-    prod = {
-      realm = "Altay";
-      packages = prodPackages;
-      schema = "fetih_game";
-      gamePort = 5816;
-      rpcPort = 5817;
-      metricsPort = 9818;
-      webPort = 5820;
-      dataRoot = "/var/lib/fetih/repos/prod";
-      staffOnly = false;
-      retainDays = 14;
-      gameMemory = "2560M";
-      webMemory = "768M";
-      tileCacheMaxBytes = 734003200;
-      countdown = 60;
-    };
-    test = {
-      realm = "Mihenk";
-      packages = self.packages.x86_64-linux;
-      schema = "fetih_game_test";
-      gamePort = 5826;
-      rpcPort = 5827;
-      metricsPort = 9828;
-      webPort = 5821;
-      dataRoot = "/var/lib/fetih/repos/main";
-      staffOnly = true;
-      retainDays = 3;
-      gameMemory = "1024M";
-      webMemory = "512M";
-      tileCacheMaxBytes = 314572800;
-      countdown = 0;
-    };
+  db = prefix: schema: {
+    "${prefix}Hostname" = socket;
+    "${prefix}Schema" = schema;
+    "${prefix}Username" = "fetih";
+    "${prefix}Password" = "";
+  };
+  logging = prefix: dir: {
+    "${prefix}Logging__Directory" = "/var/log/fetih/${dir}";
+    "${prefix}Logging__Level" = "info";
+    "${prefix}Logging__ConsoleLevel" = "warn";
+    "${prefix}Logging__RetainDays" = "90";
   };
 
   # Players get a countdown; ExecStop then waits for the game to exit on its own
-  stopGame = env: e: pkgs.writeShellScript "fetih-${env}-game-stop" ''
-    ${e.packages.fetih-web}/bin/Fetih.Web shutdown-game 127.0.0.1 ${toString e.rpcPort} ${toString e.countdown} "Sunucu güncelleniyor" || exit 0
+  stopGame = pkgs.writeShellScript "fetih-game-stop" ''
+    ${packages.fetih-web}/bin/Fetih.Web shutdown-game 127.0.0.1 5817 60 "Sunucu güncelleniyor" || exit 0
     while kill -0 "$MAINPID" 2>/dev/null; do sleep 1; done
   '';
+in
+{
+  users.groups.fetih = { };
+  users.users.fetih = {
+    isSystemUser = true;
+    group = "fetih";
+  };
 
-  gameService = env: e: {
-    description = "Fetih ${env} Game Server (${e.realm})";
-    after = [ "mysql.service" "fetih-db-grants.service" "fetih-account.service" ];
+  systemd.services.fetih-account = {
+    description = "Fetih Account Server";
+    after = [ "mysql.service" ];
     requires = [ "mysql.service" ];
     wantedBy = [ "multi-user.target" ];
-    environment = {
-      FETIH_GAME_Database__Hostname = socket;
-      FETIH_GAME_Database__Schema = e.schema;
-      FETIH_GAME_Database__Username = "fetih-${env}-game";
-      FETIH_GAME_Database__Password = "";
-      FETIH_GAME_AccountDatabase__Hostname = socket;
-      FETIH_GAME_AccountDatabase__Schema = "fetih_account";
-      FETIH_GAME_AccountDatabase__Username = "fetih-${env}-game";
-      FETIH_GAME_AccountDatabase__Password = "";
+    unitConfig.ConditionPathExists = "/var/lib/fetih/secrets/first-admin";
+    environment = db "FETIH_ACCOUNT_Database__" "fetih_account" // logging "FETIH_ACCOUNT_" "account" // {
+      FETIH_ACCOUNT_Logging__PacketTrace__All = "false";
+      FETIH_ACCOUNT_FirstAdminFile = "/run/credentials/fetih-account.service/first-admin";
+    };
+    serviceConfig = hardened // {
+      ExecStart = "${packages.fetih-account}/bin/Fetih.Account";
+      LoadCredential = "first-admin:/var/lib/fetih/secrets/first-admin";
+      LogsDirectory = "fetih/account";
+      MemoryMax = "384M";
+    };
+  };
+
+  # The baseline realm row has a local address; point it at this host once the account
+  # server has created the table
+  systemd.services.fetih-realm = {
+    description = "Set the Altay realm address";
+    after = [ "fetih-account.service" ];
+    wants = [ "fetih-account.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      User = "fetih";
+    };
+    script = ''
+      for _ in $(seq 60); do
+        if ${pkgs.mariadb}/bin/mariadb -Nse "SELECT 1 FROM information_schema.tables WHERE table_schema='fetih_account' AND table_name='realm'" | grep -q 1; then
+          ${pkgs.mariadb}/bin/mariadb fetih_account -e "UPDATE realm SET GameIPAddress = '163.5.53.47', GamePort = 5816, RpcIPAddress = '127.0.0.1', RpcPort = 5817 WHERE Name = 'Altay'"
+          exit 0
+        fi
+        sleep 2
+      done
+      exit 1
+    '';
+  };
+
+  systemd.services.fetih-game = {
+    description = "Fetih Game Server (Altay)";
+    after = [ "mysql.service" "fetih-account.service" ];
+    requires = [ "mysql.service" ];
+    wantedBy = [ "multi-user.target" ];
+    environment = db "FETIH_GAME_Database__" "fetih_game" // db "FETIH_GAME_AccountDatabase__" "fetih_account"
+      // logging "FETIH_GAME_" "game" // {
       FETIH_GAME_GameNetwork__IPAddress = "0.0.0.0";
-      FETIH_GAME_GameNetwork__Port = toString e.gamePort;
+      FETIH_GAME_GameNetwork__Port = "5816";
       FETIH_GAME_RpcNetwork__IPAddress = "127.0.0.1";
-      FETIH_GAME_RpcNetwork__Port = toString e.rpcPort;
-      FETIH_GAME_Metrics__IPAddress = "127.0.0.1";
-      FETIH_GAME_Metrics__Port = toString e.metricsPort;
-      FETIH_GAME_Maps__ClientDirectory = "/var/lib/fetih/client/built";
-      FETIH_GAME_Data__Directory = "${e.dataRoot}/src/Fetih.Game/Data";
-      FETIH_GAME_Logging__Directory = "/var/lib/fetih/logs/${env}/game";
-      FETIH_GAME_Logging__Level = "info";
-      FETIH_GAME_Logging__ConsoleLevel = "warn";
-      FETIH_GAME_Logging__RetainDays = toString e.retainDays;
+      FETIH_GAME_RpcNetwork__Port = "5817";
+      FETIH_GAME_Maps__ClientDirectory = "${client}/built";
+      FETIH_GAME_Data__Directory = "${gameSource}/Data";
       FETIH_GAME_Logging__PacketTrace__All = "false";
     };
     serviceConfig = hardened // {
-      User = "fetih-${env}-game";
-      Group = "fetih-${env}-game";
-      SupplementaryGroups = [ "fetih-logs" ];
-      ExecStart = "${e.packages.fetih-game}/bin/Fetih.Game";
-      TimeoutStopSec = if e.countdown > 0 then "${toString (e.countdown + 60)}s" else "30s";
-      ReadWritePaths = [ "/var/lib/fetih/logs/${env}/game" ];
-      ReadOnlyPaths = [ "/run/mysqld" "/var/lib/fetih/client/built" e.dataRoot ];
-      MemoryMax = e.gameMemory;
-    } // lib.optionalAttrs (e.countdown > 0) {
-      ExecStop = stopGame env e;
+      ExecStart = "${packages.fetih-game}/bin/Fetih.Game";
+      ExecStop = stopGame;
+      TimeoutStopSec = "120s";
+      LogsDirectory = "fetih/game";
+      MemoryMax = "2560M";
     };
   };
 
-  webService = env: e: {
-    description = "Fetih ${env} Web Server";
-    after = [ "mysql.service" "fetih-db-grants.service" ];
+  systemd.services.fetih-web = {
+    description = "Fetih Web Server";
+    after = [ "mysql.service" ];
     requires = [ "mysql.service" ];
     wantedBy = [ "multi-user.target" ];
-    environment = {
-      FETIH_WEB_Database__Hostname = socket;
-      FETIH_WEB_Database__Schema = e.schema;
-      FETIH_WEB_Database__Username = "fetih-${env}-web";
-      FETIH_WEB_Database__Password = "";
-      FETIH_WEB_AccountDatabase__Hostname = socket;
-      FETIH_WEB_AccountDatabase__Schema = "fetih_account";
-      FETIH_WEB_AccountDatabase__Username = "fetih-${env}-web";
-      FETIH_WEB_AccountDatabase__Password = "";
-      FETIH_WEB_Web__Urls = "http://127.0.0.1:${toString e.webPort}";
+    environment = db "FETIH_WEB_Database__" "fetih_game" // db "FETIH_WEB_AccountDatabase__" "fetih_account"
+      // logging "FETIH_WEB_" "web" // {
+      FETIH_WEB_Web__Urls = "http://127.0.0.1:5820";
       FETIH_WEB_Web__SecureCookies = "true";
       FETIH_WEB_Web__ForwardedHeaders = "true";
-      FETIH_WEB_Web__StaffOnly = lib.boolToString e.staffOnly;
       FETIH_WEB_Web__StudioReadOnly = "true";
       FETIH_WEB_GameRpc__Hostname = "127.0.0.1";
-      FETIH_WEB_GameRpc__Port = toString e.rpcPort;
-      FETIH_WEB_Observability__Environment = env;
-      FETIH_WEB_Paths__DataDirectory = "${e.dataRoot}/src/Fetih.Game/Data";
-      FETIH_WEB_Paths__ClientDirectory = "/var/lib/fetih/client/built";
-      FETIH_WEB_Paths__AssetsDirectory = "/var/lib/fetih/client/assets";
-      FETIH_WEB_Paths__KeysDirectory = "/var/lib/fetih/secrets/web-keys-${env}";
-      FETIH_WEB_Paths__TileCacheDirectory = "/var/lib/fetih/tiles/${env}";
-      FETIH_WEB_Paths__TileCacheMaxBytes = toString e.tileCacheMaxBytes;
-      FETIH_WEB_Logging__Directory = "/var/lib/fetih/logs/${env}/web";
-      FETIH_WEB_Logging__ConsoleLevel = "warn";
-      FETIH_WEB_Logging__RetainDays = toString e.retainDays;
-      LD_LIBRARY_PATH = skiaLibPath;
+      FETIH_WEB_GameRpc__Port = "5817";
+      FETIH_WEB_Paths__DataDirectory = "${gameSource}/Data";
+      FETIH_WEB_Paths__ClientDirectory = "${client}/built";
+      FETIH_WEB_Paths__AssetsDirectory = "${client}/assets";
+      FETIH_WEB_Paths__KeysDirectory = "/var/lib/fetih/web-keys";
+      FETIH_WEB_Paths__TileCacheDirectory = "/var/cache/fetih/tiles";
+      FETIH_WEB_Paths__TileCacheMaxBytes = "734003200";
+      LD_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib pkgs.zlib pkgs.fontconfig pkgs.freetype ];
     };
-    path = [ pkgs.git ];
     serviceConfig = hardened // {
-      User = "fetih-${env}-web";
-      Group = "fetih-${env}-web";
-      SupplementaryGroups = [ "fetih-logs" ];
-      ExecStart = "${e.packages.fetih-web}/bin/Fetih.Web";
-      ReadWritePaths = [
-        "/var/lib/fetih/logs/${env}/web"
-        "/var/lib/fetih/secrets/web-keys-${env}"
-        "/var/lib/fetih/tiles/${env}"
-      ];
-      ReadOnlyPaths = [
-        "/run/mysqld"
-        "/var/lib/fetih/client/built"
-        "/var/lib/fetih/client/assets"
-        e.dataRoot
-      ];
-      MemoryMax = e.webMemory;
+      ExecStart = "${packages.fetih-web}/bin/Fetih.Web";
+      LogsDirectory = "fetih/web";
+      StateDirectory = "fetih/web-keys";
+      StateDirectoryMode = "0700";
+      CacheDirectory = "fetih/tiles";
+      MemoryMax = "768M";
     };
   };
-
-  systemUser = groups: { isSystemUser = true; extraGroups = groups; };
-in
-{
-  users.groups = lib.genAttrs [
-    "fetih-logs" "fetih-account" "fetih-deploy" "fetih-backup"
-    "fetih-prod-game" "fetih-prod-web" "fetih-test-game" "fetih-test-web"
-  ] (_: {});
-
-  users.users = lib.mapAttrs (name: u: u // { group = name; }) ({
-    fetih-account = systemUser [ "fetih-logs" ];
-    fetih-deploy = systemUser [ ];
-    fetih-backup = systemUser [ "fetih-logs" ];
-  } // lib.concatMapAttrs (env: e: {
-    "fetih-${env}-game" = systemUser [ "fetih-logs" ];
-    "fetih-${env}-web" = systemUser [ "fetih-logs" ];
-  }) envs);
-
-  systemd.services = {
-    fetih-account = {
-      description = "Fetih Account Server";
-      after = [ "mysql.service" "fetih-db-grants.service" ];
-      requires = [ "mysql.service" ];
-      wantedBy = [ "multi-user.target" ];
-      unitConfig.ConditionPathExists = "/var/lib/fetih/secrets/first-admin";
-      environment = {
-        FETIH_ACCOUNT_Database__Hostname = socket;
-        FETIH_ACCOUNT_Database__Schema = "fetih_account";
-        FETIH_ACCOUNT_Database__Username = "fetih-account";
-        FETIH_ACCOUNT_Database__Password = "";
-        FETIH_ACCOUNT_Metrics__IPAddress = "127.0.0.1";
-        FETIH_ACCOUNT_Metrics__Port = "9819";
-        FETIH_ACCOUNT_Logging__Directory = "/var/lib/fetih/logs/shared/account";
-        FETIH_ACCOUNT_Logging__Level = "info";
-        FETIH_ACCOUNT_Logging__ConsoleLevel = "warn";
-        FETIH_ACCOUNT_Logging__RetainDays = "14";
-        FETIH_ACCOUNT_Logging__PacketTrace__All = "false";
-        FETIH_ACCOUNT_FirstAdminFile = "/run/credentials/fetih-account.service/first-admin";
-      };
-      serviceConfig = hardened // {
-        User = "fetih-account";
-        Group = "fetih-account";
-        SupplementaryGroups = [ "fetih-logs" ];
-        ExecStart = "${prodPackages.fetih-account}/bin/Fetih.Account";
-        LoadCredential = "first-admin:/var/lib/fetih/secrets/first-admin";
-        ReadWritePaths = [ "/var/lib/fetih/logs/shared/account" ];
-        ReadOnlyPaths = [ "/run/mysqld" ];
-        MemoryMax = "384M";
-      };
-    };
-  } // lib.concatMapAttrs (env: e: {
-    "fetih-${env}-game" = gameService env e;
-    "fetih-${env}-web" = webService env e;
-  }) envs;
 
   services.caddy = {
     enable = true;
-    extraConfig = ''
-      (grafana) {
-        redir /grafana /grafana/ permanent
-        handle /grafana/* {
-          forward_auth {args[0]} {
-            uri /auth/check
-            copy_headers X-Webauth-User
-          }
-          reverse_proxy 127.0.0.1:3000
-        }
-      }
-
-      fetihoyun.com {
-        import grafana 127.0.0.1:5820
-        handle /_deploy {
-          reverse_proxy 127.0.0.1:9830
-        }
-        handle {
-          encode zstd gzip
-          reverse_proxy 127.0.0.1:5820
-        }
-      }
-
-      mihenk.fetihoyun.com {
-        import grafana 127.0.0.1:5821
-        handle {
-          encode zstd gzip
-          reverse_proxy 127.0.0.1:5821
-        }
-      }
+    virtualHosts."fetihoyun.com".extraConfig = ''
+      encode zstd gzip
+      reverse_proxy 127.0.0.1:5820
     '';
   };
 }

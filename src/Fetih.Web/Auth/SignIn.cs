@@ -2,7 +2,6 @@ namespace Fetih.Web.Auth;
 
 using System.Threading.RateLimiting;
 using Fetih.Core.Logging;
-using Fetih.Game.States;
 using Fetih.Web.Accounts;
 using Microsoft.AspNetCore.Authentication;
 
@@ -17,8 +16,8 @@ public sealed class SignIn(AccountStore accounts, WebConfiguration config)
             Window = TimeSpan.FromMinutes(1),
         }));
 
-    // Null when signed in, else why not: too_many_attempts, invalid_credentials, banned,
-    // locked or staff_only
+    // Null when signed in, else why not: too_many_attempts, invalid_credentials, banned
+    // or locked
     public async Task<string?> TryAsync(HttpContext http, string? username, string? password)
     {
         string ip = http.Connection.RemoteIpAddress?.ToString() ?? "";
@@ -35,8 +34,7 @@ public sealed class SignIn(AccountStore accounts, WebConfiguration config)
             return "invalid_credentials";
         }
 
-        string? refusal = AccountStore.LoginRefusal(account) ??
-            (config.Web.StaffOnly && (Authority)account.AuthorityID < Authority.Moderator ? "staff_only" : null);
+        string? refusal = AccountStore.LoginRefusal(account);
         if (refusal != null)
         {
             LogEvents.For<SignIn>(WebEvents.LoginFailed).Warning(

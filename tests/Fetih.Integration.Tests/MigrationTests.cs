@@ -90,15 +90,14 @@ namespace Fetih.Integration.Tests
         }
 
         [Fact]
-        public async Task AccountMigrationsIncludeAltayAndMihenkRealms()
+        public async Task AccountMigrationsLeaveOnlyAltay()
         {
             var migrations = SchemaMigrator.Load(typeof(Fetih.Account.Kernel).Assembly);
             await SchemaMigrator.ApplyAsync(Host, this.Schema, User, Password, migrations);
 
             Assert.Equal(1, Convert.ToInt32(await this.Query("SELECT AuthorityID FROM realm WHERE Name = 'Altay'")));
             Assert.Equal(5816, Convert.ToInt32(await this.Query("SELECT GamePort FROM realm WHERE Name = 'Altay'")));
-            Assert.Equal(2, Convert.ToInt32(await this.Query("SELECT AuthorityID FROM realm WHERE Name = 'Mihenk'")));
-            Assert.Equal(5826, Convert.ToInt32(await this.Query("SELECT GamePort FROM realm WHERE Name = 'Mihenk'")));
+            Assert.Equal(1L, await this.Query("SELECT COUNT(*) FROM realm"));
         }
     }
 }

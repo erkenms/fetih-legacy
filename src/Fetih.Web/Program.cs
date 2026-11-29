@@ -128,7 +128,6 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapAuthCheck();
 foreach (var feature in FeatureRegistry.All)
     feature.MapRoot(app);
 app.MapRazorPages();

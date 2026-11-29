@@ -401,9 +401,8 @@ namespace Fetih.Integration.Tests
             catch (Exception e)
             {
                 throw new InvalidOperationException(
-                    $"Integration tests need the fetih-db MariaDB container on {DbHost}:3306. " +
-                    "Start it with 'podman compose -f deploy/compose.yaml up -d db' " +
-                    "(or set FETIH_TEST_DB_HOST, FETIH_TEST_DB_USER, FETIH_TEST_DB_PASSWORD).", e);
+                    $"Integration tests need MariaDB on {DbHost}:3306 (see docs/overview.md) " +
+                    "or FETIH_TEST_DB_HOST, FETIH_TEST_DB_USER, FETIH_TEST_DB_PASSWORD.", e);
             }
 
             await this.DropStaleSchemasAsync();
@@ -490,7 +489,7 @@ namespace Fetih.Integration.Tests
                 "--TeamPk:CountdownSeconds=" + ElitePkCountdownSeconds, "--TeamPk:RoundBreakSeconds=1",
                 "--TeamPk:LeaveSeconds=1",
                 "--GuildPk:MinGuildDays=0", "--GuildPk:FlagLife=1000",
-                "--Broadcast:IntervalSeconds=2", "--Metrics:Port=0",
+                "--Broadcast:IntervalSeconds=2",
                 "--RpcNetwork:IPAddress=" + Host, "--RpcNetwork:Port=" + rpcPort,
                 "--AccountDatabase:Hostname=" + DbHost, "--AccountDatabase:Schema=" + this.AccountSchema,
                 "--AccountDatabase:Username=" + DbUser, "--AccountDatabase:Password=" + DbPassword };

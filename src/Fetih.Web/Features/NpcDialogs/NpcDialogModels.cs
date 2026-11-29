@@ -14,13 +14,6 @@ public sealed record NpcDialogOption(
 // One window the NPC shows: its lines, then its options, and the face (0 for none)
 public sealed record NpcDialogPage(string[] Lines, NpcDialogOption[] Options, int Face, string? FacePath = null);
 
-public sealed record NpcTalkStats(
-    bool LokiAvailable,
-    int TotalTalks,
-    int UniquePlayers,
-    DateTime? LastTalkAt,
-    Dictionary<string, int> ByOption);
-
 // Kind: what answers a click on the NPC, in the order the game checks: "script" (its own
 // method), "teleporter", "talker", "shop", "warehouse" or "default"
 public sealed record NpcDialogSummary(
@@ -32,10 +25,7 @@ public sealed record NpcDialogSummary(
     ushort Y,
     ushort Lookface,
     string? FacePath,
-    string Kind,
-    int? TalkCount);
-
-public sealed record NpcDialogListResponse(NpcDialogSummary[] Npcs, bool LokiAvailable, string Range);
+    string Kind);
 
 // Pages: every page for a script as read from its method (Handler, in SourceFile), else the
 // first page exactly as the game builds it. A shop or warehouse opens its window and has none.
@@ -46,5 +36,4 @@ public sealed record NpcDialogDetailResponse(
     string? SourceFile,
     uint? Fare,
     int? ShopItemCount,
-    NpcDialogPage[] Pages,
-    NpcTalkStats Stats);
+    NpcDialogPage[] Pages);
