@@ -13,7 +13,7 @@ Conquer Online server for the 5619 client.
 ## Run
 
 Everything runs natively with zero external database services — account, game, and logs all live
-in local SQLite WAL files (`account.db`, `game.db`, `logs.db`) created automatically on startup.
+in local SQLite WAL files under `sql/data/` (`account.db`, `game.db`, `logs.db`), created automatically on startup.
 Start each server in its own terminal (`dotnet watch` restarts on code changes):
 
 ```bash

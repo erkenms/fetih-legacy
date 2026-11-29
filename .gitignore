@@ -34,12 +34,7 @@ msbuild.wrn
 
 .vs/
 
-# The database volume from deploy/compose.yaml
-sql/data
+# Local SQLite databases (account, game, logs)
+sql/data/
 
 logs/
-
-# SQLite databases (account, game, logs)
-account.db*
-game.db*
-logs.db*
