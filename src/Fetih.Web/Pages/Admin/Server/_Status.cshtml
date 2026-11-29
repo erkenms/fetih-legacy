@@ -22,6 +22,18 @@
     {
         <span class="muted">Planlı kapatma yok.</span>
     }
+    @if (!string.IsNullOrEmpty(Model.GameVersion))
+    {
+        <span class="muted">Sürüm: <code>@Model.GameVersion</code></span>
+        @if (!string.IsNullOrEmpty(Model.WebVersion) && Model.GameVersion != Model.WebVersion)
+        {
+            <span class="tag">04:00'te @Model.WebVersion sürümüne geçecek</span>
+        }
+    }
+    else if (!string.IsNullOrEmpty(Model.WebVersion))
+    {
+        <span class="muted">Web: <code>@Model.WebVersion</code></span>
+    }
 </div>
 @if (Model.ShutdownPending)
 {

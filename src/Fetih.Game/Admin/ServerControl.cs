@@ -77,6 +77,7 @@ public static class ServerControl
                 ShutdownReason = shutdownReason,
                 OnlinePlayers = players.Count,
                 OnlineNonGmPlayers = nonGm,
+                Version = Fetih.Core.BuildVersion.Current,
             };
         }
     }

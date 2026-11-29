@@ -40,6 +40,8 @@ public static class LogSetup
         logger.WriteTo.Sink(new SqliteLogSink(dbPath, server, config.RetainDays));
 
         Log.Logger = logger.CreateLogger();
+        LogEvents.For(typeof(LogSetup), LogEvents.ServerStart)
+            .Information("Server starting ({Version})", BuildVersion.Current);
         AppDomain.CurrentDomain.ProcessExit += (s, e) =>
         {
             LogEvents.For(typeof(LogSetup), LogEvents.ServerStop).Information("Server stopping");

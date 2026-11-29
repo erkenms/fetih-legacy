@@ -13,7 +13,9 @@ public record ServerControlResponse(
     string ShutdownReason,
     int OnlinePlayers,
     int OnlineNonGmPlayers,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    string GameVersion = "",
+    string WebVersion = "");
 
 public record StartShutdownRequest(ShutdownMode Mode, int Seconds, string? Reason);
 

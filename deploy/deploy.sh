@@ -23,13 +23,14 @@ TARGET="${TARGET:-${DEPLOY_HOST:+${DEPLOY_USER:-root}@${DEPLOY_HOST}}}"
 : "${TARGET:?Set DEPLOY_HOST in deploy/.env or pass user@host}"
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
+VERSION="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 
 publish() {
   local project="$1"
   local dest="$2"
-  echo "Publishing ${project}..."
+  echo "Publishing ${project} (${VERSION})..."
   dotnet publish "${ROOT}/src/${project}/${project}.csproj" \
-    -c Release -r linux-x64 --self-contained -o "${OUT}/${dest}" --nologo -v minimal
+    -c Release -r linux-x64 --self-contained -p:SourceRevisionId="${VERSION}" -o "${OUT}/${dest}" --nologo -v minimal
 }
 
 publish Fetih.Account account

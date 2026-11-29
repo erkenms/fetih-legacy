@@ -43,7 +43,9 @@ public sealed class ServerControlService(
                     ShutdownReason: live.ShutdownReason ?? "",
                     OnlinePlayers: live.OnlinePlayers,
                     OnlineNonGmPlayers: live.OnlineNonGmPlayers,
-                    UpdatedAt: updatedAt);
+                    UpdatedAt: updatedAt,
+                    GameVersion: live.Version ?? "",
+                    WebVersion: Fetih.Core.BuildVersion.Current);
             }
             catch (GameOfflineException) { }
         }
@@ -59,7 +61,9 @@ public sealed class ServerControlService(
             ShutdownReason: "",
             OnlinePlayers: 0,
             OnlineNonGmPlayers: 0,
-            UpdatedAt: updatedAt);
+            UpdatedAt: updatedAt,
+            GameVersion: "",
+            WebVersion: Fetih.Core.BuildVersion.Current);
     }
 
     public async Task<string?> StartShutdownAsync(ClaimsPrincipal user, ShutdownMode mode, int seconds, string? reason)

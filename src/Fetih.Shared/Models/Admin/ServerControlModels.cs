@@ -17,6 +17,7 @@ public class ServerControlState
     public string ShutdownReason { get; set; } = string.Empty;
     public int OnlinePlayers { get; set; }
     public int OnlineNonGmPlayers { get; set; }
+    public string Version { get; set; } = string.Empty;
 }
 
 public class ShutdownArgs : AdminArgs
