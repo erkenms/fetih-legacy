@@ -8,6 +8,7 @@ public enum Permission
     AdminArea,
     Moderate,
     ManageCharacters,
+    ManageAccounts,
     ServerControl,
 }
 
@@ -18,6 +19,7 @@ public static class Permissions
         Permission.AdminArea => Authority.Moderator,
         Permission.Moderate => Authority.Moderator,
         Permission.ManageCharacters => Authority.GameMaster,
+        Permission.ManageAccounts => Authority.Administrator,
         Permission.ServerControl => Authority.Administrator,
         _ => Authority.Administrator,
     };

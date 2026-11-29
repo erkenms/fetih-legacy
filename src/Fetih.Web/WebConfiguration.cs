@@ -50,6 +50,7 @@ public class WebConfiguration
     {
         public string? DataDirectory { get; set; }
         public string? AssetsDirectory { get; set; }
+        public string? ClientDirectory { get; set; }
         public string? KeysDirectory { get; set; }
 
         public static string? Resolve(string? path) =>

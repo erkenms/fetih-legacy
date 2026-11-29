@@ -1,72 +1,106 @@
-@page "/admin/players"
+@page
 @model Fetih.Web.Pages.Admin.Players.IndexModel
 @{
     ViewData["Title"] = "Oyuncular";
-    int pages = Math.Max(1, (Model.Result.Total + Model.Result.PageSize - 1) / Model.Result.PageSize);
 }
 
-<panel title="Oyuncular (@Model.Result.Total)" icon="2000095">
-    <form method="get" class="form-row">
-        <input name="q" value="@Model.Q" placeholder="Kullanıcı adı, karakter veya ID">
-        <label class="inline"><input type="checkbox" name="online" value="true" checked="@Model.Online"> Sadece çevrimiçi</label>
-        <button>Ara</button>
+<panel title="Oyuncular" icon="1040000">
+    <form method="get" id="players-filter" action="/admin/players">
+        <div class="form-row">
+            <div style="flex: 2 1 220px">
+                <label for="f-q">Ara</label>
+                <input id="f-q" name="q" type="search" value="@Model.Q"
+                       placeholder="Karakter, hesap, e-posta, IP veya ID..."
+                       hx-get="@Url.Page("Index", "List")"
+                       hx-trigger="input changed delay:250ms, search"
+                       hx-include="#players-filter"
+                       hx-target="#players-list">
+            </div>
+            <div>
+                <label for="f-ip">IP adresi</label>
+                <input id="f-ip" name="ip" type="search" value="@Model.Ip" placeholder="ör. 203.0.113.42"
+                       hx-get="@Url.Page("Index", "List")"
+                       hx-trigger="input changed delay:250ms, search"
+                       hx-include="#players-filter"
+                       hx-target="#players-list">
+            </div>
+            <div>
+                <label for="f-class">Sınıf</label>
+                <select id="f-class" name="classLine">
+                    <option value="">Tümü</option>
+                    @foreach (var (line, name) in PlayerText.ClassLines)
+                    {
+                        <option value="@line" selected="@(Model.ClassLine == line)">@name</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label>Harita</label>
+                <partial name="_Picker" model='new PickerField(PickerKind.Map, "mapId", Model.MapId)' />
+            </div>
+            <div style="flex: 0 1 85px">
+                <label for="f-min">En az sv.</label>
+                <input id="f-min" name="minLevel" type="number" min="1" max="140" value="@Model.MinLevel">
+            </div>
+            <div style="flex: 0 1 85px">
+                <label for="f-max">En çok sv.</label>
+                <input id="f-max" name="maxLevel" type="number" min="1" max="140" value="@Model.MaxLevel">
+            </div>
+        </div>
+        <div class="form-row">
+            <div>
+                <label for="f-status">Hesap durumu</label>
+                <select id="f-status" name="status">
+                    <option value="">Tümü</option>
+                    @foreach (var (id, name) in PlayerText.Statuses)
+                    {
+                        <option value="@id" selected="@(Model.Status == id)">@name</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="f-authority">Yetki</label>
+                <select id="f-authority" name="authority">
+                    <option value="">Tümü</option>
+                    @foreach (var (id, name) in PlayerText.Authorities)
+                    {
+                        <option value="@id" selected="@(Model.Authority == id)">@name</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="f-sort">Sıralama</label>
+                <select id="f-sort" name="sort">
+                    <option value="">Varsayılan</option>
+                    @foreach (var (key, name) in PlayerText.Sorts)
+                    {
+                        <option value="@key" selected="@(Model.Sort == key)">@name</option>
+                    }
+                </select>
+            </div>
+            <div style="flex: 0 1 auto">
+                <label class="check">
+                    <input type="checkbox" name="online" value="true" checked="@Model.Online">
+                    Sadece çevrimiçi
+                </label>
+            </div>
+            <div style="flex: 0 1 auto">
+                <label class="check">
+                    <input type="checkbox" name="jailed" value="true" checked="@Model.Jailed">
+                    Hapishanede
+                </label>
+            </div>
+            <div style="flex: 0 1 auto">
+                <button type="submit">Süz</button>
+                @if (Model.HasFilters)
+                {
+                    <a class="button plain" href="/admin/players">Temizle</a>
+                }
+            </div>
+        </div>
     </form>
 
-    <table class="grid">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Hesap</th>
-                <th>Karakter</th>
-                <th>Sv.</th>
-                <th>Harita</th>
-                <th>Durum</th>
-                <th>İşlem</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach (var p in Model.Result.Items)
-        {
-            <tr>
-                <td>#@p.AccountId</td>
-                <td><b>@p.Username</b> <span class="muted">@p.IpAddress</span></td>
-                <td>@(p.Name ?? "—")</td>
-                <td>@(p.CharacterId != null ? p.Level.ToString() : "—")</td>
-                <td>@(p.CharacterId != null ? p.MapId.ToString() : "—")</td>
-                <td>
-                    @if (p.Online) { <span class="tag good">Çevrimiçi</span> }
-                    @if (p.StatusId == 3) { <span class="tag bad">Yasaklı</span> }
-                </td>
-                <td>
-                    @if (User.Has(Permission.Moderate))
-                    {
-                        @if (p.Online && p.CharacterId != null)
-                        {
-                            <form method="post" asp-page-handler="Kick" class="inline">
-                                <input type="hidden" name="characterId" value="@p.CharacterId">
-                                <button class="plain">At</button>
-                            </form>
-                        }
-                        @if (p.StatusId == 3)
-                        {
-                            <form method="post" asp-page-handler="Unban" class="inline">
-                                <input type="hidden" name="accountId" value="@p.AccountId">
-                                <button class="plain">Yasağı kaldır</button>
-                            </form>
-                        }
-                        else
-                        {
-                            <form method="post" asp-page-handler="Ban" class="inline" data-confirm="@p.Username yasaklansın mı?">
-                                <input type="hidden" name="accountId" value="@p.AccountId">
-                                <button class="plain">Yasakla</button>
-                            </form>
-                        }
-                    }
-                </td>
-            </tr>
-        }
-        </tbody>
-    </table>
-
-    <pager page="@Model.Result.Page" pages="@pages" />
+    <div id="players-list">
+        <partial name="_List" model="Model" />
+    </div>
 </panel>
