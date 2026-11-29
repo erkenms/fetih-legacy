@@ -1,34 +1,40 @@
 namespace Fetih.Core.Database;
 
-using MySqlConnector;
+using Microsoft.Data.Sqlite;
 
 public static class DatabaseConnection
 {
-    public static string Build(
-        string hostname,
-        string schema,
-        string username,
-        string password,
-        bool allowUserVariables = false,
-        bool pooling = true)
+    public static string ResolvePath(string path)
     {
-        var builder = new MySqlConnectionStringBuilder
+        if (string.IsNullOrWhiteSpace(path))
+            throw new ArgumentException("Database path is required.", nameof(path));
+        return Path.GetFullPath(path, AppContext.BaseDirectory);
+    }
+
+    public static string Build(string path) =>
+        new SqliteConnectionStringBuilder
         {
-            Server = hostname ?? "",
-            UserID = username ?? "",
-            AllowUserVariables = allowUserVariables,
-            Pooling = pooling,
-        };
+            DataSource = ResolvePath(path),
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            DefaultTimeout = 5,
+        }.ToString();
 
-        if (!string.IsNullOrEmpty(hostname) && hostname.StartsWith('/'))
-            builder.ConnectionProtocol = MySqlConnectionProtocol.Unix;
+    public static SqliteConnection Open(string path)
+    {
+        string full = ResolvePath(path);
+        string dir = Path.GetDirectoryName(full);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+        var conn = new SqliteConnection(Build(full));
+        conn.Open();
+        ApplyPragmas(conn);
+        return conn;
+    }
 
-        if (!string.IsNullOrEmpty(schema))
-            builder.Database = schema;
-
-        if (!string.IsNullOrEmpty(password))
-            builder.Password = password;
-
-        return builder.ConnectionString;
+    public static void ApplyPragmas(SqliteConnection conn)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;";
+        cmd.ExecuteNonQuery();
     }
 }

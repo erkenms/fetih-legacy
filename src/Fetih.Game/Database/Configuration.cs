@@ -37,10 +37,7 @@ public class ServerConfiguration
 
     public class DatabaseConfiguration
     {
-        public string Hostname { get; set; }
-        public string Schema { get; set; }
-        public string Username { get; set; }
-        public string Password { get; set; }
+        public string Path { get; set; } = "game.db";
     }
 
     public class GameNetworkConfiguration
@@ -263,14 +260,10 @@ public class ServerConfiguration
             .Build()
             .Bind(this);
 
-        // Without its own section, the account database is on the game database's server
         if (this.AccountDatabase == null && this.Database != null)
             this.AccountDatabase = new DatabaseConfiguration
             {
-                Hostname = this.Database.Hostname,
-                Schema = "fetih_account",
-                Username = this.Database.Username,
-                Password = this.Database.Password
+                Path = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(this.Database.Path) ?? "", "account.db"),
             };
     }
 

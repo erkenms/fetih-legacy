@@ -17,8 +17,8 @@ public static class NobilityRepository
     public static async Task SaveAsync(uint characterID, ulong donation)
     {
         using var db = new ServerDbContext();
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $@"INSERT INTO nobility (CharacterID, Donation) VALUES ({characterID}, {donation})
-            ON DUPLICATE KEY UPDATE Donation = VALUES(Donation)");
+            ON CONFLICT(CharacterID) DO UPDATE SET Donation = excluded.Donation");
     }
 }

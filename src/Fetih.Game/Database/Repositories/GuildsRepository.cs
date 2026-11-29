@@ -87,8 +87,8 @@ public static class GuildsRepository
     public static async Task SetRelationAsync(uint guildID, uint targetID, byte kind)
     {
         using var db = new ServerDbContext();
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"INSERT INTO syndicate_relation (SyndicateID, TargetID, Kind) VALUES ({guildID}, {targetID}, {kind}) ON DUPLICATE KEY UPDATE Kind = VALUES(Kind)");
+        await db.Database.ExecuteSqlAsync(
+            $"INSERT INTO syndicate_relation (SyndicateID, TargetID, Kind) VALUES ({guildID}, {targetID}, {kind}) ON CONFLICT(SyndicateID, TargetID) DO UPDATE SET Kind = excluded.Kind");
     }
 
     public static async Task RemoveRelationAsync(uint guildID, uint targetID)
@@ -101,8 +101,8 @@ public static class GuildsRepository
     public static async Task SaveTotemPoleAsync(DbSyndicateTotemPole pole)
     {
         using var db = new ServerDbContext();
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"INSERT INTO syndicate_totem_pole (SyndicateID, Type, Enhancement, EnhancementExpiration) VALUES ({pole.SyndicateID}, {pole.Type}, {pole.Enhancement}, {pole.EnhancementExpiration}) ON DUPLICATE KEY UPDATE Enhancement = VALUES(Enhancement), EnhancementExpiration = VALUES(EnhancementExpiration)");
+        await db.Database.ExecuteSqlAsync(
+            $"INSERT INTO syndicate_totem_pole (SyndicateID, Type, Enhancement, EnhancementExpiration) VALUES ({pole.SyndicateID}, {pole.Type}, {pole.Enhancement}, {pole.EnhancementExpiration}) ON CONFLICT(SyndicateID, Type) DO UPDATE SET Enhancement = excluded.Enhancement, EnhancementExpiration = excluded.EnhancementExpiration");
     }
 
     public static async Task AddTotemAsync(DbSyndicateTotem totem)

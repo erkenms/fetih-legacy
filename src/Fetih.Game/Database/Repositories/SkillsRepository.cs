@@ -20,14 +20,14 @@ public static class SkillsRepository
         using var db = new ServerDbContext();
         using var transaction = await db.Database.BeginTransactionAsync();
         foreach (var type in skills.Forgotten)
-            await db.Database.ExecuteSqlInterpolatedAsync(
+            await db.Database.ExecuteSqlAsync(
                 $"DELETE FROM magic WHERE CharacterID = {characterID} AND Type = {type}");
         foreach (var (type, level) in skills.Spells)
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"INSERT INTO magic (CharacterID, Type, Level, Experience, OldLevel) VALUES ({characterID}, {type}, {level.Level}, {level.Experience}, {level.OldLevel}) ON DUPLICATE KEY UPDATE Level = VALUES(Level), Experience = VALUES(Experience), OldLevel = VALUES(OldLevel)");
+            await db.Database.ExecuteSqlAsync(
+                $"INSERT INTO magic (CharacterID, Type, Level, Experience, OldLevel) VALUES ({characterID}, {type}, {level.Level}, {level.Experience}, {level.OldLevel}) ON CONFLICT(CharacterID, Type) DO UPDATE SET Level = excluded.Level, Experience = excluded.Experience, OldLevel = excluded.OldLevel");
         foreach (var (type, level) in skills.Proficiencies)
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"INSERT INTO proficiency (CharacterID, Type, Level, Experience) VALUES ({characterID}, {type}, {level.Level}, {level.Experience}) ON DUPLICATE KEY UPDATE Level = VALUES(Level), Experience = VALUES(Experience)");
+            await db.Database.ExecuteSqlAsync(
+                $"INSERT INTO proficiency (CharacterID, Type, Level, Experience) VALUES ({characterID}, {type}, {level.Level}, {level.Experience}) ON CONFLICT(CharacterID, Type) DO UPDATE SET Level = excluded.Level, Experience = excluded.Experience");
         await transaction.CommitAsync();
     }
 }

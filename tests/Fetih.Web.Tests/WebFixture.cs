@@ -1,58 +1,38 @@
 namespace Fetih.Web.Tests;
 
-using System.Net.Http.Json;
 using Fetih.Account.Database.Repositories;
+using Fetih.Core.Database;
 using Microsoft.AspNetCore.Mvc.Testing;
-using MySqlConnector;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
-// The web app against its own copy of both schemas, migrated from sql/, with one player
+// The web app against its own SQLite copy of both schemas, migrated from sql/, with one player
 // account. Tests add other accounts with the account server's code.
 public sealed class WebFixture : IAsyncLifetime
 {
-    private static readonly string DbHost = Env("FETIH_TEST_DB_HOST", "localhost");
-    private static readonly string DbUser = Env("FETIH_TEST_DB_USER", "root");
-    private static readonly string DbPassword = Env("FETIH_TEST_DB_PASSWORD", "password");
-
-    private readonly string RunId = Guid.NewGuid().ToString("N")[..8];
-    public string AccountSchema => $"fetih_test_{this.RunId}_account";
-    public string GameSchema => $"fetih_test_{this.RunId}_game";
+    private readonly string TempDir = Path.Combine(Path.GetTempPath(), "fetih-web-tests-" + Guid.NewGuid().ToString("N")[..8]);
+    public string AccountDbPath => Path.Combine(this.TempDir, "account.db");
+    public string GameDbPath => Path.Combine(this.TempDir, "game.db");
+    public string LogsDbPath => Path.Combine(this.TempDir, "logs.db");
     public WebApplicationFactory<Program> Factory { get; private set; }
-
-    private static string Env(string name, string fallback) =>
-        Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : fallback;
-
-    private string ConnectionString(string database = "") => new MySqlConnectionStringBuilder
-    {
-        Server = DbHost,
-        UserID = DbUser,
-        Password = DbPassword,
-        Database = database,
-        AllowUserVariables = true,
-    }.ConnectionString;
 
     public async Task InitializeAsync()
     {
-        await this.LoadSchemaAsync("account", this.AccountSchema);
-        await this.LoadSchemaAsync("game", this.GameSchema);
+        Directory.CreateDirectory(this.TempDir);
+        await this.LoadSchemaAsync("account", this.AccountDbPath);
+        await this.LoadSchemaAsync("game", this.GameDbPath);
 
         var settings = new Dictionary<string, string>
         {
-            ["Database:Hostname"] = DbHost,
-            ["Database:Schema"] = this.GameSchema,
-            ["Database:Username"] = DbUser,
-            ["Database:Password"] = DbPassword,
-            ["AccountDatabase:Hostname"] = DbHost,
-            ["AccountDatabase:Schema"] = this.AccountSchema,
-            ["AccountDatabase:Username"] = DbUser,
-            ["AccountDatabase:Password"] = DbPassword,
+            ["Database:Path"] = this.GameDbPath,
+            ["AccountDatabase:Path"] = this.AccountDbPath,
             ["Web:LoginAttemptsPerMinute"] = "1000",
             ["PublicAccount:RegisterAttemptsPerMinute"] = "1000",
             ["PublicAccount:PasswordChangesPerMinute"] = "1000",
             // Nothing listens there, so the game server counts as offline
             ["GameRpc:Port"] = "1",
             ["Paths:AssetsDirectory"] = "",
-            ["Logging:Directory"] = Path.Combine(Path.GetTempPath(), "fetih-web-tests-" + this.RunId),
+            ["Logging:DatabasePath"] = this.LogsDbPath,
         };
         foreach (var (key, value) in settings)
             Environment.SetEnvironmentVariable("FETIH_WEB_" + key.Replace(":", "__"), value);
@@ -64,10 +44,13 @@ public sealed class WebFixture : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await this.Factory.DisposeAsync();
-        await using var db = new MySqlConnection(this.ConnectionString());
-        await db.OpenAsync();
-        foreach (var schema in new[] { this.AccountSchema, this.GameSchema })
-            await new MySqlCommand($"DROP DATABASE IF EXISTS `{schema}`", db).ExecuteNonQueryAsync();
+        SqliteConnection.ClearAllPools();
+        try
+        {
+            if (Directory.Exists(this.TempDir))
+                Directory.Delete(this.TempDir, recursive: true);
+        }
+        catch { }
     }
 
     private static string SqlRoot()
@@ -79,9 +62,9 @@ public sealed class WebFixture : IAsyncLifetime
         return Path.Combine(root, "sql");
     }
 
-    private Task LoadSchemaAsync(string server, string schema) =>
-        Fetih.Core.Database.SchemaMigrator.ApplyAsync(DbHost, schema, DbUser, DbPassword,
-            Fetih.Core.Database.SchemaMigrator.LoadFromDirectory(
+    private Task LoadSchemaAsync(string server, string dbPath) =>
+        SchemaMigrator.ApplyAsync(dbPath,
+            SchemaMigrator.LoadFromDirectory(
                 Path.Combine(SqlRoot(), $"fetih_{server}.sql"), Path.Combine(SqlRoot(), "migrations", server)));
 
     public const string Player = "oyuncu@fetihoyun.com";
@@ -94,9 +77,8 @@ public sealed class WebFixture : IAsyncLifetime
     {
         var (account, error) = await AccountsRepository.CreateAsync(email, password);
         Assert.Null(error);
-        await using var db = new MySqlConnection(this.ConnectionString(this.AccountSchema));
-        await db.OpenAsync();
-        var command = new MySqlCommand(
+        await using var db = DatabaseConnection.Open(this.AccountDbPath);
+        await using var command = new SqliteCommand(
             "UPDATE account SET AuthorityID = @a, StatusID = @s WHERE AccountID = @id", db);
         command.Parameters.AddWithValue("@a", authority);
         command.Parameters.AddWithValue("@s", status);

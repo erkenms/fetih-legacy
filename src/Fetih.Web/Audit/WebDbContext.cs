@@ -29,6 +29,11 @@ public class WebDbContext(DbContextOptions<WebDbContext> options) : DbContext(op
     public DbSet<DbBroadcast> Queue { get; set; }
     public DbSet<DbServerSettings> Settings { get; set; }
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<ulong>().HaveConversion<long>();
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         builder.Entity<DbWebAudit>(e => e.HasKey(x => x.ID));

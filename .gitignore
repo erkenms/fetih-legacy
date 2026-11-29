@@ -39,7 +39,7 @@ sql/data
 
 logs/
 
-# SQLite logs & telemetry
-logs.db
-logs.db-wal
-logs.db-shm
+# SQLite databases (account, game, logs)
+account.db*
+game.db*
+logs.db*

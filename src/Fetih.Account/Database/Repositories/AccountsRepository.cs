@@ -4,8 +4,8 @@ using System.Text;
 using Fetih.Account.Database.Models;
 using Fetih.Core.Logging;
 using Fetih.Network.Security;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using MySqlConnector;
 
 public static class AccountsRepository
 {
@@ -140,5 +140,5 @@ public static class AccountsRepository
     }
 
     internal static bool IsDuplicateKey(DbUpdateException e) =>
-        e.InnerException is MySqlException { ErrorCode: MySqlErrorCode.DuplicateKeyEntry };
+        e.InnerException is SqliteException { SqliteErrorCode: 19 };
 }

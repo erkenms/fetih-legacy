@@ -14,15 +14,15 @@ public partial class ServerDbContext : DbContext
     public virtual DbSet<DbLogin> Logins { get; set; }
     public virtual DbSet<DbRealm> Realms { get; set; }
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<ulong>().HaveConversion<long>();
+    }
+
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         options.UseLazyLoadingProxies(false);
-        options.UseMySql(DatabaseConnection.Build(
-            ServerDbContext.Configuration.Hostname,
-            ServerDbContext.Configuration.Schema,
-            ServerDbContext.Configuration.Username,
-            ServerDbContext.Configuration.Password),
-            MySqlServerVersion.LatestSupportedServerVersion);
+        options.UseSqlite(DatabaseConnection.Build(ServerDbContext.Configuration.Path));
     }
 
     protected override void OnModelCreating(ModelBuilder builder)

@@ -86,7 +86,7 @@
         {
             try
             {
-                await SchemaMigrator.ApplyAsync(db.Hostname, db.Schema, db.Username, db.Password,
+                await SchemaMigrator.ApplyAsync(db.Path,
                     SchemaMigrator.Load(typeof(Program).Assembly));
                 return true;
             }

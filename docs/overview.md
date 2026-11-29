@@ -12,15 +12,9 @@ Conquer Online server for the 5619 client.
 
 ## Run
 
-Everything runs natively; no containers. MariaDB from Homebrew, with the `root`/`password`
-login the `.config` files and tests use:
-
-```bash
-brew install mariadb && brew services start mariadb
-mariadb -e "ALTER USER root@localhost IDENTIFIED VIA unix_socket OR mysql_native_password USING PASSWORD('password')"
-```
-
-Then each server in its own terminal (`dotnet watch` restarts on code changes):
+Everything runs natively with zero external database services — account, game, and logs all live
+in local SQLite WAL files (`account.db`, `game.db`, `logs.db`) created automatically on startup.
+Start each server in its own terminal (`dotnet watch` restarts on code changes):
 
 ```bash
 dotnet watch --project src/Fetih.Account
@@ -32,16 +26,15 @@ dotnet run tools/build.cs all --ip <ip> --url <site> --patch-url <patch host>   
 ```
 
 The baseline `Altay` realm points at `172.16.60.1`, the Mac as the Windows VM sees it.
-Settings: `.config` files, or env like `FETIH_GAME_Database__Hostname=db`. Logs and 5-minute
-player activity telemetry go to one SQLite WAL database (`logs.db`), viewable at `/admin/logs`
+Settings: `.config` files, or env like `FETIH_GAME_Database__Path=/var/lib/fetih/game.db`.
+Logs and 5-minute player activity telemetry go to `logs.db`, viewable at `/admin/logs`
 and `/admin/antibot`; console/journald only prints errors.
 
 ## Database
 
 - Schema change → new `sql/migrations/<game|account>/NNNN-name.sql`. Never edit an applied one
   or the baselines.
-- Never pipe `.sql` into the DB by hand (it wiped every account once). Compare schemas with
-  `SHOW CREATE TABLE`.
+- Never pipe `.sql` into a DB by hand. Inspect schemas with `sqlite3 game.db ".schema <table>"`.
 
 ## How the game behaves
 

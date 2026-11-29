@@ -22,17 +22,17 @@ public class ConfigurationTests
     [Fact]
     public void EnvironmentOverridesFileButNotCommandLine()
     {
-        System.Environment.SetEnvironmentVariable("FETIH_ACCOUNT_Database__Hostname", "db");
+        System.Environment.SetEnvironmentVariable("FETIH_ACCOUNT_Database__Path", "/tmp/account.db");
         System.Environment.SetEnvironmentVariable("FETIH_ACCOUNT_Network__Port", "9962");
         try
         {
             var config = new ServerConfiguration(new[] { "--Network:Port=9961" });
-            Assert.Equal("db", config.Database.Hostname);
+            Assert.Equal("/tmp/account.db", config.Database.Path);
             Assert.Equal(9961, config.Network.Port);
         }
         finally
         {
-            System.Environment.SetEnvironmentVariable("FETIH_ACCOUNT_Database__Hostname", null);
+            System.Environment.SetEnvironmentVariable("FETIH_ACCOUNT_Database__Path", null);
             System.Environment.SetEnvironmentVariable("FETIH_ACCOUNT_Network__Port", null);
         }
     }

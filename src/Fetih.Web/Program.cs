@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using Fetih.Core.Database;
 using Fetih.Core.Logging;
 using Fetih.Shared.Models.Admin;
 using Fetih.Web;
@@ -65,28 +66,20 @@ if (!config.Valid)
     return 1;
 }
 
-Fetih.Account.Database.ServerDbContext.Configuration = new()
-{
-    Hostname = config.AccountDatabase.Hostname,
-    Schema = config.AccountDatabase.Schema,
-    Username = config.AccountDatabase.Username,
-    Password = config.AccountDatabase.Password,
-};
-Fetih.Game.Database.ServerDbContext.Configuration = new()
-{
-    Hostname = config.Database.Hostname,
-    Schema = config.Database.Schema,
-    Username = config.Database.Username,
-    Password = config.Database.Password,
-};
+Fetih.Account.Database.ServerDbContext.Configuration = new() { Path = config.AccountDatabase.Path };
+Fetih.Game.Database.ServerDbContext.Configuration = new() { Path = config.Database.Path };
+
+await SchemaMigrator.ApplyAsync(config.AccountDatabase.Path,
+    SchemaMigrator.Load(typeof(Fetih.Account.Database.ServerDbContext).Assembly));
+await SchemaMigrator.ApplyAsync(config.Database.Path,
+    SchemaMigrator.Load(typeof(Fetih.Game.Database.ServerDbContext).Assembly));
 
 builder.WebHost.UseUrls(config.Web.Urls);
 builder.WebHost.UseStaticWebAssets();
 builder.Services.AddSingleton(config);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
-builder.Services.AddDbContextFactory<WebDbContext>(options => options.UseMySql(
-    config.Database.ConnectionString, MySqlServerVersion.LatestSupportedServerVersion));
+builder.Services.AddDbContextFactory<WebDbContext>(options => options.UseSqlite(config.Database.ConnectionString));
 
 builder.Services.AddSingleton<AccountStore>();
 builder.Services.AddSingleton<AuditLog>();

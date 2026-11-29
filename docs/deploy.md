@@ -1,40 +1,42 @@
 # Deploy
 
 Single hand-configured Ubuntu 24.04 VPS running `Fetih.Account` (`9960`), `Fetih.Game`
-(`5816`, RPC `5817`), `Fetih.Web` (`127.0.0.1:5820`), MariaDB (Unix socket only), and Caddy
-(`80`, `443`). Open ports: `22`, `80`, `443` (TCP+UDP), `9960`, `5816`.
+(`5816`, RPC `5817`), `Fetih.Web` (`127.0.0.1:5820`), SQLite WAL databases in `/var/lib/fetih/`,
+and Caddy (`80`, `443`). Open ports: `22`, `80`, `443` (TCP+UDP), `9960`, `5816`.
 
 ## Setting up a fresh Ubuntu box (once)
 
 1. Packages and firewall:
    ```bash
-   apt update && apt install -y mariadb-server caddy rclone rsync ufw zstd
+   apt update && apt install -y sqlite3 caddy rclone rsync ufw zstd
    ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443 && ufw allow 9960/tcp && ufw allow 5816/tcp && ufw enable
    ```
 2. User and folders:
    ```bash
    useradd --system --home-dir /opt/fetih --shell /usr/sbin/nologin fetih
-   install -d -o fetih -g fetih /opt/fetih/{account,game,web,data,client,assets} /var/log/fetih/{account,game,web} /var/lib/fetih/web-keys
+   install -d -o fetih -g fetih /opt/fetih/{account,game,web,data,client,assets} /var/lib/fetih/web-keys
    ```
-3. MariaDB: set `skip-networking`, `character-set-server = utf8mb3`,
-   `collation-server = utf8mb3_bin` in `/etc/mysql/mariadb.conf.d/60-fetih.cnf`, restart
-   `mariadb`, then create `fetih_account` + `fetih_game` and grant `ALL` to `'fetih'@'localhost' IDENTIFIED VIA unix_socket`.
-4. Caddy (`/etc/caddy/Caddyfile`):
+3. Caddy (`/etc/caddy/Caddyfile`):
    ```caddy
    fetihoyun.com {
        encode zstd gzip
        reverse_proxy 127.0.0.1:5820
    }
    ```
-5. Runtime env (`/etc/fetih/env`, `root:fetih` `0640`): point `Database__Hostname` to
-   `/run/mysqld/mysqld.sock`, `Username=fetih`, `FETIH_ACCOUNT_Realm__GameIPAddress=<ip>`,
-   `FETIH_ACCOUNT_Logging__DatabasePath=/var/lib/fetih/logs.db`,
-   `FETIH_GAME_Logging__DatabasePath=/var/lib/fetih/logs.db`,
-   `FETIH_WEB_Logging__DatabasePath=/var/lib/fetih/logs.db`,
-   `FETIH_GAME_Maps__ClientDirectory=/opt/fetih/client`, `FETIH_GAME_Data__Directory=/opt/fetih/data`,
-   `FETIH_WEB_Paths__AssetsDirectory=/opt/fetih/assets`, `FETIH_WEB_Paths__KeysDirectory=/var/lib/fetih/web-keys`,
-   `FETIH_WEB_Web__SecureCookies=true`, `FETIH_WEB_Web__ForwardedHeaders=true`.
-6. Create 3 systemd units (`fetih-account`, `fetih-game`, `fetih-web`) running as `fetih` with
+4. Runtime env (`/etc/fetih/env`, `root:fetih` `0640`):
+   - `FETIH_ACCOUNT_Database__Path=/var/lib/fetih/account.db`
+   - `FETIH_ACCOUNT_Realm__GameIPAddress=<ip>`
+   - `FETIH_GAME_Database__Path=/var/lib/fetih/game.db`
+   - `FETIH_GAME_AccountDatabase__Path=/var/lib/fetih/account.db`
+   - `FETIH_WEB_Database__Path=/var/lib/fetih/game.db`
+   - `FETIH_WEB_AccountDatabase__Path=/var/lib/fetih/account.db`
+   - `FETIH_ACCOUNT_Logging__DatabasePath=/var/lib/fetih/logs.db`
+   - `FETIH_GAME_Logging__DatabasePath=/var/lib/fetih/logs.db`
+   - `FETIH_WEB_Logging__DatabasePath=/var/lib/fetih/logs.db`
+   - `FETIH_GAME_Maps__ClientDirectory=/opt/fetih/client`, `FETIH_GAME_Data__Directory=/opt/fetih/data`
+   - `FETIH_WEB_Paths__AssetsDirectory=/opt/fetih/assets`, `FETIH_WEB_Paths__KeysDirectory=/var/lib/fetih/web-keys`
+   - `FETIH_WEB_Web__SecureCookies=true`, `FETIH_WEB_Web__ForwardedHeaders=true`
+5. Create 3 systemd units (`fetih-account`, `fetih-game`, `fetih-web`) running as `fetih` with
    `EnvironmentFile=/etc/fetih/env` and `ExecStart=/opt/fetih/<svc>/Fetih.<Svc>`. For
    `fetih-game`, use `ExecStop` to call `/opt/fetih/web/Fetih.Web shutdown-game 127.0.0.1 5817 60 "Sunucu güncelleniyor"` before exiting.
 
@@ -42,7 +44,7 @@ First admin account (once):
 
 ```bash
 sudo -u fetih /opt/fetih/account/Fetih.Account create-account <email> <password>
-mariadb fetih_account -e "UPDATE account SET AuthorityID = 5 WHERE Email = '<email>'"
+sudo -u fetih sqlite3 /var/lib/fetih/account.db "UPDATE account SET AuthorityID = 5 WHERE Email = '<email>'"
 ```
 
 ## Deploy

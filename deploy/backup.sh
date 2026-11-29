@@ -18,7 +18,15 @@ export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-mariadb-dump --single-transaction --databases fetih_account fetih_game | gzip -c > "$TMP/db.sql.gz"
+DATA_DIR="${DATA_DIR:-/var/lib/fetih}"
+
+for db in account game; do
+  if [[ -f "$DATA_DIR/${db}.db" ]]; then
+    sqlite3 "$DATA_DIR/${db}.db" ".backup '$TMP/${db}.db'"
+  fi
+done
+tar -czf "$TMP/db.tar.gz" -C "$TMP" --ignore-failed-read account.db game.db 2>/dev/null || true
+rm -f "$TMP/account.db" "$TMP/game.db"
 rclone --config /dev/null copy "$TMP/" "r2:${R2_BUCKET}/backups/hourly/$(date +%Y-%m-%d-%H%M)/"
 
 if [[ "$(date +%H)" == "04" ]]; then

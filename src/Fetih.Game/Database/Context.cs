@@ -43,15 +43,15 @@ public partial class ServerDbContext : DbContext
     public virtual DbSet<DbBroadcast> Broadcasts { get; set; }
     public virtual DbSet<DbServerSettings> ServerSettings { get; set; }
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<ulong>().HaveConversion<long>();
+    }
+
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         options.UseLazyLoadingProxies(false);
-        options.UseMySql(DatabaseConnection.Build(
-            ServerDbContext.Configuration.Hostname,
-            ServerDbContext.Configuration.Schema,
-            ServerDbContext.Configuration.Username,
-            ServerDbContext.Configuration.Password),
-            MySqlServerVersion.LatestSupportedServerVersion);
+        options.UseSqlite(DatabaseConnection.Build(ServerDbContext.Configuration.Path));
     }
 
     protected override void OnModelCreating(ModelBuilder builder)

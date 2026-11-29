@@ -65,8 +65,8 @@ public static class ClansRepository
     public static async Task SetRelationAsync(uint clanID, uint targetID, byte kind)
     {
         using var db = new ServerDbContext();
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"INSERT INTO family_relation (FamilyID, TargetID, Kind) VALUES ({clanID}, {targetID}, {kind}) ON DUPLICATE KEY UPDATE Kind = VALUES(Kind)");
+        await db.Database.ExecuteSqlAsync(
+            $"INSERT INTO family_relation (FamilyID, TargetID, Kind) VALUES ({clanID}, {targetID}, {kind}) ON CONFLICT(FamilyID, TargetID) DO UPDATE SET Kind = excluded.Kind");
     }
 
     public static async Task RemoveRelationAsync(uint clanID, uint targetID)

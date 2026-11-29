@@ -22,10 +22,7 @@ public class ServerConfiguration
 
     public class DatabaseConfiguration
     {
-        public string Hostname { get; set; }
-        public string Schema { get; set; }
-        public string Username { get; set; }
-        public string Password { get; set; }
+        public string Path { get; set; } = "account.db";
     }
 
     public class NetworkConfiguration

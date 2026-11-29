@@ -1,34 +1,28 @@
 namespace Fetih.Core.Tests;
 
 using Fetih.Core.Database;
-using MySqlConnector;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 public class DatabaseConnectionTests
 {
     [Fact]
-    public void TcpConnection_SetsServerSchemaAndPassword()
+    public void Build_SetsDataSourceAndPooling()
     {
-        var cs = DatabaseConnection.Build("127.0.0.1", "fetih_game", "fetih", "secret");
-        var parsed = new MySqlConnectionStringBuilder(cs);
+        var cs = DatabaseConnection.Build("/var/lib/fetih/game.db");
+        var parsed = new SqliteConnectionStringBuilder(cs);
 
-        Assert.Equal("127.0.0.1", parsed.Server);
-        Assert.Equal("fetih_game", parsed.Database);
-        Assert.Equal("fetih", parsed.UserID);
-        Assert.Equal("secret", parsed.Password);
-        Assert.NotEqual(MySqlConnectionProtocol.Unix, parsed.ConnectionProtocol);
+        Assert.Equal("/var/lib/fetih/game.db", parsed.DataSource);
+        Assert.Equal(SqliteOpenMode.ReadWriteCreate, parsed.Mode);
+        Assert.True(parsed.Pooling);
+        Assert.True(parsed.DefaultTimeout >= 5);
     }
 
     [Fact]
-    public void UnixSocketConnection_SetsUnixProtocolAndOmitsEmptyPassword()
+    public void ResolvePath_ResolvesRelativeToBaseDirectory()
     {
-        var cs = DatabaseConnection.Build("/run/mysqld/mysqld.sock", "fetih_account", "fetih-account", "");
-        var parsed = new MySqlConnectionStringBuilder(cs);
-
-        Assert.Equal("/run/mysqld/mysqld.sock", parsed.Server);
-        Assert.Equal(MySqlConnectionProtocol.Unix, parsed.ConnectionProtocol);
-        Assert.Equal("fetih_account", parsed.Database);
-        Assert.Equal("fetih-account", parsed.UserID);
-        Assert.Equal("", parsed.Password);
+        var resolved = DatabaseConnection.ResolvePath("game.db");
+        Assert.True(Path.IsPathRooted(resolved));
+        Assert.EndsWith("game.db", resolved);
     }
 }

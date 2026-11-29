@@ -48,21 +48,21 @@ public static class ArenaRepository
             return;
         using var db = new ServerDbContext();
         foreach (var entry in entries)
-            await db.Database.ExecuteSqlInterpolatedAsync(
+            await db.Database.ExecuteSqlAsync(
                 $@"INSERT INTO arena_season (Season, `Rank`, CharacterID, Name, Mesh, Level, Class, Points, Wins, Losses)
                 VALUES ({entry.Season}, {entry.Rank}, {entry.CharacterID}, {entry.Name}, {entry.Mesh},
                     {entry.Level}, {entry.Class}, {entry.Points}, {entry.Wins}, {entry.Losses})
-                ON DUPLICATE KEY UPDATE CharacterID = VALUES(CharacterID), Name = VALUES(Name), Mesh = VALUES(Mesh),
-                    Level = VALUES(Level), Class = VALUES(Class), Points = VALUES(Points),
-                    Wins = VALUES(Wins), Losses = VALUES(Losses)");
+                ON CONFLICT(Season, `Rank`) DO UPDATE SET CharacterID = excluded.CharacterID, Name = excluded.Name, Mesh = excluded.Mesh,
+                    Level = excluded.Level, Class = excluded.Class, Points = excluded.Points,
+                    Wins = excluded.Wins, Losses = excluded.Losses");
     }
 
     private static Task SaveAsync(ServerDbContext db, DbArena record) =>
-        db.Database.ExecuteSqlInterpolatedAsync(
+        db.Database.ExecuteSqlAsync(
             $@"INSERT INTO arena (CharacterID, Points, Day, WinsToday, LossesToday, WinsTotal, LossesTotal, HonorPoints, HonorTotal)
             VALUES ({record.CharacterID}, {record.Points}, {record.Day}, {record.WinsToday}, {record.LossesToday},
                 {record.WinsTotal}, {record.LossesTotal}, {record.HonorPoints}, {record.HonorTotal})
-            ON DUPLICATE KEY UPDATE Points = VALUES(Points), Day = VALUES(Day), WinsToday = VALUES(WinsToday),
-                LossesToday = VALUES(LossesToday), WinsTotal = VALUES(WinsTotal), LossesTotal = VALUES(LossesTotal),
-                HonorPoints = VALUES(HonorPoints), HonorTotal = VALUES(HonorTotal)");
+            ON CONFLICT(CharacterID) DO UPDATE SET Points = excluded.Points, Day = excluded.Day, WinsToday = excluded.WinsToday,
+                LossesToday = excluded.LossesToday, WinsTotal = excluded.WinsTotal, LossesTotal = excluded.LossesTotal,
+                HonorPoints = excluded.HonorPoints, HonorTotal = excluded.HonorTotal");
 }

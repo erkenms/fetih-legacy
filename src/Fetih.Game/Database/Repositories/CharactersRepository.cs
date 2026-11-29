@@ -121,13 +121,11 @@ public static class CharactersRepository
         await tx.CommitAsync();
     }
 
-    public static bool IsDuplicateName(DbUpdateException e) => IsDuplicateKey(e, "Name_UNIQUE");
+    public static bool IsDuplicateName(DbUpdateException e) => IsDuplicateKey(e, "character.Name");
 
-    public static bool IsDuplicateAccount(DbUpdateException e) => IsDuplicateKey(e, "AccountID_UNIQUE");
+    public static bool IsDuplicateAccount(DbUpdateException e) => IsDuplicateKey(e, "character.AccountID");
 
     private static bool IsDuplicateKey(DbUpdateException e, string key) =>
-        e.InnerException is MySqlConnector.MySqlException
-        {
-            ErrorCode: MySqlConnector.MySqlErrorCode.DuplicateKeyEntry
-        } inner && inner.Message.Contains($"'{key}'", StringComparison.OrdinalIgnoreCase);
+        e.InnerException is Microsoft.Data.Sqlite.SqliteException { SqliteErrorCode: 19 } inner
+        && inner.Message.Contains(key, StringComparison.OrdinalIgnoreCase);
 }

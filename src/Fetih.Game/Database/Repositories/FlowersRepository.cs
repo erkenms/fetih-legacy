@@ -47,26 +47,26 @@ public static class FlowersRepository
     public static async Task SaveAsync(DbFlower flower)
     {
         using var db = new ServerDbContext();
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $@"INSERT INTO flower (CharacterID, RedRoses, RedRosesToday, Lilies, LiliesToday, Orchids, OrchidsToday, Tulips, TulipsToday, TodayDate)
             VALUES ({flower.CharacterID}, {flower.RedRoses}, {flower.RedRosesToday}, {flower.Lilies}, {flower.LiliesToday},
                     {flower.Orchids}, {flower.OrchidsToday}, {flower.Tulips}, {flower.TulipsToday}, {flower.TodayDate})
-            ON DUPLICATE KEY UPDATE
-                RedRoses = VALUES(RedRoses),
-                RedRosesToday = VALUES(RedRosesToday),
-                Lilies = VALUES(Lilies),
-                LiliesToday = VALUES(LiliesToday),
-                Orchids = VALUES(Orchids),
-                OrchidsToday = VALUES(OrchidsToday),
-                Tulips = VALUES(Tulips),
-                TulipsToday = VALUES(TulipsToday),
-                TodayDate = VALUES(TodayDate)");
+            ON CONFLICT(CharacterID) DO UPDATE SET
+                RedRoses = excluded.RedRoses,
+                RedRosesToday = excluded.RedRosesToday,
+                Lilies = excluded.Lilies,
+                LiliesToday = excluded.LiliesToday,
+                Orchids = excluded.Orchids,
+                OrchidsToday = excluded.OrchidsToday,
+                Tulips = excluded.Tulips,
+                TulipsToday = excluded.TulipsToday,
+                TodayDate = excluded.TodayDate");
     }
 
     public static async Task SaveSentDayAsync(uint characterID, DateTime day)
     {
         using var db = new ServerDbContext();
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await db.Database.ExecuteSqlAsync(
             $"UPDATE `character` SET FlowerSentDay = {day.Date} WHERE CharacterID = {characterID}");
     }
 }
