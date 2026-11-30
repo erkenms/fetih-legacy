@@ -14,18 +14,20 @@ Data: [data/quests/hasat-hayaletleri.json](../../data/quests/hasat-hayaletleri.j
 | 1150 | Aşçının Derdi | Storekeeper | 12 Robin | 0.6 |
 | 1121 | Kondüktör Ne Gördü | Tan Dede | Conductress, Tan Dede | 0.45 |
 | 1141 | Yarının Şarkısı | Lale | 12 Robin → Leyla | 0.7 |
+| 1170 | Ardıç Tüyü | Pharmacist | 12 Robin | 0.6 |
 | 1104 | Hiç Yaşamamışlar | Tan Dede | Demir | 0.35 |
-| 1151 | Şenlik Kuşu | Storekeeper | GameBird | 1.0 |
+| 1151 | Şenlik Kuşu | Storekeeper | GameBird | 0.9 |
 | 1105 | Gece Çalışanlar | Demir | 12 Apparition | 0.9 |
 | 1106 | Hatıra Mı Hayalet Mi | Demir | 10 Apparition → Leyla | 0.9 |
 | 1130 | Hayalet Notları | Leyla | 10 Apparition | 0.8 |
 | 1160 | Tarladaki Çocuk | Leyla | Kayıp Çocuk | 0.45 |
 | 1122 | Dedenin Şarkısı | Tan Dede | 12 Apparition | 0.9 |
 | 1131 | Aynı Cümle | Leyla | 12 Apparition | 0.8 |
-| 1107 | Unutmayan Hayalet | Leyla | WarGhost | 1.0 |
+| 1107 | Unutmayan Hayalet | Leyla | WarGhost | 0.9 |
 | 1108 | Hasat Bitti | Leyla | Demir | 0.5 |
 
-Shares: 12.6 of 12.5. The play-through has 3-5 open from 10 to 19.
+Shares: 13.0 of 12.5. A play-through at 80% pace has 3-5 open from 10 to 18, 2 at
+the WarGhost while chapter 3 opens.
 
 ## Assumptions
 
