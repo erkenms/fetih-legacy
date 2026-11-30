@@ -96,6 +96,9 @@ public static class Dialogs
         return RunAsync(client, client.ActiveNpc, option, input);
     }
 
+    // Back to the first page, within an answer
+    public static Task ReopenAsync(Client client, uint npcID) => RunAsync(client, npcID, 0, null, opening: true);
+
     public static Npc Reach(Client client, uint npcID, string use)
     {
         var character = client.Character;
@@ -121,11 +124,11 @@ public static class Dialogs
         LogEvents.For(typeof(Dialogs), LogEvents.NpcTalk).Debug(
             "{Name} talked to NPC {NpcId} (option {Option})", client.Character.Name, npcID, option);
         var talk = new NpcTalk(client, npc, option, input);
-        if (opening && await Quests.QuestDialog.OpenAsync(talk))
+        if (opening && await Conversation.OpenAsync(talk))
             return;
-        if (!opening && client.Quests.InDialog)
+        if (!opening && client.Conversation != null)
         {
-            if (await Quests.QuestDialog.AnswerAsync(talk))
+            if (await Conversation.AnswerAsync(talk))
                 return;
             talk = new NpcTalk(client, npc, 0, null);
         }
@@ -150,7 +153,7 @@ public static class Dialogs
         npc.Role == Npc.StorageRole;
 
     public static Task DefaultAsync(NpcTalk talk) => talk
-        .Text("I have nothing to say to you yet.")
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Text(Quests.Lines.Nothing)
+        .Choice(Quests.Lines.ISee, MsgTaskDialog.NoOption)
         .ShowAsync();
 }

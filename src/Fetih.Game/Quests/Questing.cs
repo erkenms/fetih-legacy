@@ -11,12 +11,10 @@ public enum QuestStatus : ushort
     Failed = 5,
 }
 
-// A character's quest rows, and the quests its open NPC dialog lists
+// A character's quest rows
 public sealed class QuestLog
 {
     public Dictionary<uint, DbTask> Rows { get; } = new Dictionary<uint, DbTask>();
-    public List<uint> Choices { get; } = new List<uint>();
-    public bool InDialog { get; set; }
 
     public QuestLog() { }
 
@@ -84,11 +82,11 @@ public static class Questing
             Reject(client, id, "accept", problem);
             await Talk.NoticeAsync(client, problem switch
             {
-                "unknown" => "That quest can't be taken here.",
-                "taken" => "You have already taken that quest.",
-                "level" => $"That quest is for levels {quest.MinLevel} to {quest.MaxLevel}.",
-                "class" => "That quest isn't for your class.",
-                _ => "You aren't ready for that quest yet.",
+                "unknown" => Lines.CannotTake,
+                "taken" => Lines.Taken,
+                "level" => Lines.WrongLevel(quest),
+                "class" => Lines.WrongClass,
+                _ => Lines.NotReady,
             });
             return false;
         }
@@ -100,9 +98,14 @@ public static class Questing
             Status = (byte)QuestStatus.Accepted,
             AcceptedAt = DateTime.UtcNow,
         };
+        // Talking to the finisher is the turn-in itself, so the client's "?" shows over it
+        for (int i = 1; i <= quest.Steps.Count; i++)
+            if (quest.Steps[i - 1].Talk == quest.Finisher)
+                row.SetCounter(i, 1);
         client.Quests.Rows[id] = row;
         await TasksRepository.SaveAsync(row);
         await client.SendAsync(new MsgTaskStatus(StatusAction.Accept, new Entry(id, row.Status)));
+        await client.SendAsync(new MsgTaskDetailInfo(id, row.AllCounters()));
         LogEvents.For(typeof(Questing), LogEvents.QuestAccepted).Information(
             "{Name} accepted quest {QuestId} {QuestName}", client.Character.Name, id, quest.Name);
         return true;
@@ -112,7 +115,7 @@ public static class Questing
     {
         var quest = Kernel.Quests.Find(id);
         if (quest == null || !client.Quests.Rows.TryGetValue(id, out var row) ||
-            row.Status != (byte)QuestStatus.Accepted || !quest.IsMet(row))
+            row.Status != (byte)QuestStatus.Accepted || !IsMet(client, quest, row))
         {
             Reject(client, id, "complete", "not_met");
             return false;
@@ -123,9 +126,15 @@ public static class Questing
         if (client.Inventory.FreeSlots < items.Count)
         {
             Reject(client, id, "complete", "inventory_full");
-            await Talk.NoticeAsync(client, $"Make room for {items.Count} items first.");
+            await Talk.NoticeAsync(client, Lines.MakeRoom(items.Count));
             return false;
         }
+        foreach (var collect in quest.Steps.Select(s => s.Collect).Where(c => c != null))
+            if (!await ItemActions.TakeAsync(client, collect.Item, collect.Count, "quest"))
+            {
+                Reject(client, id, "complete", "items_gone");
+                return false;
+            }
 
         row.Status = (byte)QuestStatus.Completed;
         row.EndsAt = null;
@@ -158,6 +167,10 @@ public static class Questing
         }
         client.Quests.Rows.Remove(id);
         await TasksRepository.DeleteAsync(client.ID, id);
+        if (Kernel.Quests.Find(id) is { } quest)
+            foreach (var collect in quest.Steps.Select(s => s.Collect).Where(c => c != null))
+                if (client.Inventory.CountOf(collect.Item) is > 0 and var held)
+                    await ItemActions.TakeAsync(client, collect.Item, held, "quest_abandoned");
         await client.SendAsync(new MsgTaskStatus(StatusAction.GiveUp, new Entry(id, (ushort)QuestStatus.NotAccepted)));
         LogEvents.For(typeof(Questing), LogEvents.QuestAbandoned).Information(
             "{Name} abandoned quest {QuestId}", client.Character.Name, id);
@@ -183,9 +196,13 @@ public static class Questing
         return Task.CompletedTask;
     }
 
-    // Kills count only for quests accepted when the monster dies
-    public static async Task OnKillAsync(Client client, uint monsterType, uint mapID)
+    public static bool IsMet(Client client, Quest quest, DbTask row) =>
+        quest.IsMet(row, client.Inventory.CountOf);
+
+    // Kills count, and quest items drop, only for quests accepted when the monster dies
+    public static async Task OnKillAsync(Client client, Monster monster, ushort x, ushort y)
     {
+        uint monsterType = monster.Type.ID, mapID = monster.Map.Id;
         foreach (var row in client.Quests.Accepted.ToList())
         {
             var quest = Kernel.Quests.Find(row.TaskID);
@@ -194,7 +211,13 @@ public static class Questing
             bool changed = false;
             for (int i = 1; i <= quest.Steps.Count; i++)
             {
-                var kill = quest.Steps[i - 1].Kill;
+                var step = quest.Steps[i - 1];
+                if (step.Collect is { } collect && collect.From.Contains(monsterType) &&
+                    (collect.Map == 0 || collect.Map == mapID) &&
+                    client.Inventory.CountOf(collect.Item) < collect.Count &&
+                    Random.Shared.NextDouble() * 100 < collect.Chance)
+                    await Combat.Loot.PlaceItemAsync(client, monster, x, y, collect.Item);
+                var kill = step.Kill;
                 if (kill == null || !kill.Monsters.Contains(monsterType) ||
                     (kill.Map != 0 && kill.Map != mapID) || row.Counter(i) >= kill.Count)
                     continue;
@@ -206,6 +229,29 @@ public static class Questing
         }
     }
 
+    // Reach steps, after every move
+    public static async Task OnMovedAsync(Client client)
+    {
+        var character = client.Character;
+        if (character == null || client.Quests == null)
+            return;
+        foreach (var row in client.Quests.Accepted)
+        {
+            var quest = Kernel.Quests.Find(row.TaskID);
+            if (quest == null)
+                continue;
+            for (int i = 1; i <= quest.Steps.Count; i++)
+                if (quest.Steps[i - 1].Reach is { } reach && row.Counter(i) == 0 &&
+                    reach.At(character.MapID, character.X, character.Y))
+                {
+                    row.SetCounter(i, 1);
+                    await ProgressedAsync(client, quest, row);
+                    await Talk.NoticeAsync(client, Lines.Reached(quest));
+                    return;
+                }
+        }
+    }
+
     private static async Task ProgressedAsync(Client client, Quest quest, DbTask row)
     {
         await TasksRepository.SaveAsync(row);
@@ -214,10 +260,10 @@ public static class Questing
             "{Name} progressed quest {QuestId}: {Counters}", client.Character.Name, quest.ID, row.AllCounters());
     }
 
-    // Done when the NPC is spoken to; true when any step moved
-    public static async Task<bool> TalkedToAsync(Client client, uint npcID)
+    // Done when the NPC is spoken to; the steps that moved
+    public static async Task<List<QuestStep>> TalkedToAsync(Client client, uint npcID)
     {
-        bool any = false;
+        var done = new List<QuestStep>();
         foreach (var row in client.Quests.Accepted.ToList())
         {
             var quest = Kernel.Quests.Find(row.TaskID);
@@ -228,13 +274,13 @@ public static class Questing
                 if (quest.Steps[i - 1].Talk == npcID && row.Counter(i) == 0)
                 {
                     row.SetCounter(i, 1);
+                    done.Add(quest.Steps[i - 1]);
                     changed = true;
                 }
             if (changed)
                 await ProgressedAsync(client, quest, row);
-            any |= changed;
         }
-        return any;
+        return done;
     }
 
     private static void Reject(Client client, uint id, string what, string reason) =>

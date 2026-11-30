@@ -1,0 +1,58 @@
+// Characters: NPCs with our name, greetings, small talk and quests (docs/design/quests.md).
+// "look" is the client look they wear (npc.ini NpcType, a lookface / 10); "facing" the
+// lookface's last digit; "role" as in npcs.json (2 talks, 3 warehouse). Classic NPCs here
+// keep their shop, warehouse or teleport by ID. Small talk shows after quest "after" is
+// done and until quest "until" is (both optional). An ID is here or in npcs.json, not both.
+{
+  "characters": [
+    { "id": 1, "name": "Bakkal", "look": 1, "map": 1002, "x": 415, "y": 351,
+      "greetings": ["Gel, gel! Taze ne varsa burada.", "Bugün kumrular erken geldi, sen de erken geldin."] },
+    { "id": 3, "name": "Eczacı", "look": 3, "map": 1002, "x": 466, "y": 327,
+      "greetings": ["Yaran mı var? Otum da var.", "Kokuyu boş ver, iksir iyi."] },
+    { "id": 4, "name": "Zırhçı", "look": 4, "map": 1002, "x": 412, "y": 366,
+      "greetings": ["Zırh dar mı geldi? Söyle, açarız."] },
+    { "id": 5, "name": "Demirci", "look": 5, "map": 1002, "x": 452, "y": 330,
+      "greetings": ["Örsün sesi sana da güzel gelmiyor mu?"] },
+    { "id": 8, "name": "Depocu", "look": 8, "map": 1002, "x": 409, "y": 351, "role": 3,
+      "greetings": ["Ne bırakırsan onu alırsın. Genelde."] },
+    { "id": 10019, "name": "Usta Rüzgâr", "look": 24, "map": 1002, "x": 421, "y": 352, "role": 33,
+      "greetings": ["Bir eşyayı iyileştirmek sabır ister. Biraz da şans."] },
+    { "id": 10050, "name": "Kondüktör", "look": 28, "map": 1002, "x": 435, "y": 440, "role": 29,
+      "greetings": ["Yolun nereye?"] },
+
+    { "id": 1010, "name": "Kaptan Demir", "look": 39, "map": 1002, "x": 440, "y": 372,
+      "greetings": ["Nöbet uzun, iş çok. Ne var?", "Şehir sakin. Şimdilik.", "Yine sen! İyi, işe yarayan birini görmek güzel."],
+      "talk": [
+        { "ask": "Ne yapıyorsun burada?", "answer": "Kapıyı tutuyorum, tüccarları dinliyorum. Bu ikisi aynı iş sayılır." },
+        { "ask": "Lale'nin çiftliği ne oldu?", "answer": "Horoz sustu, inek kovayı devirmiyor. Ne yaptıysan işe yaradı.", "after": 1007 } ] },
+    { "id": 1011, "name": "Kâtibe Leyla", "look": 757, "map": 1002, "x": 448, "y": 366,
+      "greetings": ["Bir dakika, şu satırı bitireyim.", "Defterime yazacak bir şey getirdin mi?"],
+      "talk": [
+        { "ask": "Ne yazıyorsun?", "answer": "Tuhaf şeyleri. Kimse inanmıyor, ama yazınca daha az tuhaf geliyor.", "until": 1008 },
+        { "ask": "Uyanık ne demek?", "answer": "Dikişleri gören demek. Çoğu insan görmüyor. Sen görüyorsun.", "after": 1008 } ] },
+    { "id": 1012, "name": "Tan Dede", "look": 723, "map": 1002, "x": 420, "y": 380,
+      "greetings": ["Otur evlat, sana bir hikâye anlatayım. Hangisiydi?", "Bugün pazartesi mi? Değil mi? Neyse."],
+      "talk": [ { "ask": "Hangi günü unuttun?", "answer": "Bir pazartesi. Ne aldığımı hatırlamıyorum, ama bir şey aldım." } ] },
+    { "id": 1013, "name": "Çiftçi Lale", "look": 407, "map": 1002, "x": 528, "y": 410,
+      "greetings": ["Yine aynı sabah. Yine aynı horoz.", "Tarlaya basma, ekili orası."],
+      "talk": [ { "ask": "Horoz ne zamandır ötüyor?", "answer": "Üç gündür. Ya da bir gündür, üç kere.", "until": 1006 } ] },
+    { "id": 1110, "name": "Kayıp Çocuk", "look": 713, "map": 1002, "x": 380, "y": 600,
+      "greetings": ["...", "Sen de görüyorsun, değil mi?"] },
+
+    { "id": 10012, "name": "Depocu", "look": 21, "map": 1011, "x": 227, "y": 246, "role": 3,
+      "greetings": ["Ormandaki her şey bir şey hatırlıyor. Benim depom hariç."] },
+    { "id": 10052, "name": "Kondüktör", "look": 28, "facing": 7, "map": 1011, "x": 228, "y": 255, "role": 29,
+      "greetings": ["Ormandan çıkmak mı istiyorsun?"] },
+    { "id": 1210, "name": "General Bahadır", "look": 31, "map": 1011, "x": 236, "y": 258,
+      "greetings": ["Kısa olsun asker, işim çok.", "Anka Kalesi ayakta. Bu da bir şeydir."] },
+    { "id": 1211, "name": "Prenses Ayla", "look": 112, "map": 1011, "x": 240, "y": 245,
+      "greetings": ["Dün gece senin rüyanı gördüm. Merak etme, güzeldi."],
+      "talk": [ { "ask": "Başkasının rüyası nasıl bir şey?", "answer": "Kendi evini başka bir pencereden görmek gibi." } ] },
+    { "id": 1212, "name": "Hekim Nuri", "look": 776, "map": 1011, "x": 210, "y": 262,
+      "greetings": ["Uykun nasıl? İyi mi? Güzel. Sıradaki!"] },
+    { "id": 1213, "name": "Kaşif İhsan", "look": 914, "map": 1011, "x": 270, "y": 260,
+      "greetings": ["Haritamı gördün mü? Dün doğruydu."] },
+    { "id": 1310, "name": "Kayıp Çocuk", "look": 713, "map": 1011, "x": 580, "y": 360,
+      "greetings": ["Yine geldin.", "..."] }
+  ]
+}

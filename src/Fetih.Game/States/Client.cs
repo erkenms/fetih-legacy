@@ -108,6 +108,8 @@ public sealed class Client : TcpServerActor, IMapObject
 
     public uint ActiveNpc { get; set; }
     public bool DialogAnswered { get; set; }
+    // The options of the open Conversation page; null when an NPC's own dialog runs
+    public Dictionary<byte, Func<Npcs.NpcTalk, Task>> Conversation { get; set; }
 
     // Where the player came into the market from, for its Mark.Controller to send them back
     public (uint MapID, ushort X, ushort Y)? MarketReturn { get; set; }

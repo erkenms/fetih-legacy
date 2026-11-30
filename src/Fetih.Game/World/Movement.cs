@@ -132,6 +132,7 @@ public static class Movement
         LogEvents.For(typeof(Movement), LogEvents.MoveTeleport).Information(
             "{Name} teleported from map {FromMapId} at {FromX},{FromY} to map {MapId} at {X},{Y}",
             character.Name, from.Id, fromX, fromY, mapID, x, y);
+        await Quests.Questing.OnMovedAsync(client);
         return true;
     }
 
@@ -264,6 +265,7 @@ public static class Movement
         if (prayed)
             await Pk.Pking.SendStatusAsync(client);
         await Monsters.ShowAroundAsync(client, map.Id, toX, toY, fromX, fromY);
+        await Quests.Questing.OnMovedAsync(client);
     }
 
     private static async Task RejectAsync(Client client, GameMap<Client> map,

@@ -30,6 +30,10 @@ public static class Loot
             await PlaceAsync(killer, monster, x, y, drop);
     }
 
+    // One item on the ground, the killer's for a while, like any drop
+    public static Task PlaceItemAsync(Client killer, Monster monster, ushort x, ushort y, uint typeID) =>
+        PlaceAsync(killer, monster, x, y, (0, typeID));
+
     public static List<(uint Silver, uint TypeID)> Roll(MonsterType type, ItemTypeTable items, Random random) =>
         Roll(type, items, random, Kernel.Drops);
 

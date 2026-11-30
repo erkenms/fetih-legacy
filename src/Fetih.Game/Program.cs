@@ -127,18 +127,17 @@ internal static class Program
             Kernel.Portals = new PortalTable(PortalTable.Load(DataFiles.PathOf("portals.json")));
             Kernel.MapTypes = new MapTypes(MapTypes.Load(DataFiles.PathOf("maps.json")));
             var npcs = NpcTable.Load(DataFiles.PathOf("npcs.json"), DataFiles.PathOf("goals.json"));
+            Kernel.Characters = new NpcCharacters(NpcCharacters.Load(DataFiles.PathOf("characters.json")));
+            var twice = npcs.Select(n => n.NpcID).Where(id => Kernel.Characters.Find(id) != null).ToList();
+            if (twice.Count > 0)
+                throw new InvalidDataException($"NPCs in both npcs.json and characters.json: {string.Join(", ", twice)}");
+            npcs.AddRange(Kernel.Characters.All.Select(Kernel.Characters.ToNpc));
             Kernel.Npcs = new NpcTable(npcs.Where(n => Kernel.Maps.Exists(n.MapID)).ToList());
             var teleporters = Teleporters.Load(DataFiles.PathOf("teleporters.json"));
             foreach (var (npcID, dest) in teleporters.SelectMany(t => t.Destinations.Select(d => (t.NpcID, d))).Where(x => !Kernel.Maps.Exists(x.d.MapID)))
                 Log.Warning("Teleporter {NpcId} leads to missing map {MapId}", npcID, dest.MapID);
             Kernel.Teleporters = new Teleporters(teleporters);
             Kernel.Talkers = new Talkers(Talkers.Load(DataFiles.PathOf("talkers.json")));
-        }) &&
-        Step("Can't read Data/quests", () =>
-        {
-            Kernel.Quests = new Quests.QuestTable(Quests.QuestTable.Load(DataFiles.PathOf("quests")));
-            LogEvents.For(typeof(Program), LogEvents.QuestsLoaded).Information(
-                "Loaded {QuestCount} quests", Kernel.Quests.Count);
         }) &&
         Step("Can't read Data/monsters.json, spawns, drops or bosses files", () =>
         {
@@ -157,6 +156,15 @@ internal static class Program
             var bossesFile = Path.GetFullPath(config.Monsters.BossesFile, DataFiles.PathOf(""));
             Kernel.Bosses = new BossSchedule();
             Kernel.Bosses.Register(BossSpawn.Load(bossesFile, Kernel.MonsterTypes), DateTime.UtcNow);
+        }) &&
+        Step("Can't read Data/quests or characters.json", () =>
+        {
+            var npcIDs = Kernel.Npcs.All.Select(n => n.NpcID).ToHashSet();
+            Kernel.Quests = new Quests.QuestTable(Quests.QuestTable.Load(DataFiles.PathOf("quests"), new Quests.QuestWorld(
+                npcIDs.Contains, id => Kernel.MonsterTypes.TryGet(id, out _), Kernel.Maps.Exists, id => Kernel.ItemTypes.TryGet(id, out _))));
+            Kernel.Characters.Check(id => Kernel.Quests.Find(id) != null);
+            LogEvents.For(typeof(Program), LogEvents.QuestsLoaded).Information(
+                "Loaded {QuestCount} quests and {CharacterCount} characters", Kernel.Quests.Count, Kernel.Characters.Count);
         });
 
     private static async Task<bool> LoadDatabaseStateAsync(ServerConfiguration config, Action requestShutdown)
