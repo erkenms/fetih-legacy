@@ -30,16 +30,15 @@ east farms); classic shop NPCs.
 ## 2. Hasat Hayaletleri (10-20), İkizşehir plains
 
 Main line: ghosts in the southern fields think it is harvest and work the land at night.
-Ana Sema (Ninni Ocağı) wants them sung back to sleep; Kerem (Şafak Yolu, visiting) wants to
-ask them what they see. The player does both and finds the ghosts are memories of farmers
-who never existed. Ends with the WarGhost, the ghost who refuses to forget.
+Kaptan Demir wants them gone; Kâtibe Leyla wants to know what they are. The player finds
+they're memories of farmers who never existed. Ends with the WarGhost, the ghost who refuses to forget.
 
 Side threads: Tan Dede's day, part two; Leyla's notes on the ghosts (collect from
 Apparition 4); a robin that sings yesterday's song (Robin 3); the GameBird 23 (15) hunt for
 the city's cook; the Kayıp Çocuk is first seen, once, and gone.
 
 Monsters: Robin 3, Apparition 4, bosses GameBird 23 (15) and WarGhost 24 (20).
-NPCs: Ana Sema, Kerem; the chapter's quests reuse chapter 1's people.
+NPCs: chapter 1's people.
 
 ## 3. Anka Yolu (20-30), plains to Anka Kalesi
 
@@ -60,10 +59,10 @@ NPCs: General Bahadır, Prenses Ayla, Kaşif İhsan, Hekim Nuri (new, Anka Kales
 ## 4. Hatırlayan Orman (30-40), Anka forest and the first dungeon
 
 Main line: the forest remembers. Bandits who were farmers last year rob travellers in their
-sleep; rat people steal memories. Someone is cutting seams on purpose. The player follows
-the cuts to a nightmare pocket, the first dungeon, and beats its keeper, the BlueElf.
-Ends with Kerem admitting Şafak Yolu cuts seams to wake the Dreamer, and the first hint
-that the Kayıp Çocuk is the one being woken.
+sleep; rat people steal memories. The seams in the forest all lead one way. The player
+follows them to a nightmare pocket, the first dungeon, and beats its keeper, the BlueElf.
+Ends with the Kayıp Çocuk waiting at the pocket's heart: the seams open wherever it has
+been.
 
 Side threads: the bandits' own story (Bandit 7, BanditL33 66, then CateranBoss 27 at 35);
 Ratling 8 and FireRatL38 67 carry stolen memories back to their owners (collect, talk);
@@ -93,9 +92,8 @@ Dungeon: map 1012 (Dreamland), a pocket of one nightmare; a `handler` step enter
 
 ## World changes
 
-- New NPCs: Kaptan Demir 39, Kâtibe Leyla 757, Çiftçi Lale 407, Tan Dede 723, Ana Sema 12
-  (İkizşehir); Kerem 364, General Bahadır 31, Prenses Ayla 112, Kaşif İhsan 914, Hekim
-  Nuri 776 (Anka Kalesi); the Kayıp Çocuk 713 placed per quest.
+- New NPCs: Kaptan Demir 39, Kâtibe Leyla 757, Çiftçi Lale 407, Tan Dede 723 (İkizşehir);
+  General Bahadır 31, Prenses Ayla 112, Kaşif İhsan 914, Hekim Nuri 776 (Anka Kalesi); the Kayıp Çocuk 713 placed per quest.
 - Classic NPCs stay; today's other NPCs on 1002 and 1011 that do nothing can go.
 - Monsters: today's spawns fit the bands; BlueElf 28 moves into map 1012. New names for
   monsters are optional and come with each chapter.

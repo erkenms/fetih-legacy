@@ -11,8 +11,7 @@ user's notes.
 - Not dark. Conquer is bright and colourful; the mood is wonder with a little unease.
 - Reincarnation is called İntibah in the game. Two of them, at 120, back to level 15, so
   every life needs its own quests.
-- No player factions: the game has clans and guilds already. The two groups below are
-  story only.
+- No factions, in the story or for players: the game has clans and guilds.
 - Simple first. Most players won't read lore: the main line must make sense in one line
   per quest, and depth is there for those who look, never required.
 
@@ -40,16 +39,12 @@ apes never dream; what lies past the edge the Kuşadası sailors reach.
 
 ## Groups
 
-- **Ninni Ocağı** (the Lullaby Hearth): keeps the Dreamer asleep with songs and rituals.
-  Kind, tired, sure they're right.
-- **Şafak Yolu** (the Dawn Path): wants the Dreamer awake, believing the world will be truer.
-  Young, brave, careless. They disagree; the player helps both and judges for themselves.
 - **Kâtipler Meclisi** (the Scribes' Council) in İkizşehir: wants to understand before
   anyone decides anything. The player's first employer.
 - **Maymun boyları** (the ape clans) of Maymunşehir: they don't dream, so the Kıpırtı
   doesn't touch them; everyone wants something from them.
 - **Kuşadası denizcileri** (the island sailors): sail to the dream's edge and sell what they
-  bring back to both sides.
+  bring back to anyone who pays.
 
 ## Classes
 
@@ -88,8 +83,6 @@ Look: from `content/toolbox/npc-looks.md`. Names are Turkish; translations come 
 | Çiftçi Lale | 407 | 1002 | Her farm repeats a day; the first wrongness |
 | Tan Dede | 723 | 1002 | Storyteller who forgot one day of his life and wants it back |
 | Kayıp Çocuk | 713 | anywhere | Appears in dreams and seams; says little, knows much |
-| Ana Sema | 12 | 1002 | Ninni Ocağı's keeper in İkizşehir; warm, firm |
-| Kerem | 364 | 1011 | Şafak Yolu's voice; charming, reckless |
 | Kaşif İhsan | 914 | 1011 | Old explorer mapping the forest's moving paths |
 | General Bahadır | 31 | 1011 | Commander of Anka Kalesi; honest, overwhelmed |
 | Prenses Ayla | 112 | 1011 | Dreams other people's dreams; wants to be useful, not protected |
@@ -101,7 +94,7 @@ Look: from `content/toolbox/npc-looks.md`. Names are Turkish; translations come 
 | Bilge Hamdi | 404 | 1000 | Self-declared sage; wrong about most things, right about one |
 | Peri Nazlı | 124 | 1000 | A thief who steals from seams; friend or not, depends on the day |
 | Kaptan Fırtına | 500 | 1015 | Sails to the edge; tells the truth, never all of it |
-| Tüccar Selim | 427 | 1015 | Sells what the sailors bring back, to both sides |
+| Tüccar Selim | 427 | 1015 | Sells what the sailors bring back, to anyone |
 | Hayalet Usta | 7 | 1001 | Ghost who has been awake for a thousand years; the deep lore |
 | Kapı Bekçisi | 611 | 1001 | The Dreamer's door guardian; the last test of the first life |
 
@@ -115,7 +108,7 @@ their jobs and places; the story can give them a line or two.
 **First life (1-140).** *Uyanmak.*
 - 1-10: İkizşehir. The repeating farm day; Kaptan Demir and Kâtibe Leyla; the player sees
   their first seam. Ends with the player recognised as uyanık.
-- 10-20: the plains' ghosts; Ninni Ocağı and Şafak Yolu both ask for help; Tan Dede's lost day.
+- 10-20: the plains' ghosts; Tan Dede's lost day.
 - 20-30: the road to Anka Kalesi; the first real kâbus; the Kayıp Çocuk appears.
 - 30-40: the forest that remembers; Prenses Ayla; ends with a nightmare pocket (first
   dungeon) and the first hint that someone is tearing the dream on purpose.
