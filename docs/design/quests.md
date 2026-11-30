@@ -1,13 +1,13 @@
 # Quests
 
-Design, nothing built. How the client's quest window and its packets work: the study in
+Steps 1 and 2 of the order are built (`src/Fetih.Game/Quests/`). How the client's quest window and its packets work: the study in
 [issue 106](https://github.com/erkenms/fetih/issues/106). This page replaces its model: there,
 quest text came from the client's ini and behaviour from C# dialogs. Here both come from
 our data, so agents can write quests without code.
 
 ## Shape
 
-- Quests are data: `data/quests/<chapter>.json`, written by people or agents, checked by a
+- Quests are data: `data/quests/<chapter>.json` as `{"quests": [...]}`, written by people or agents, checked by a
   validator in Studio.
 - The server plays the data. The client build writes `ini/Questinfo.ini` from the same data
   (plain text), like `levexp.dat`, so the quest window, tracker, "!"/"?" over NPCs and
@@ -31,11 +31,15 @@ our data, so agents can write quests without code.
   "reward": { "share": 0.35, "items": [], "silver": 0 } }
 ```
 
+- Step n keeps its progress in counter n; steps can be done in any order. Collect, reach
+  and handler steps fail the load until they're built.
 - `kill` is a server counter: `[chk_quest id,n,1,count]` in the ini, MsgTaskDetailInfo
   counter n (at most 7). It counts only while the quest is accepted.
 - `collect` drops a quest item only while the quest is accepted; the client counts it
   (`[chk_item]`). Abandoning takes the items.
 - `talk` is a plain `[npc ...]` link, done when that NPC is spoken to.
+- An NPC lists the quests it gives and finishes before its own dialog ("Something else"
+  goes on to it). The quest window's Accept takes a quest anywhere; Abandon drops it.
 - `share` is experience as a share of a level at the quest's `level`, so the curve can
   change without touching quests.
 - Every quest is one-time. No dailies.
@@ -64,4 +68,6 @@ character. No row is "not accepted".
 - Turkish text: ship `ini/CodePage.ini` with `1254`, as the Turkish client fo_3105 does
   ([client-notes.md](../client-notes.md)), write the ini files in Windows-1254 and send packet
   strings in 1254 (Latin1 today). Not tried yet; typing Turkish into chat is unknown.
-- Tab names (`[TaskType]`): ours, e.g. main story, side, trials.
+- Tab names (`[TaskType]`): one tab per chapter, named by its slug for now.
+- Not tried in the real client: the window, tracker, "!"/"?" marks and counters with our
+  Questinfo.ini, and whether the client reads BeginNpcId's name and city fields.
