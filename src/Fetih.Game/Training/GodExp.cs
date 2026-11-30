@@ -3,19 +3,16 @@ namespace Fetih.Game.Training;
 using static Fetih.Game.Packets.MsgGodExp;
 
 // The heaven blessing's two EXP pools, claimed from the client's blessing panel
-// (MsgGodExp): online training fills while a blessed player is online, blessed hunting
-// with a share of what monsters give. Amounts are level-up time times 10000, so an
-// EXP ball (600 of that time) is 6,000,000. Runs on the player's own queue.
+// (MsgGodExp): online training fills while a blessed player is online; blessed hunting no
+// longer fills, since monsters give no experience. Amounts are in the client's units, 6,000,000 to an
+// EXP ball (BallTime minutes of a level). Runs on the player's own queue.
 public static class GodExp
 {
-    public const uint UnitsPerTime = 10000;
-    public const uint UnitsPerBall = 600 * UnitsPerTime;
+    public const uint UnitsPerBall = 6_000_000;
+    public const double UnitsPerTime = UnitsPerBall / States.ExperienceTable.BallTime;
 
-    // 40 time every 10 minutes online, an EXP ball every two and a half hours
-    public const uint OnlineUnitsPerMinute = 4 * UnitsPerTime;
-
-    // The client's heaven blessing tooltip: 20% extra EXP from killing monsters
-    public const double HuntingShare = 0.2;
+    // An EXP ball every two and a half hours online
+    public const uint OnlineUnitsPerMinute = UnitsPerBall / 150;
 
     // When a pool is full the client asks to claim it
     public const uint PoolCap = 5 * UnitsPerBall;
@@ -75,24 +72,6 @@ public static class GodExp
         await SendAsync(client);
         if (character.OnlineTrainingExp == PoolCap)
             await SendAsync(client, GodExpAction.OnlineFull);
-    }
-
-    public static async Task AddHuntingAsync(Client client, ulong experience)
-    {
-        var character = client.Character;
-        if (experience == 0 || !HeavenBlessing.IsBlessed(character, DateTime.UtcNow))
-            return;
-        uint before = character.BlessedHuntingExp;
-        if (before >= PoolCap)
-            return;
-        double time = Kernel.Experience.TimeOfExperience(character.Level, (ulong)(experience * HuntingShare));
-        ulong units = (ulong)(time * UnitsPerTime);
-        if (units == 0)
-            return;
-        character.BlessedHuntingExp = (uint)Math.Min(PoolCap, before + units);
-        await SendAsync(client);
-        if (character.BlessedHuntingExp == PoolCap)
-            await SendAsync(client, GodExpAction.HuntingFull);
     }
 
     public static async Task<bool> ClaimAsync(Client client, bool online)

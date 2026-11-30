@@ -85,9 +85,6 @@ public static class Buffs
         return effects.Has(StatusFlags.Superman, now) ? attack * SupermanAgainstPlayers / 100 : attack;
     }
 
-    public static ulong KillExperience(TimedStatus effects, ulong experience, DateTime now) =>
-        effects.Has(StatusFlags.Oblivion, now) ? experience + experience / 2 : experience;
-
     public static int Defense(TimedStatus effects, int defense, DateTime now) =>
         (int)Scale(Scale((uint)Math.Max(0, defense), effects.Power(StatusFlags.Shield, now)),
             effects.Power(StatusFlags.IronShirt, now));

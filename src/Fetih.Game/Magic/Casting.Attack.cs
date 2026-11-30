@@ -267,8 +267,7 @@ public static partial class Casting
                 if (victim.Goal.IsGuildWarTarget)
                     await Social.GuildWar.AfterHitAsync(client, victim.Goal, victim.Damage, "magic");
                 else
-                    experience += (uint)Math.Min(uint.MaxValue,
-                        await Training.TrainingGround.AfterHitAsync(client, victim.Goal, victim.Damage, "magic"));
+                    await Training.TrainingGround.AfterHitAsync(client, victim.Goal, victim.Damage, "magic");
                 continue;
             }
 

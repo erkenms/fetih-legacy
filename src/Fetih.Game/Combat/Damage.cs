@@ -50,25 +50,6 @@ public static class Damage
     public static bool Hits(int targetDodge, bool targetIsMonster, Random random) =>
         random.Next(100) < HitChance(targetDodge, targetIsMonster);
 
-    public static ulong Experience(uint dealt, int attackerLevel, int monsterLevel)
-    {
-        int percent = (attackerLevel - monsterLevel) switch
-        {
-            > 20 => 5,
-            > 10 => 10,
-            > 5 => 20,
-            >= 3 => 70,
-            >= 0 => 100,
-            >= -5 => 130,
-            >= -10 => 150,
-            >= -20 => 180,
-            _ => 230,
-        };
-        return dealt == 0 ? 0 : Math.Max(1, dealt * (ulong)percent / 100);
-    }
-
-    public static ulong KillBonus(uint monsterLife) => monsterLife * 5UL / 100;
-
     // Against players there's no level bonus
     public static uint PlayerMelee(int attack, int targetDefense) => AtLeastOne(attack - targetDefense);
 

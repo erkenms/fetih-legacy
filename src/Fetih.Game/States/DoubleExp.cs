@@ -61,9 +61,6 @@ public static class DoubleExp
             ? (uint)Math.Ceiling((bonus.Until - now).TotalSeconds)
             : 0;
 
-    public static ulong Scale(uint characterID, ulong experience, DateTime now) =>
-        Current(characterID, now) is { } bonus ? experience * bonus.Percent / 100 : experience;
-
     public static Task SendAsync(Client client, DateTime now) =>
         Current(client.ID, now) is { } bonus
             ? client.SendAsync(MsgUserAttrib.DoubleExpOf(client.ID,

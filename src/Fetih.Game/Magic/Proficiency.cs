@@ -1,10 +1,14 @@
 namespace Fetih.Game.Magic;
 
-// Weapon proficiency: the damage a weapon deals to monsters is its experience.
-// On the player's own queue.
+// Weapon proficiency: each hit on a monster is one experience for the weapons in hand, if
+// the monster is at most MaxLevelsBelow under the player. On the player's own queue.
 public static class Proficiency
 {
+    public const int MaxLevelsBelow = 10;
+
     public static ushort WeaponType(uint itemType) => (ushort)(itemType / 1000);
+
+    public static bool Counts(int playerLevel, int monsterLevel) => playerLevel - monsterLevel <= MaxLevelsBelow;
 
     public static MsgWeaponSkill Packet(ushort weaponType, SkillLevel proficiency) =>
         new MsgWeaponSkill(weaponType, proficiency.Level, proficiency.Experience,
