@@ -119,8 +119,6 @@ namespace Fetih.Game.DataEditing
                     this.Spawns();
                 else if (kind == DataFileKinds.Monsters)
                     this.Monsters();
-                else if (kind == DataFileKinds.Levels)
-                    this.Levels();
                 else if (kind == DataFileKinds.Talkers)
                     this.Talkers();
                 else if (kind == DataFileKinds.Teleporters)
@@ -232,15 +230,6 @@ namespace Fetih.Game.DataEditing
                     if (monster.DropMp != 0)
                         this.Item(i, monster.DropMp, "dropMp", DataProblemLevel.Warning);
                 }
-            }
-
-            private void Levels()
-            {
-                var levels = this.Set.Entries<LevelExp>(this.Name);
-                this.Unique(levels, l => l.Level, "Level");
-                for (int i = 0; i < levels.Length; i++)
-                    if (levels[i].Experience == 0)
-                        this.Add(i, "Experience must be above 0");
             }
 
             private void Talkers()

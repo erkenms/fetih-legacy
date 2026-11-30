@@ -106,8 +106,6 @@ public static class IntegrityChecker
                 case DataFile<MonsterType> f:
                     var mon = f[i];
                     return (string.IsNullOrWhiteSpace(mon.Name) ? $"Monster {mon.ID}" : $"{mon.Name} ({mon.ID})", $"/studio/monsters/{mon.ID}", "monsters");
-                case DataFile<LevelExp> f:
-                    return ($"Level {f[i].Level}", "/studio/levels", "levels");
                 case DataFile<Talker> f:
                     return ($"NPC {f[i].NpcID}", "/studio/talkers", "talkers");
                 case DataFile<Teleporter> f:
@@ -121,7 +119,6 @@ public static class IntegrityChecker
         {
             "spawns.json" or "bosses.json" or "npcs.json" or "portals.json" or "maps.json" => (null, "/maps", "map"),
             "monsters.json" => (null, "/studio/monsters", "monsters"),
-            "levels.json" => (null, "/studio/levels", "levels"),
             "goals.json" => (null, "/studio/goals", "goals"),
             "teleporters.json" => (null, "/studio/teleporters", "teleporters"),
             "talkers.json" => (null, "/studio/talkers", "talkers"),

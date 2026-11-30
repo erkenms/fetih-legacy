@@ -39,7 +39,6 @@ namespace Fetih.Game.DataEditing
         public static readonly DataFileKind Portals = new DataFileKind("portals.json", "portals", typeof(Portal));
         public static readonly DataFileKind Spawns = new DataFileKind("spawns.json", "spawns", typeof(Generator));
         public static readonly DataFileKind Monsters = new DataFileKind("monsters.json", "monsters", typeof(MonsterType));
-        public static readonly DataFileKind Levels = new DataFileKind("levels.json", "levels", typeof(LevelExp));
         public static readonly DataFileKind Talkers = new DataFileKind("talkers.json", "talkers", typeof(Talker));
         public static readonly DataFileKind Teleporters = new DataFileKind("teleporters.json", "teleporters", typeof(Teleporter));
         public static readonly DataFileKind Bosses = new DataFileKind("bosses.json", "bosses", typeof(BossSpawn));
@@ -47,7 +46,7 @@ namespace Fetih.Game.DataEditing
 
         public static readonly IReadOnlyList<DataFileKind> All = new[]
         {
-            Npcs, Goals, Maps, Portals, Spawns, Monsters, Levels, Talkers, Teleporters, Bosses, Drops,
+            Npcs, Goals, Maps, Portals, Spawns, Monsters, Talkers, Teleporters, Bosses, Drops,
         };
 
         public static DataFileKind Find(string fileName) =>

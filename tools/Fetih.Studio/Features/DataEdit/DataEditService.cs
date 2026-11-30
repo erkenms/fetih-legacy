@@ -26,35 +26,6 @@ public sealed class DataEditService
     {
     }
 
-    public LevelsFileResponse ReadLevels()
-    {
-        var dataDir = this.ResolveDataDirectory();
-        var set = this.CreateDataSet(dataDir);
-        var file = (DataFile<LevelExp>)set.File(DataFileKinds.Levels.FileName);
-        var entries = new LevelEntryDto[file.Count];
-        for (int i = 0; i < file.Count; i++)
-        {
-            var e = file[i];
-            entries[i] = new LevelEntryDto(e.Level, e.Experience, e.UpLevTime, file.LineOf(i));
-        }
-        return new LevelsFileResponse(file.Hash, entries, ToDtos(set.Validate(DataFileKinds.Levels.FileName)));
-    }
-
-    public Task<SaveDataResponse> SaveLevelsAsync(SaveLevelsRequest request, AuditLog audit, CancellationToken ct) =>
-        this.SaveAsync(
-            DataFileKinds.Levels,
-            request.Hash,
-            request.Entries.Select(e => new LevelExp
-            {
-                Level = e.Level,
-                Experience = e.Experience,
-                UpLevTime = e.UpLevTime,
-            }).ToList(),
-            e => e.Level,
-            (a, b) => a.Level == b.Level && a.Experience == b.Experience && a.UpLevTime == b.UpLevTime,
-            audit,
-            ct);
-
     public GoalsFileResponse ReadGoals()
     {
         var dataDir = this.ResolveDataDirectory();

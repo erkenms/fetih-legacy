@@ -1,87 +1,86 @@
 @page
 @model Fetih.Web.Pages.Studio.Levels.IndexModel
 @{
-    ViewData["Title"] = "Seviyeler (levels.json)";
+    ViewData["Title"] = "Seviyeler";
+    string tab = Request.Query["tab"].ToString() is "proficiency" or "study" ? Request.Query["tab"].ToString() : "levels";
+    var tabs = new[] { ("levels", "Seviye"), ("proficiency", "Silah ustalığı"), ("study", "Alt sınıf çalışma puanı") };
+    double sum = 0;
+    (string Title, double[] Values)[] charts = tab switch
+    {
+        "proficiency" => [
+            ("Seviye başına vuruş", Model.Proficiency.Select(p => (double)p.Experience).ToArray()),
+            ("Toplam vuruş", Model.Proficiency.Select(p => sum += p.Experience).ToArray())],
+        "study" => Model.SubClasses.Select(d => (d.Id.ToString(), d.StudyCosts.Where(c => c.Value > 0).OrderBy(c => c.Key).Select(c => (double)c.Value).ToArray())).ToArray(),
+        _ => [
+            ("Seviye başına deneyim", Model.Levels.Select(l => (double)l.Experience).ToArray()),
+            ("Seviye başına dakika", Model.Levels.Select(l => (double)l.UpLevTime).ToArray()),
+            ("Toplam saat", Model.Levels.Select(l => (sum += l.UpLevTime) / 60).ToArray())],
+    };
+    ulong total = 0;
 }
 
+<panel title="Seviyeler (kodda formül, salt okunur)" icon="2000099">
+    <div class="buttons" style="justify-content: flex-start;">
+        @foreach (var (key, name) in tabs)
+        {
+            <a class="button @(key == tab ? null : "plain")" href="?tab=@key">@name</a>
+        }
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; margin: 8px 0;">
+        @foreach (var c in charts.Where(c => c.Values.Length > 1))
+        {
+            <div class="muted" style="font-size: 11px;">
+                @c.Title (en çok @c.Values.Max().ToString("N0"))<br>
+                <svg viewBox="0 0 120 30" style="width: 120px; height: 30px;">
+                    <title>@c.Title: @c.Values.Min().ToString("N0") → @c.Values.Max().ToString("N0")</title>
+                    <polyline points="@IndexModel.Points(c.Values)" fill="none" stroke="currentColor" stroke-width="2" />
+                </svg>
+            </div>
+        }
+    </div>
 
-@if (Model.StudioReadOnly)
-{
-    <div class="alert inline">Stüdyo salt okunur modda; değişiklikler kaydedilemez.</div>
-}
-
-<panel title="Seviyeler (levels.json)" icon="2000099">
-    @if (Model.ConflictError != null)
+    @if (tab == "levels")
     {
-        <div class="alert inline">@Model.ConflictError</div>
-    }
-    @if (Model.Problems.Length > 0)
-    {
-        <div class="alert inline">
-            Kaydetme doğrulama sorunları nedeniyle durduruldu:
-            <ul class="problem-list">
-                @foreach (var p in Model.Problems)
-                {
-                    <li>
-                        @if (p.Entry is int idx) { <b>Satır @(idx + 1):</b> }
-                        @p.Message
-                    </li>
-                }
-            </ul>
-        </div>
-    }
-
-    <form method="post" asp-page-handler="Save">
-        <input type="hidden" name="Hash" value="@Model.Hash">
-        <div class="buttons" style="margin: 0 0 6px; justify-content: flex-start;">
-            <button type="button" class="plain" data-add-row="level-row" disabled="@Model.StudioReadOnly">+ Satır ekle</button>
-            <button disabled="@Model.StudioReadOnly">Kaydet</button>
-            <a class="button plain" href="/studio/changes">Değişiklikler »</a>
-            <span class="muted">@Model.Rows.Count satır</span>
-        </div>
-
+        <p class="muted">Seviye L: deneyim 100 × L × (L + 5), süre 5 + L dakika, sınır @Fetih.Game.States.ExperienceTable.Cap. İstemcinin ini/levexp.dat'ı build'de bundan yazılır.</p>
         <div class="scroll">
-            <table class="grid edit-grid">
-                <thead>
-                <tr><th>Seviye</th><th>Deneyim</th><th>Süre (UpLevTime)</th><th>Sil</th></tr>
-                </thead>
-                <tbody data-rows="level-row" data-next-index="@Model.Rows.Count">
-                @for (int i = 0; i < Model.Rows.Count; i++)
+            <table class="grid">
+                <tr><th>Seviye</th><th>Sonrakine deneyim</th><th>Buraya toplam deneyim</th><th>Sonrakine süre (dk)</th><th>Buraya toplam süre</th></tr>
+                @{ uint minutes = 0; }
+                @foreach (var l in Model.Levels)
                 {
-                    var r = Model.Rows[i];
-                    <tr>
-                        <td class="@(Model.IsBad(i, "Level") ? "bad" : null)">
-                            <input type="number" class="narrow" name="Rows[@i].Level" value="@r.Level" min="1" max="255" disabled="@Model.StudioReadOnly">
-                        </td>
-                        <td class="@(Model.IsBad(i, "Experience") ? "bad" : null)">
-                            <input type="number" class="wide" name="Rows[@i].Experience" value="@r.Experience" min="0" disabled="@Model.StudioReadOnly">
-                        </td>
-                        <td class="@(Model.IsBad(i, "UpLevTime") ? "bad" : null)">
-                            <input type="number" name="Rows[@i].UpLevTime" value="@r.UpLevTime" min="0" disabled="@Model.StudioReadOnly">
-                        </td>
-                        <td>
-                            <input type="checkbox" name="Rows[@i].Delete" value="true" data-delete-row disabled="@Model.StudioReadOnly">
-                        </td>
-                    </tr>
+                    <tr><td>@l.Level</td><td>@l.Experience.ToString("N0")</td><td>@total.ToString("N0")</td><td>@l.UpLevTime</td><td>@(minutes / 60) sa @(minutes % 60) dk</td></tr>
+                    total += l.Experience;
+                    minutes += l.UpLevTime;
                 }
-                </tbody>
+                <tr><td>@Fetih.Game.States.ExperienceTable.Cap</td><td></td><td>@total.ToString("N0")</td><td></td><td>@(minutes / 60) sa @(minutes % 60) dk</td></tr>
             </table>
         </div>
-
-        <div class="buttons">
-            <button type="button" class="plain" data-add-row="level-row" disabled="@Model.StudioReadOnly">+ Satır ekle</button>
-            <button disabled="@Model.StudioReadOnly">Kaydet</button>
-        </div>
-    </form>
+    }
+    else if (tab == "proficiency")
+    {
+        <p class="muted">Seviye n için 150 × (n − 1) vuruş; en fazla 10 seviye aşağıdaki canavarlar sayılır.</p>
+        <table class="grid">
+            <tr><th>Seviye</th><th>Vuruş</th><th>Buraya toplam vuruş</th></tr>
+            @foreach (var p in Model.Proficiency)
+            {
+                total += p.Experience;
+                <tr><td>@p.Level</td><td>@p.Experience.ToString("N0")</td><td>@total.ToString("N0")</td></tr>
+            }
+        </table>
+    }
+    else if (Model.SubClasses.Count == 0)
+    {
+        <p class="muted">İstemci klasörü ayarlı değil.</p>
+    }
+    else
+    {
+        <p class="muted">İstemcinin ini/levexp.dat'ından, alt sınıf seviyesi başına.</p>
+        <table class="grid">
+            <tr><th>Seviye</th>@foreach (var d in Model.SubClasses) { <th>@d.Id</th> }</tr>
+            @for (byte level = 1; level < Model.SubClasses.Max(d => d.MaxLevel); level++)
+            {
+                <tr><td>@level → @(level + 1)</td>@foreach (var d in Model.SubClasses) { <td>@(d.StudyCosts.TryGetValue(level, out var cost) ? cost.ToString("N0") : "")</td> }</tr>
+            }
+        </table>
+    }
 </panel>
-
-<template id="level-row">
-    <tr>
-        <td><input type="number" class="narrow" name="Rows[__INDEX__].Level" value="1" min="1" max="255"></td>
-        <td><input type="number" class="wide" name="Rows[__INDEX__].Experience" value="100" min="0"></td>
-        <td><input type="number" name="Rows[__INDEX__].UpLevTime" value="1" min="0"></td>
-        <td><input type="checkbox" name="Rows[__INDEX__].Delete" value="true" data-delete-row></td>
-    </tr>
-</template>
-
-<script src="~/js/studio.js" asp-append-version="true" defer></script>

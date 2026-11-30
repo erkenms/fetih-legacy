@@ -7,26 +7,6 @@ public sealed record DataProblemDto(
     string Message,
     string Level);
 
-public sealed record LevelEntryDto(
-    byte Level,
-    ulong Experience,
-    uint UpLevTime,
-    int Line);
-
-public sealed record LevelEntryInput(
-    byte Level,
-    ulong Experience,
-    uint UpLevTime);
-
-public sealed record LevelsFileResponse(
-    string Hash,
-    LevelEntryDto[] Entries,
-    DataProblemDto[] Problems);
-
-public sealed record SaveLevelsRequest(
-    string Hash,
-    LevelEntryInput[] Entries);
-
 public sealed record GoalEntryDto(
     uint Id,
     ushort Lookface,
