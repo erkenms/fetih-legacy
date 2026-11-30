@@ -142,6 +142,13 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   Turkish UI images loose next to them, so the client reads loose files first. The build takes
   those (`ClientBuild.TurkishImages`): interface, `data/main*`, `data/pic`, `c3/effect`, same
   size only. Its item icons and textures under the same IDs are other items.
+- **Turkish text** (2026-11-30): `client/text/` holds only our Turkish, UTF-8, as the text keys
+  of the client's ini files (`ini/X.ini`) and the names in `itemtype.dat` / `magictype.dat`
+  (`ini/X.dat.ini`); the build writes them into 5619's files in 1254 (`ClientTexts`). Seeded
+  from fo_3105, minus what it changed besides text (effect names, shop items). ` ;; Claude`
+  marks lines not reviewed yet, ` ;; EN` lines not translated (the client keeps its own).
+  fo_3105 starts percents with `%` ("%10"); in strings the client may printf, write "yüzde 10".
+  The server, assets and Studio read these files in 1254 too.
 - **Battle power label** (2026-11-30, Mac 1133 `CPlayer::ShowBattleLev`, Windows 5619 VA
   0x62a2a2): `CPlayer::ShowInfo` draws it over every monster but guards, above the name, with no
   packet. The gap is the hero's battle power minus the monster info's star (Windows +0x9c, Mac

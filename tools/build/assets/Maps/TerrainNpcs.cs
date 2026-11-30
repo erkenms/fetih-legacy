@@ -19,7 +19,7 @@ sealed class TerrainNpcs(ClientFiles files, Output output)
 
         var looks = new SortedDictionary<int, string>();
         int? type = null;
-        foreach (var raw in ClientFiles.Gbk.GetString(ini).Split('\n'))
+        foreach (var raw in Fetih.Network.Packets.ClientText.Encoding.GetString(ini).Split('\n'))
         {
             var line = raw.Trim();
             if (line.StartsWith("[NpcType", StringComparison.OrdinalIgnoreCase) && line.EndsWith(']'))

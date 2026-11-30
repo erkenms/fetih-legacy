@@ -28,7 +28,7 @@
 //   --keep <N>         Number of manifest versions to retain during GC (default: 10)
 //
 // Client build: mirrors the base client, minus client/delete.txt, with the old Turkish client's
-// images (ClientBuild.TurkishImages), plus client/files/,
+// images (ClientBuild.TurkishImages), plus client/files/, writes client/text/ into its text files,
 // generates Server.dat from client/servers.json with the given IP, edits ini/itemtype.dat
 // from client/itemtype.json, writes the level curve into ini/levexp.dat and data/quests into
 // ini/Questinfo.ini, swaps Flash bitmaps listed in client/flash.json, applies byte
@@ -43,6 +43,7 @@
 #:property PublishAot=false
 #:property Nullable=enable
 #:include ClientBuild.cs
+#:include ClientTexts.cs
 #:include ToolboxBuild.cs
 #:include AssetsBuild.cs
 #:include PatchBuild.cs

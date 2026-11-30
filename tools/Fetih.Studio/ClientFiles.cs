@@ -82,7 +82,7 @@ public sealed class ClientFiles
         try
         {
             int currentType = -1;
-            foreach (var raw in File.ReadLines(iniPath, Encoding.Latin1))
+            foreach (var raw in File.ReadLines(iniPath, Fetih.Network.Packets.ClientText.Encoding))
             {
                 var line = raw.Trim();
                 if (line.StartsWith('[') && line.EndsWith(']'))

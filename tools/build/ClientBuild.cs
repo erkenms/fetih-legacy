@@ -133,6 +133,13 @@ static class ClientBuild {
         if (itemTypeEdits.Count > 0 && !files.ContainsKey(itemTypeName))
             return Fail($"itemtype.json: {itemTypeName} isn't in the client");
 
+        Dictionary<string, byte[]> texts;
+        try {
+            texts = ClientTexts.Build(Path.Combine(clientInputsDir, "text"), files);
+        } catch (InvalidDataException e) {
+            return Fail(e.Message);
+        }
+
         const string levExpName = "ini/levexp.dat";
         if (!files.ContainsKey(levExpName))
             return Fail($"No {levExpName} in the client");
@@ -142,7 +149,7 @@ static class ClientBuild {
             return Fail($"No {npcIniName} in the client");
         byte[] questInfo, npcIni;
         try {
-            (questInfo, npcIni) = QuestInfo.Write(dataDir, source, File.ReadAllBytes(npcIniPath));
+            (questInfo, npcIni) = QuestInfo.Write(dataDir, source, texts.GetValueOrDefault(npcIniName) ?? File.ReadAllBytes(npcIniPath));
         } catch (Exception e) when (e is InvalidDataException or IOException or JsonException) {
             return Fail($"{questInfoName}: {e.Message}");
         }
@@ -167,7 +174,7 @@ static class ClientBuild {
         foreach (var (key, from) in files) {
             var to = Path.Combine(output, key);
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            byte[]? bytes = generated.GetValueOrDefault(key);
+            byte[]? bytes = generated.GetValueOrDefault(key) ?? texts.GetValueOrDefault(key);
             if (Comparer.Equals(key, exeName)) {
                 bytes = File.ReadAllBytes(from);
                 Rsa.WriteModulus(bytes, ourKey.N);
@@ -238,7 +245,7 @@ static class ClientBuild {
         }
 
         Console.WriteLine($"{output}: {files.Count} files ({turkishImages} Turkish images, {added} added, {replaced} replaced, {deleted} deleted, " +
-            $"{generated.Count} built, {patches.Count} byte patches, {itemTypeEdits.Count} itemtype edits, {flashBitmaps.Count} flash bitmaps, {signed.Count} signed again); {written} written, {stale} stale removed");
+            $"{generated.Count} built, {patches.Count} byte patches, {itemTypeEdits.Count} itemtype edits, {flashBitmaps.Count} flash bitmaps, {texts.Count} Turkish text files, {signed.Count} signed again); {written} written, {stale} stale removed");
         return 0;
     }
 
@@ -525,7 +532,7 @@ static class ClientBuild {
 
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             var turkish = Encoding.GetEncoding(1254);
-            var looks = NpcIni.Read(Encoding.Latin1.GetString(npcIni));
+            var looks = NpcIni.Read(turkish.GetString(npcIni));
 
             string City(uint map) => maps.TryGetValue(map, out var m) && m.Name != null
                 ? string.Concat(m.Name.Split('_').Select(w => w.Length == 0 ? w : char.ToUpperInvariant(w[0]) + w[1..]))
@@ -766,7 +773,7 @@ static class ClientBuild {
     }
 
     // ini/*.dat files: itemtype.dat and magictype.dat use seed 0x2537, levexp.dat 0x4D2
-    static class TqCipher {
+    internal static class TqCipher {
         public const uint ItemTypeSeed = 0x2537, LevExpSeed = 0x4D2;
 
         public static byte[] Decrypt(byte[] data, uint seed = ItemTypeSeed) {

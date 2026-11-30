@@ -116,7 +116,7 @@ sealed class Catalogs(ClientFiles files, Output output, string serverData) {
         var decrypted = Decrypted("ini/itemtype.dat");
         var table = ItemTypeTable.Parse((byte[])decrypted.Clone());
         var text = new Dictionary<uint, string[]>();
-        foreach (var line in ClientFiles.Gbk.GetString(decrypted).Split('\n')) {
+        foreach (var line in Fetih.Network.Packets.ClientText.Encoding.GetString(decrypted).Split('\n')) {
             var f = line.TrimEnd('\r').Split("@@");
             if (f.Length > 1 && uint.TryParse(f[0], CultureInfo.InvariantCulture, out var id))
                 text.TryAdd(id, f);
@@ -215,7 +215,7 @@ sealed class Catalogs(ClientFiles files, Output output, string serverData) {
         var decrypted = Decrypted("ini/magictype.dat");
         var table = MagicTypeTable.Parse((byte[])decrypted.Clone());
         var keys = new SortedSet<(ushort Type, ushort Level)>();
-        foreach (var line in ClientFiles.Gbk.GetString(decrypted).Split('\n')) {
+        foreach (var line in Fetih.Network.Packets.ClientText.Encoding.GetString(decrypted).Split('\n')) {
             var f = line.Split("@@");
             if (f.Length > 8 && ushort.TryParse(f[1], CultureInfo.InvariantCulture, out var type)
                 && ushort.TryParse(f[8], CultureInfo.InvariantCulture, out var level))
@@ -272,13 +272,13 @@ sealed class Catalogs(ClientFiles files, Output output, string serverData) {
 
     // The server's monsters.json, each with the client's monster.dat section of the same ID
     // (its TypeID) under "client"; monsters only the client has come with "client" alone.
-    // monster.dat is encrypted like itemtype.dat and holds GBK INI sections named after the
+    // monster.dat is encrypted like itemtype.dat and holds Windows-1254 INI sections named after the
     // monster.
     private void Monsters() {
         var client = new Dictionary<uint, JsonObject>();
         var duplicates = 0;
         JsonObject? section = null;
-        foreach (var raw in ClientFiles.Gbk.GetString(Decrypted("ini/monster.dat")).Split('\n')) {
+        foreach (var raw in Fetih.Network.Packets.ClientText.Encoding.GetString(Decrypted("ini/monster.dat")).Split('\n')) {
             var line = raw.Trim();
             if (line.StartsWith('[') && line.EndsWith(']')) {
                 section = new JsonObject { ["name"] = line[1..^1] };
@@ -335,7 +335,7 @@ sealed class Catalogs(ClientFiles files, Output output, string serverData) {
         var index = GameMapIndex.Parse(files.Read("ini/GameMap.dat") ?? throw new FileNotFoundException("No ini/GameMap.dat"));
         var clientNames = new Dictionary<uint, string>();
         uint? current = null;
-        foreach (var raw in ClientFiles.Gbk.GetString(files.Read("ini/GameMapEx.ini") ?? []).Split('\n')) {
+        foreach (var raw in Fetih.Network.Packets.ClientText.Encoding.GetString(files.Read("ini/GameMapEx.ini") ?? []).Split('\n')) {
             var line = raw.Trim();
             if (line.StartsWith('[') && line.EndsWith(']'))
                 current = uint.TryParse(line[1..^1], CultureInfo.InvariantCulture, out var id) ? id : null;

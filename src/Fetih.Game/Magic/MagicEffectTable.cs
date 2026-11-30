@@ -53,7 +53,7 @@ public sealed class MagicEffectTable
         var path = Path.Combine(clientDirectory, "ini", "MagicEffect.ini");
         if (!File.Exists(path))
             throw new FileNotFoundException($"No ini/MagicEffect.ini in {clientDirectory}", path);
-        return Parse(File.ReadAllText(path, Encoding.Latin1));
+        return Parse(File.ReadAllText(path, Fetih.Network.Packets.ClientText.Encoding));
     }
 
     // A key given twice in a section keeps its first value

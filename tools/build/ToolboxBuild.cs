@@ -42,7 +42,7 @@ static class ToolboxBuild {
 
         md = new StringBuilder("# NPC looks\n\nEvery NPC look in the client's ini/npc.ini. An NPC's lookface is look × 10 + direction. Picture: rendered in Studio.\n\n| Look | Name | Picture |\n|---|---|---|\n");
         int? type = null;
-        foreach (var line in File.ReadLines(Path.Combine(clientDir, "ini", "npc.ini"), Encoding.Latin1)) {
+        foreach (var line in File.ReadLines(Path.Combine(clientDir, "ini", "npc.ini"), Fetih.Network.Packets.ClientText.Encoding)) {
             var t = line.Trim();
             if (t.StartsWith("[NpcType") && int.TryParse(t[8..^1], out var n))
                 type = n;

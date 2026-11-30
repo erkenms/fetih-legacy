@@ -90,7 +90,7 @@ public sealed class SubClassTable
         if (!File.Exists(levExpPath))
             throw new FileNotFoundException($"No ini/levexp.dat in {clientDirectory}", levExpPath);
 
-        var iniText = File.ReadAllText(iniPath, Encoding.Latin1);
+        var iniText = File.ReadAllText(iniPath, Fetih.Network.Packets.ClientText.Encoding);
         var levExpBytes = File.ReadAllBytes(levExpPath);
         TqFileCipher.Decrypt(levExpBytes, LevExpSeed);
         var levExpText = Encoding.Latin1.GetString(levExpBytes);

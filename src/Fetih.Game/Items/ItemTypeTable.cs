@@ -44,7 +44,7 @@ public sealed class ItemTypeTable
     {
         var types = new Dictionary<uint, ItemType>();
         int skipped = 0;
-        foreach (var line in Encoding.Latin1.GetString(decrypted).Split('\n'))
+        foreach (var line in Fetih.Network.Packets.ClientText.Encoding.GetString(decrypted).Split('\n'))
         {
             var record = line.TrimEnd('\r');
             if (record.Length == 0)
