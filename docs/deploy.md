@@ -38,6 +38,16 @@ sudo -u fetih /opt/fetih/account/Fetih.Account create-account <email> <password>
 sudo -u fetih sqlite3 /var/lib/fetih/account.db "UPDATE account SET AuthorityID = 5 WHERE Email = '<email>'"
 ```
 
+Players can't pick `[GM]` names. Make the character in game (11 letters max, names cap at 15),
+log out, then:
+
+```bash
+sudo -u fetih sqlite3 /var/lib/fetih/game.db "ATTACH '/var/lib/fetih/account.db' AS a; UPDATE character SET Name = Name || '[GM]' WHERE AccountID = (SELECT AccountID FROM a.account WHERE Email = '<email>') AND length(Name) <= 11; SELECT changes();"
+```
+
+`0` means the name is too long or the email is wrong. Only safe on a fresh character: guild,
+friend and spouse lists keep the old name.
+
 ## Deploy
 
 Copy `deploy/env.example` to `deploy/.env` (gitignored) with `DEPLOY_HOST`, `R2_ACCESS_KEY_ID`,
