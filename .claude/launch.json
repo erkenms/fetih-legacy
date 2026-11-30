@@ -4,8 +4,22 @@
     {
       "name": "web",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "src/Fetih.Web"],
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "src/Fetih.Web"
+      ],
       "port": 5820
+    },
+    {
+      "name": "studio",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "tools/Fetih.Studio"
+      ],
+      "port": 5830
     }
   ]
 }
