@@ -34,6 +34,6 @@ carousel dots, animated GIFs, marquees, useless slop subtexts.
 | Light text on dark | `#f5dfa3` |
 | Frames | `#000`, with `#4a3019`–`#6b4a26` |
 
-Textures are generated noise; better ones from the client's UI art are welcome.
+Textures are seamless noise drawn by the assets build (`/assets/textures/`); better ones from the client's UI art are welcome.
 
 Implementation: `src/Fetih.Web/wwwroot/css/site.css`, `src/Fetih.Web/TagHelpers/`, and [web.md](web.md).

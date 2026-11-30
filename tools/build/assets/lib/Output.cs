@@ -43,7 +43,10 @@ sealed class Output {
 
     // Writes the image at `path` (relative, .png) unless it's current. Returns false when the
     // source can't be decoded; the error is collected.
-    public bool Image(string path, string stamp, Func<Rgba> load) {
+    public bool Image(string path, string stamp, Func<Rgba> load) => Bytes(path, stamp, () => Images.Png(load()));
+
+    // Writes the bytes `make` returns at `path` unless the stamp is unchanged.
+    public bool Bytes(string path, string stamp, Func<byte[]> make) {
         stamp = $"{version}|{stamp}";
         var full = Full(path);
         if (previous.TryGetValue(path, out var old) && old == stamp && File.Exists(full)) {
@@ -52,9 +55,9 @@ sealed class Output {
             return true;
         }
         try {
-            var png = Images.Png(load());
+            var bytes = make();
             Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-            File.WriteAllBytes(full + ".tmp", png);
+            File.WriteAllBytes(full + ".tmp", bytes);
             File.Move(full + ".tmp", full, overwrite: true);
             current[path] = stamp;
             Interlocked.Increment(ref written);

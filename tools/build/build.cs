@@ -56,6 +56,7 @@
 #:include assets/Maps/MapTiles.cs
 #:include assets/Maps/TerrainNpcs.cs
 #:include assets/Maps/MapTileRenderer.cs
+#:include assets/Textures.cs
 using System.Runtime.CompilerServices;
 
 var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(ScriptPath())!, "..", ".."));

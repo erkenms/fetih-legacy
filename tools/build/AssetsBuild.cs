@@ -41,6 +41,7 @@ static class AssetsBuild
         terrainNpcs.Build();
         var mapTiles = new MapTiles(files, outputs);
         mapTiles.Build(onlyMaps);
+        Textures.Build(outputs);
         var removed = outputs.Finish();
 
         foreach (var error in outputs.Errors.Order().Take(20))
