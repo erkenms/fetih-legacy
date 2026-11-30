@@ -46,7 +46,7 @@ public static partial class Guilds
             ByMember[client.ID] = new Membership(guild, leader);
             await SendInfoAsync(client);
             await Movement.SendToViewAsync(client, new MsgPlayer(client));
-            var text = $"Congratulations! {character.Name} has set up the guild {name}.";
+            var text = $"Tebrikler! {character.Name}, {name} loncasını kurdu.";
             foreach (var player in Kernel.Players.Values.Where(p => p.Character != null))
                 await player.SendAsync(new MsgTalk(player.ID, MsgTalk.TalkChannel.System, text));
             LogEvents.For(typeof(Guilds), LogEvents.GuildCreated).Information(
@@ -131,7 +131,7 @@ public static partial class Guilds
                 await player.SendAsync(new MsgUserAttrib(player.ID, MsgUserAttrib.AttributeType.GuildBattlePower, 0));
                 await player.SendAsync(new MsgSyndicate(SyndicateAction.Disband, guild.ID));
                 await RefreshAsync(player);
-                await Talk.NoticeAsync(player, $"The guild {guild.Name} has been disbanded.");
+                await Talk.NoticeAsync(player, $"{guild.Name} loncası dağıtıldı.");
             }
         }
         await GuildWar.OnGuildDisbandedAsync(guild.ID);
@@ -174,7 +174,7 @@ public static partial class Guilds
                 await player.SendAsync(new MsgUserAttrib(player.ID, MsgUserAttrib.AttributeType.GuildBattlePower,
                     ArsenalConfig.SharedBattlePower(guild.Arsenal.TotalBattlePower, target.Rank)));
             }
-            await NotifyAsync(guild, $"{client.Character.Name} has passed the leadership of the guild to {target.Name}.");
+            await NotifyAsync(guild, $"{client.Character.Name} loncanın liderliğini {target.Name} adlı üyeye devretti.");
             LogRank(client, guild, target, "transfer");
             return null;
         }
@@ -200,7 +200,7 @@ public static partial class Guilds
             {
                 Reject(client, "kick", name, reason);
                 if (reason == "rank")
-                    await Talk.NoticeAsync(client, $"You can't expel {target.Name}.");
+                    await Talk.NoticeAsync(client, $"{target.Name} adlı üyeyi atamazsın.");
                 return;
             }
             await RemoveAsync(membership.Guild, target, "kicked", client.Character.Name);
@@ -248,9 +248,9 @@ public static partial class Guilds
         {
             Reject(client, "invite", targetID.ToString(CultureInfo.InvariantCulture), reason);
             if (reason == "in_guild")
-                await Talk.NoticeAsync(client, $"{target.Character.Name} is already in a guild.");
+                await Talk.NoticeAsync(client, $"{target.Character.Name} zaten bir loncada.");
             else if (reason is "level" or "rebirths" or "profession")
-                await Talk.NoticeAsync(client, $"{target.Character.Name} doesn't meet the guild's requirements.");
+                await Talk.NoticeAsync(client, $"{target.Character.Name} loncanın şartlarını karşılamıyor.");
             return;
         }
 
@@ -275,7 +275,7 @@ public static partial class Guilds
         await RefreshAsync(client);
         await client.SendAsync(new MsgUserAttrib(client.ID, MsgUserAttrib.AttributeType.GuildBattlePower,
             ArsenalConfig.SharedBattlePower(guild.Arsenal.TotalBattlePower, member.Rank)));
-        await NotifyAsync(guild, $"{character.Name} has joined the guild.");
+        await NotifyAsync(guild, $"{character.Name} loncaya katıldı.");
         LogEvents.For(typeof(Guilds), LogEvents.GuildJoined).Information(
             "{Name} joined guild {Guild} (guild {GuildId}, recruited by {Recruiter})",
             character.Name, guild.Name, guild.ID, recruiter.Character.Name);
@@ -288,7 +288,7 @@ public static partial class Guilds
         {
             Reject(client, "leave", membership?.Guild.Name, membership == null ? "no_guild" : "leader");
             if (membership != null)
-                await Talk.NoticeAsync(client, "The guild leader can't leave the guild. Pass on the leadership first.");
+                await Talk.NoticeAsync(client, "Lonca lideri loncadan ayrılamaz. Önce liderliği devret.");
             return;
         }
         await RemoveAsync(membership.Guild, membership.Member, "left", null);
@@ -328,11 +328,11 @@ public static partial class Guilds
             await player.SendAsync(new MsgUserAttrib(player.ID, MsgUserAttrib.AttributeType.GuildBattlePower, 0));
             await RefreshAsync(player);
             if (reason == "kicked")
-                await Talk.NoticeAsync(player, $"You have been expelled from the guild {guild.Name}.");
+                await Talk.NoticeAsync(player, $"{guild.Name} loncasından atıldın.");
         }
         await NotifyAsync(guild, reason == "kicked"
-            ? $"{member.Name} has been expelled from the guild by {by}."
-            : $"{member.Name} has left the guild.");
+            ? $"{member.Name}, {by} tarafından loncadan atıldı."
+            : $"{member.Name} loncadan ayrıldı.");
         LogEvents.For(typeof(Guilds), LogEvents.GuildLeft).Information(
             "{Name} left guild {Guild} (guild {GuildId}, {Reason}, by {By})",
             member.Name, guild.Name, guild.ID, reason, by);

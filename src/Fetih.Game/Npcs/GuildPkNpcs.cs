@@ -14,20 +14,20 @@ public static class GuildPkNpcs
         switch (talk.Option)
         {
             case 0:
-                talk.Text("Every Monday from 20:30 to 22:30 guilds compete in the Guild Contest. Kill the monsters " +
-                    "in the contest map to win points for your guild. The top 8 guilds enter the Guild PK Tournament.");
+                talk.Text("Her Pazartesi 20:30 ile 22:30 arasında loncalar Lonca Yarışması'nda yarışır. Loncan için puan kazanmak üzere " +
+                    "yarışma haritasındaki canavarları öldür. İlk 8 lonca Lonca OÖ Turnuvası'na girer.");
                 if (GuildPk.ContestPhaseNow != GuildPk.Phase.Idle)
-                    talk.Choice("Let me in!", Enter);
-                await talk.Choice("Just passing by.", MsgTaskDialog.NoOption).Face(Face).ShowAsync();
+                    talk.Choice("Beni içeri al!", Enter);
+                await talk.Choice("Sadece geçiyordum.", MsgTaskDialog.NoOption).Face(Face).ShowAsync();
                 return;
             case Enter:
                 var refused = await GuildPk.EnterContestAsync(talk.Client);
                 if (refused != null)
                     await Say(talk, refused switch
                     {
-                        "no_guild" => "Only guild members can take part in the Guild Contest.",
-                        "dead" => "You can't enter while you are dead.",
-                        _ => "The Guild Contest isn't open now. It opens on Monday at 20:25.",
+                        "no_guild" => "Lonca Yarışması'na yalnızca lonca üyeleri katılabilir.",
+                        "dead" => "Ölüyken giremezsin.",
+                        _ => "Lonca Yarışması şu an açık değil. Pazartesi 20:25'te açılır.",
                     });
                 return;
         }
@@ -41,31 +41,31 @@ public static class GuildPkNpcs
             case 0:
                 var opponent = Social.Guilds.Of(client.ID) is { } m ? GuildPk.MatchOf(m.Guild.ID) : null;
                 talk.Text(opponent != null
-                    ? $"Your guild fights {opponent} now. Members who joined the guild over a week ago may enter."
-                    : "The top 8 guilds of the Guild Contest fight the Guild PK Tournament: rounds on Tuesday, " +
-                      "Wednesday and Thursday from 20:30, the final on Saturday from 21:30.");
+                    ? $"Loncan şu an {opponent} ile savaşıyor. Loncaya bir haftadan önce katılan üyeler girebilir."
+                    : "Lonca Yarışması'nın ilk 8 loncası Lonca OÖ Turnuvası'nda savaşır: turlar Salı, " +
+                      "Çarşamba ve Perşembe 20:30'da, final Cumartesi 21:30'da.");
                 if (opponent != null)
-                    talk.Choice("Take me to the battle!", Enter);
-                await talk.Choice("Tell me the rules.", Rules)
-                    .Choice("Just passing by.", MsgTaskDialog.NoOption).Face(Face).ShowAsync();
+                    talk.Choice("Beni savaşa götür!", Enter);
+                await talk.Choice("Kuralları anlat.", Rules)
+                    .Choice("Sadece geçiyordum.", MsgTaskDialog.NoOption).Face(Face).ShowAsync();
                 return;
             case Enter:
                 var refused = await GuildPk.EnterMatchAsync(client, DateTime.UtcNow);
                 if (refused != null)
                     await Say(talk, refused switch
                     {
-                        "new_member" => "You must have been in your guild for more than a week to fight.",
-                        "not_playing" => "Your guild has no match now.",
-                        "dead" => "You can't enter while you are dead.",
-                        _ => "There's no match now.",
+                        "new_member" => "Savaşmak için bir haftadan uzun süredir loncanda olmalısın.",
+                        "not_playing" => "Loncanın şu an maçı yok.",
+                        "dead" => "Ölüyken giremezsin.",
+                        _ => "Şu an maç yok.",
                     });
                 return;
             case Rules:
-                await Say(talk, "Guilds 1, 3, 5 and 7 of the contest form Group A, guilds 2, 4, 6 and 8 Group B. " +
-                    "Each guild meets the other three of its group: a win is 3 points, a draw 1. Seize the flag " +
-                    "in the middle of the field: it earns your guild a point every second you hold it. In the " +
-                    "final the guilds of the same place in both groups meet. Defeating an enemy or reviving a " +
-                    "guild member earns you an Exploit.");
+                await Say(talk, "Yarışmanın 1., 3., 5. ve 7. loncaları A Grubu'nu, 2., 4., 6. ve 8. loncaları B Grubu'nu oluşturur. " +
+                    "Her lonca grubundaki diğer üç loncayla karşılaşır: galibiyet 3, beraberlik 1 puan. Sahanın ortasındaki " +
+                    "bayrağı ele geçir: tuttuğun her saniye loncana bir puan kazandırır. Finalde " +
+                    "iki grubun aynı sıradaki loncaları karşılaşır. Bir düşmanı yenmek ya da bir " +
+                    "lonca üyesini canlandırmak sana bir Başarı kazandırır.");
                 return;
         }
     }
@@ -78,16 +78,16 @@ public static class GuildPkNpcs
         switch (talk.Option)
         {
             case 0:
-                talk.Text($"I reward the guild in place {place} of the Guild Contest and the Guild PK Tournament. " +
-                    "The guild leader or a deputy may claim the prize.");
+                talk.Text($"Lonca Yarışması'nda ve Lonca OÖ Turnuvası'nda {place}. olan loncayı ödüllendiririm. " +
+                    "Ödülü lonca lideri ya da bir yardımcısı alabilir.");
                 if (Social.Guilds.Of(client.ID) is { } m)
                 {
                     if (GuildPk.PrizeOf(m.Guild.ID, GuildPk.ContestPrize, now) is { Claimed: false })
-                        talk.Choice("Claim the Guild Contest prize.", ClaimContest);
+                        talk.Choice("Lonca Yarışması ödülünü al.", ClaimContest);
                     if (GuildPk.PrizeOf(m.Guild.ID, GuildPk.TournamentPrize, now) is { Claimed: false })
-                        talk.Choice("Claim the Guild PK Tournament prize.", ClaimTournament);
+                        talk.Choice("Lonca OÖ Turnuvası ödülünü al.", ClaimTournament);
                 }
-                await talk.Choice("Just passing by.", MsgTaskDialog.NoOption).Face(Face).ShowAsync();
+                await talk.Choice("Sadece geçiyordum.", MsgTaskDialog.NoOption).Face(Face).ShowAsync();
                 return;
             case ClaimContest:
             case ClaimTournament:
@@ -97,11 +97,11 @@ public static class GuildPkNpcs
                 var failed = await GuildPk.ClaimAsync(client, kind, place, now);
                 await Say(talk, failed switch
                 {
-                    null => $"Congratulations on place {rank}! Here are {GuildPk.ConquerPointsOf(kind, rank)} CPs.",
-                    "not_leader" => "Only the guild leader or a deputy may claim the prize.",
-                    "claimed" => "Your guild's prize has already been claimed.",
-                    "other_awarder" => $"Your guild placed {rank}. Please see the Awarder of that place.",
-                    _ => "Your guild has no prize to claim.",
+                    null => $"{rank}. sıra için tebrikler! İşte {GuildPk.ConquerPointsOf(kind, rank)} FP.",
+                    "not_leader" => "Ödülü yalnızca lonca lideri ya da bir yardımcısı alabilir.",
+                    "claimed" => "Loncanın ödülü zaten alındı.",
+                    "other_awarder" => $"Loncan {rank}. oldu. Lütfen o sıranın Ödülcüsü'ne git.",
+                    _ => "Loncanın alacak ödülü yok.",
                 });
                 return;
         }
@@ -109,7 +109,7 @@ public static class GuildPkNpcs
 
     private static Task Say(NpcTalk talk, string text) => talk
         .Text(text)
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
         .Face(Face)
         .ShowAsync();
 }

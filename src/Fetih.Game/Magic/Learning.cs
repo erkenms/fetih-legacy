@@ -230,14 +230,14 @@ public static class Learning
         TryGetRule(magicType, out var rule);
         return reason switch
         {
-            "learned" => $"You have already learned {name}.",
-            "class" => $"Only {string.Join(" and ", rule.Lines.Select(LineName))} can learn {name}.",
-            "element" => $"Only {(rule.Element == Element.Water ? "water" : "fire")} taoists can learn {name}.",
-            "level" => $"You need to be level {RequiredLevel(magicType)} to learn {name}.",
-            "promotion" => rule.Rank == 1 ? $"You need to be promoted to learn {name}."
-                : $"You need to be promoted {rule.Rank} times to learn {name}.",
-            "prerequisite" => $"You need {NameOf(rule.Prerequisite)} at level {rule.PrerequisiteLevel} to learn {name}.",
-            _ => $"You can't learn {name}.",
+            "learned" => $"{name} becerisini zaten öğrendin.",
+            "class" => $"{name} becerisini yalnızca {string.Join(" ve ", rule.Lines.Select(LineName))} öğrenebilir.",
+            "element" => $"{name} becerisini yalnızca {(rule.Element == Element.Water ? "su" : "ateş")} taoistleri öğrenebilir.",
+            "level" => $"{name} becerisini öğrenmek için seviye {RequiredLevel(magicType)} olmalısın.",
+            "promotion" => rule.Rank == 1 ? $"{name} becerisini öğrenmek için terfi etmelisin."
+                : $"{name} becerisini öğrenmek için {rule.Rank} kez terfi etmelisin.",
+            "prerequisite" => $"{name} becerisini öğrenmek için seviye {rule.PrerequisiteLevel} {NameOf(rule.Prerequisite)} gerekir.",
+            _ => $"{name} becerisini öğrenemezsin.",
         };
     }
 
@@ -255,14 +255,14 @@ public static class Learning
 
     private static string LineName(int line) => line switch
     {
-        Trojan => "trojans",
-        Warrior => "warriors",
-        Archer => "archers",
-        Ninja => "ninjas",
-        Monk => "monks",
-        Pirate => "pirates",
-        Taoist => "taoists",
-        _ => $"class line {line}",
+        Trojan => "Truvanlar",
+        Warrior => "Savaşçılar",
+        Archer => "Okçular",
+        Ninja => "Ninjalar",
+        Monk => "Rahipler",
+        Pirate => "Korsanlar",
+        Taoist => "Taoistler",
+        _ => $"sınıf {line}",
     };
 
     // Learns the spell at level 0 if the character may; null when learned, or why not

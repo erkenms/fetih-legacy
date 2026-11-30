@@ -126,7 +126,7 @@ public static partial class Guilds
         if (membership == null || membership.Member.Rank < GuildRank.DeputyLeader)
         {
             Reject(client, "unlock_arsenal", rawType.ToString(CultureInfo.InvariantCulture), "not_authorized");
-            await Talk.NoticeAsync(client, "Only the guild leader or deputy leader can unlock an Arsenal.");
+            await Talk.NoticeAsync(client, "Cephaneliği yalnızca lonca lideri ya da lider yardımcısı açabilir.");
             return;
         }
         if (rawType >= ArsenalConfig.PoleCount)
@@ -145,14 +145,14 @@ public static partial class Guilds
         if (guild.LastOpenTotem == today)
         {
             Reject(client, "unlock_arsenal", poleType.ToString(), "daily_limit");
-            await Talk.NoticeAsync(client, "Each guild can only unlock one Arsenal per day.");
+            await Talk.NoticeAsync(client, "Her lonca günde yalnızca bir Cephanelik açabilir.");
             return;
         }
         ulong cost = ArsenalConfig.UnlockCost(guild.Arsenal.UnlockedCount + 1);
         if (guild.Fund < cost)
         {
             Reject(client, "unlock_arsenal", poleType.ToString(), "fund");
-            await Talk.NoticeAsync(client, "You don't have enough Guild Fund.");
+            await Talk.NoticeAsync(client, "Yeterli Lonca Fonu yok.");
             return;
         }
 
@@ -163,7 +163,7 @@ public static partial class Guilds
         await GuildsRepository.SaveAsync(guild.ToRow());
         await SendArsenalInfoAsync(client);
         await client.SendAsync(new MsgSyndicateAttributeInfo(guild, membership.Member));
-        await NotifyAsync(guild, $"{client.Character.Name} has unlocked the {poleType} Arsenal.");
+        await NotifyAsync(guild, $"{client.Character.Name} {poleType} Cephaneliği'ni açtı.");
         LogEvents.For(typeof(Guilds), LogEvents.GuildArsenalUnlocked).Information(
             "{Name} unlocked {Pole} arsenal for guild {Guild} (guild {GuildId}, cost {Cost}, fund {Fund})",
             client.Character.Name, poleType, guild.Name, guild.ID, cost, guild.Fund);
@@ -192,7 +192,7 @@ public static partial class Guilds
         if (ItemSlots.Quality(item.TypeID) is not (8 or 9))
         {
             Reject(client, "inscribe", itemID.ToString(CultureInfo.InvariantCulture), "quality");
-            await Talk.NoticeAsync(client, "Only Elite or above equipment can be inscribed in the Martial Arsenal.");
+            await Talk.NoticeAsync(client, "Savaş Cephaneliği'ne yalnızca Elit ve üstü ekipman kazınabilir.");
             return;
         }
         if (ByInscribedItem.ContainsKey(item.ItemID))
@@ -205,7 +205,7 @@ public static partial class Guilds
         if (pole == null)
         {
             Reject(client, "inscribe", poleType.Value.ToString(), "locked");
-            await Talk.NoticeAsync(client, $"The {poleType.Value} Arsenal is locked.");
+            await Talk.NoticeAsync(client, $"{poleType.Value} Cephaneliği kilitli.");
             return;
         }
 
@@ -326,7 +326,7 @@ public static partial class Guilds
         if (guild.Fund < cost)
         {
             Reject(client, "enhance_arsenal", pole.Type.ToString(), "fund");
-            await Talk.NoticeAsync(client, "You don't have enough Guild Fund.");
+            await Talk.NoticeAsync(client, "Yeterli Lonca Fonu yok.");
             return;
         }
 

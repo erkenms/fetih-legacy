@@ -20,7 +20,7 @@ public static class Vending
         if (Arena.Qualifier.IsSignedUp(client))
         {
             Reject(client, "open", 0, 0, "qualifier");
-            await Talk.NoticeAsync(client, "Please quit the Qualifier before you start running booth.");
+            await Talk.NoticeAsync(client, "Tezgah açmadan önce lütfen Nitelendirici'den çık.");
             return;
         }
         await Gate.WaitAsync();
@@ -39,7 +39,7 @@ public static class Vending
             if (flag == null)
             {
                 Reject(client, "open", 0, 0, "no_free_flag");
-                await Talk.NoticeAsync(client, "Set up your booth next to a free booth flag in the market.");
+                await Talk.NoticeAsync(client, "Tezgahını Market'te boş bir tezgah bayrağının yanına kur.");
                 return;
             }
 
@@ -88,9 +88,9 @@ public static class Vending
             {
                 Reject(client, "list", msg.CharacterID, item?.TypeID ?? 0, reason);
                 if (reason == "locked")
-                    await Talk.NoticeAsync(client, "This equipment is locked. It can't be sold in the booth.");
+                    await Talk.NoticeAsync(client, "Bu ekipman kilitli. Tezgahta satılamaz.");
                 else if (reason == "inscribed")
-                    await Talk.NoticeAsync(client, "The inscribed equipment cannot be sold in the booth.");
+                    await Talk.NoticeAsync(client, "Kazınmış ekipman tezgahta satılamaz.");
                 return;
             }
 
@@ -180,9 +180,9 @@ public static class Vending
             Reject(buyer, "buy", itemID, goods?.Item.TypeID ?? 0, reason);
             await Talk.NoticeAsync(buyer, reason switch
             {
-                "inventory_full" => "Your inventory is full.",
-                "not_enough_money" => goods.ConquerPoints ? "You don't have enough Conquer Points." : "You don't have enough silver.",
-                _ => "That item is no longer for sale.",
+                "inventory_full" => "Envanterin dolu.",
+                "not_enough_money" => goods.ConquerPoints ? "Yeterli Fetih Puanın yok." : "Yeterli gümüşün yok.",
+                _ => "O item artık satılık değil.",
             });
             return;
         }
@@ -225,7 +225,7 @@ public static class Vending
         await owner.SendAsync(MsgItem.BoothUnlisted(item.ItemID, booth.ID));
         await owner.SendAsync(MsgItem.Removed(item.ItemID));
         var name = Kernel.ItemTypes.TryGet(item.TypeID, out var type) ? type.Name : item.TypeID.ToString();
-        await Talk.NoticeAsync(owner, $"{buyer.Character.Name} bought your {name} for {goods.Price} {Currency(goods.ConquerPoints)}.");
+        await Talk.NoticeAsync(owner, $"{buyer.Character.Name}, {name} itemini {goods.Price} {Currency(goods.ConquerPoints)} karşılığında aldı.");
         LogEvents.For(typeof(Vending), LogEvents.BoothSold).Information(
             "{Name} bought item {ItemId} (type {TypeId}) from {Owner}'s booth {BoothId} for {Price} {Currency}",
             buyer.Character.Name, item.ItemID, item.TypeID, owner.Character?.Name, booth.ID, goods.Price,

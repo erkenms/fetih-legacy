@@ -39,14 +39,14 @@ public static class AccountRules
 
     public static string Explain(string reason) => reason switch
     {
-        "invalid_username" => "The account name must be an email address of at most " +
-            $"{MaxUsernameLength} characters, like player@example.com.",
-        "invalid_password" => $"The password must be {MinPasswordLength} to " +
-            $"{MaxPasswordLength} characters long, using English letters, digits, " +
-            "spaces and symbols.",
-        "username_taken" => "An account with this email address already exists " +
-            "(capital letters don't make a different address).",
-        "unknown_account" => "There is no account with this email address.",
+        "invalid_username" => "Hesap adı en çok " +
+            $"{MaxUsernameLength} karakterlik bir e-posta adresi olmalı, örneğin oyuncu@ornek.com.",
+        "invalid_password" => $"Şifre {MinPasswordLength} ile " +
+            $"{MaxPasswordLength} karakter arası olmalı; İngilizce harf, rakam, " +
+            "boşluk ve sembol kullanılabilir.",
+        "username_taken" => "Bu e-posta adresiyle bir hesap zaten var " +
+            "(büyük harfler farklı bir adres yapmaz).",
+        "unknown_account" => "Bu e-posta adresiyle bir hesap yok.",
         _ => reason
     };
 }

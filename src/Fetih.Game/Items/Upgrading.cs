@@ -41,11 +41,11 @@ public static class Upgrading
 
     public static string Explain(string reason, int cost = 0, uint gemType = 0) => reason switch
     {
-        "nothing_worn" => "You aren't wearing anything there.",
-        "max" => "That item can't be upgraded any further.",
-        "above_level" => "You can't upgrade an item past your own level.",
-        "no_gems" => $"You need {cost} {(gemType == Meteor ? "meteors" : "dragonballs")} for that.",
-        _ => "That can't be upgraded.",
+        "nothing_worn" => "Orada giydiğin bir şey yok.",
+        "max" => "O item daha fazla yükseltilemez.",
+        "above_level" => "Bir itemi kendi seviyenin üstüne yükseltemezsin.",
+        "no_gems" => $"Bunun için {cost} {(gemType == Meteor ? "meteor" : "ejder topu")} gerekir.",
+        _ => "O yükseltilemez.",
     };
 
     // Pays the gems and upgrades the gear; why not if it can't
@@ -96,17 +96,17 @@ public static class Upgrading
             return RejectDegrade(client, itemID, "not_found");
         if (item.Amount < item.AmountLimit)
         {
-            await Chat.Talk.NoticeAsync(client, "You must repair this equipment, first!");
+            await Chat.Talk.NoticeAsync(client, "Önce bu ekipmanı tamir etmelisin!");
             return RejectDegrade(client, itemID, "needs_repair");
         }
         if (LowestLevel(item.TypeID) is not ItemType lowest)
         {
-            await Chat.Talk.NoticeAsync(client, "This equipment can't be degraded!");
+            await Chat.Talk.NoticeAsync(client, "Bu ekipman düşürülemez!");
             return RejectDegrade(client, itemID, "lowest");
         }
         if (character.Jewels < DegradeCPs)
         {
-            await Chat.Talk.NoticeAsync(client, "You don't have enough CPs!");
+            await Chat.Talk.NoticeAsync(client, "Yeterli FP'n yok!");
             return RejectDegrade(client, itemID, "no_cps");
         }
 

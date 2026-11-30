@@ -128,22 +128,22 @@ public static class FlowerRanking
         var sender = client.Character;
         if (client.Life.Dead)
         {
-            await RejectAsync(client, msg.TargetID, "dead", "You cannot send flowers while dead.");
+            await RejectAsync(client, msg.TargetID, "dead", "Ölüyken çiçek gönderemezsin.");
             return;
         }
         if (Requirements.Gender(sender.Mesh) != MaleGender)
         {
-            await RejectAsync(client, msg.TargetID, "not_male", "Only male characters can send flowers.");
+            await RejectAsync(client, msg.TargetID, "not_male", "Yalnızca erkek karakterler çiçek gönderebilir.");
             return;
         }
         if (!Kernel.Players.TryGet(msg.TargetID, out var target) || target.Character == null)
         {
-            await RejectAsync(client, msg.TargetID, "target_offline", "That player is not online.");
+            await RejectAsync(client, msg.TargetID, "target_offline", "O oyuncu çevrimiçi değil.");
             return;
         }
         if (Requirements.Gender(target.Character.Mesh) != FemaleGender)
         {
-            await RejectAsync(client, msg.TargetID, "target_not_female", "You can only send flowers to female characters.");
+            await RejectAsync(client, msg.TargetID, "target_not_female", "Yalnızca kadın karakterlere çiçek gönderebilirsin.");
             return;
         }
 
@@ -157,7 +157,7 @@ public static class FlowerRanking
         {
             if (sender.FlowerSentDay == today)
             {
-                await RejectAsync(client, msg.TargetID, "daily_used", "You have already sent your free flowers today.");
+                await RejectAsync(client, msg.TargetID, "daily_used", "Bugünkü bedava çiçeklerini zaten gönderdin.");
                 return;
             }
             kind = FlowerKind.RedRose;
@@ -169,12 +169,12 @@ public static class FlowerRanking
             consumed = client.Inventory?.Find(msg.ItemID);
             if (consumed == null)
             {
-                await RejectAsync(client, msg.TargetID, "item_missing", "Flower item not found.");
+                await RejectAsync(client, msg.TargetID, "item_missing", "Çiçek itemi bulunamadı.");
                 return;
             }
             if (!FlowerBoard.TryParseFlowerItem(consumed.TypeID, Kernel.ItemTypes, out kind, out amount))
             {
-                await RejectAsync(client, msg.TargetID, "not_flower", "That item is not a flower.");
+                await RejectAsync(client, msg.TargetID, "not_flower", "O item çiçek değil.");
                 return;
             }
             isFree = false;

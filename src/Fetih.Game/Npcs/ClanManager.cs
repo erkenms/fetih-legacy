@@ -18,22 +18,22 @@ public static class ClanManager
         switch (talk.Option)
         {
             case 0:
-                talk.Text("A clan is a family of friends who fight side by side. What can I do for you?");
+                talk.Text("Klan, omuz omuza savaşan arkadaşlardan oluşan bir ailedir. Senin için ne yapabilirim?");
                 if (membership == null)
-                    talk.Choice("Create a clan.", Create);
+                    talk.Choice("Klan kur.", Create);
                 else if (membership.Member.Rank == ClanRank.Leader)
-                    talk.Choice("Disband my clan.", Disband);
-                await talk.Choice("Just passing by.", MsgTaskDialog.NoOption).Face(Face).ShowAsync();
+                    talk.Choice("Klanımı dağıt.", Disband);
+                await talk.Choice("Sadece geçiyordum.", MsgTaskDialog.NoOption).Face(Face).ShowAsync();
                 return;
 
             case Create:
                 if (client.Character.Level < Clans.CreateLevel)
-                    await Say(talk, $"You must reach level {Clans.CreateLevel} to create a clan.");
+                    await Say(talk, $"Klan kurmak için seviye {Clans.CreateLevel}'e ulaşmalısın.");
                 else
-                    await talk.Text($"Creating a clan costs {CostText} silver, and {FundText} of it becomes " +
-                            "the clan fund. What will your clan be called?")
-                        .TextBox("Clan name", NameTyped, Guilds.MaxNameLength)
-                        .Choice("Let me think it over.", MsgTaskDialog.NoOption)
+                    await talk.Text($"Klan kurmak {CostText} gümüş tutar; bunun {FundText} gümüşü " +
+                            "klan fonu olur. Klanının adı ne olacak?")
+                        .TextBox("Klan adı", NameTyped, Guilds.MaxNameLength)
+                        .Choice("Bir düşüneyim.", MsgTaskDialog.NoOption)
                         .Face(Face).ShowAsync();
                 return;
 
@@ -41,25 +41,25 @@ public static class ClanManager
                 var reason = await Clans.CreateAsync(client, talk.Input);
                 await Say(talk, reason switch
                 {
-                    null => "Your clan has been set up. Invite your friends to join it!",
-                    "level" => $"You must reach level {Clans.CreateLevel} to create a clan.",
-                    "in_clan" => "You are already in a clan.",
-                    "silver" => $"You need {CostText} silver to create a clan.",
-                    "name_taken" => "That name is already taken.",
-                    _ => $"That name can't be used. Use 2 to {Guilds.MaxNameLength} letters or digits, without spaces.",
+                    null => "Klanın kuruldu. Arkadaşlarını katılmaya davet et!",
+                    "level" => $"Klan kurmak için seviye {Clans.CreateLevel}'e ulaşmalısın.",
+                    "in_clan" => "Zaten bir klandasın.",
+                    "silver" => $"Klan kurmak için {CostText} gümüş gerekir.",
+                    "name_taken" => "Bu isim zaten alınmış.",
+                    _ => $"Bu isim kullanılamaz. Boşluksuz, 2 ile {Guilds.MaxNameLength} arası harf ya da rakam kullan.",
                 });
                 return;
 
             case Disband:
-                await talk.Text("Are you sure you want to disband your clan?")
-                    .Choice("Yes, disband it.", ConfirmDisband)
-                    .Choice("I changed my mind.", MsgTaskDialog.NoOption)
+                await talk.Text("Klanını dağıtmak istediğine emin misin?")
+                    .Choice("Evet, dağıt.", ConfirmDisband)
+                    .Choice("Fikrimi değiştirdim.", MsgTaskDialog.NoOption)
                     .Face(Face).ShowAsync();
                 return;
 
             case ConfirmDisband:
                 if (await Clans.DisbandAsync(client) != null)
-                    await Say(talk, "Only the clan leader can disband the clan.");
+                    await Say(talk, "Klanı yalnızca klan lideri dağıtabilir.");
                 else
                     client.ActiveNpc = 0;
                 return;
@@ -68,7 +68,7 @@ public static class ClanManager
 
     private static Task Say(NpcTalk talk, string text) => talk
         .Text(text)
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
         .Face(Face)
         .ShowAsync();
 }

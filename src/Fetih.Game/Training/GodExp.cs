@@ -81,7 +81,7 @@ public static class GodExp
         uint units = online ? character.OnlineTrainingExp : character.BlessedHuntingExp;
         if (client.Life.Dead)
         {
-            await Talk.NoticeAsync(client, "You can't get Heaven Blessing EXP while dead.");
+            await Talk.NoticeAsync(client, "Ölüyken Göksel Kutsama Tcrb'si alamazsın.");
             return Reject(client, kind, "dead");
         }
         if (units == 0)

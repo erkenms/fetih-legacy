@@ -193,10 +193,10 @@ public static class GuildRewards
                 client.Character.Name, add.ConquerPoints, add.Silver, guild?.Name, msg.Event, reason);
             string text = reason switch
             {
-                "minimum" => "Rewards should more than 100",
-                "funds" => "Insufficient Guild Funds",
-                "not_leader" => "Only the guild leader can set the reward.",
-                "no_guild" => "You are not in a guild.",
+                "minimum" => "Ödül 100'den fazla olmalı",
+                "funds" => "Yetersiz Lonca Fonu",
+                "not_leader" => "Ödülü yalnızca lonca lideri ayarlayabilir.",
+                "no_guild" => "Bir loncada değilsin.",
                 _ => null,
             };
             if (text != null)
@@ -375,7 +375,7 @@ public static class GuildRewards
                     bool paid = (share.Silver == 0 || await Progress.ChangeSilverAsync(client, (long)share.Silver, "guild_reward")) &
                         (share.ConquerPoints == 0 || await Progress.ChangeConquerPointsAsync(client, share.ConquerPoints, "guild_reward"));
                     await Talk.NoticeAsync(client,
-                        $"You received {share.ConquerPoints} CPs and {share.Silver} silver from your guild's reward for your {share.Exploits} exploits.");
+                        $"{share.Exploits} başarın için loncanın ödülünden {share.ConquerPoints} FP ve {share.Silver} gümüş aldın.");
                     return paid;
                 },
                 async saved =>

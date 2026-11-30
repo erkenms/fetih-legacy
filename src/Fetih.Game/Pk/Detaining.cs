@@ -102,9 +102,9 @@ public static class Detaining
 
         string itemName = Kernel.ItemTypes.TryGet(item.TypeID, out var type) ? type.Name : "equipment";
         await Talk.NoticeAsync(victim,
-            $"Your {itemName} has been detained by {killerCharacter.Name}! You can redeem it at the PrizeOfficer in Market for {entry.Cost} CPs within 7 days.");
+            $"{itemName} itemine {killerCharacter.Name} el koydu! 7 gün içinde Market'teki Ödül Memuru'ndan {entry.Cost} FP karşılığında geri alabilirsin.");
         await Talk.NoticeAsync(killer,
-            $"You detained {victimCharacter.Name}'s {itemName}! Claim your prize at the PrizeOfficer in Market.");
+            $"{victimCharacter.Name} adlı oyuncunun {itemName} itemine el koydun! Ödülünü Market'teki Ödül Memuru'ndan al.");
 
         LogEvents.For(typeof(Detaining), LogEvents.PkDetained).Information(
             "{Victim} lost {ItemName} (item {ItemId}, detain {DetainId}) to {Hunter} for {Cost} CPs",
@@ -170,25 +170,25 @@ public static class Detaining
         if (entry == null || entry.TargetID != client.ID || entry.Redeemed || item == null)
         {
             Reject(client, "redeem", detainID, "not_found");
-            await Talk.NoticeAsync(client, "Failed to redeem.");
+            await Talk.NoticeAsync(client, "Geri alınamadı.");
             return;
         }
         if (IsExpired(entry, now))
         {
             Reject(client, "redeem", detainID, "expired");
-            await Talk.NoticeAsync(client, "Failed. It's expired.");
+            await Talk.NoticeAsync(client, "Başarısız. Süresi dolmuş.");
             return;
         }
         if (client.Inventory.FreeSlots == 0)
         {
             Reject(client, "redeem", detainID, "inventory_full");
-            await Talk.NoticeAsync(client, "No space in your inventory.");
+            await Talk.NoticeAsync(client, "Envanterinde yer yok.");
             return;
         }
         if (character.Jewels < entry.Cost)
         {
             Reject(client, "redeem", detainID, "not_enough_cps");
-            await Talk.NoticeAsync(client, "Not enough CPs.");
+            await Talk.NoticeAsync(client, "Yeterli FP yok.");
             return;
         }
 
@@ -209,7 +209,7 @@ public static class Detaining
         client.Inventory.Add(item);
         await client.SendAsync(new MsgItemInfo(item, MsgItemInfo.ItemAction.Add));
         await client.SendAsync(MsgDetainItemUpdate.Remove(MsgDetainItemUpdate.DetainPage, detainID));
-        await Talk.NoticeAsync(client, "Equipment successfully redeemed!");
+        await Talk.NoticeAsync(client, "Ekipman başarıyla geri alındı!");
 
         if (Kernel.Players.TryGet(entry.HunterID, out var hunter))
         {
@@ -219,7 +219,7 @@ public static class Detaining
             await hunter.SendAsync(MsgDetainItemUpdate.Remove(MsgDetainItemUpdate.RewardPage, detainID));
             await hunter.SendAsync(FromItem(entry, null, DetainMode.ReadyToClaim, days, (int)entry.Cost));
             await Talk.NoticeAsync(hunter,
-                $"{character.Name} redeemed their detained equipment! Claim your {entry.Cost} CPs at the PrizeOfficer in Market.");
+                $"{character.Name} el konulan ekipmanını geri aldı! {entry.Cost} FP'ni Market'teki Ödül Memuru'ndan al.");
         }
 
         LogEvents.For(typeof(Detaining), LogEvents.PkRedeemed).Information(
@@ -251,7 +251,7 @@ public static class Detaining
             }
             await Progress.ChangeConquerPointsAsync(client, entry.Cost, "detain_ransom");
             await client.SendAsync(MsgDetainItemUpdate.Remove(MsgDetainItemUpdate.RewardPage, detainID));
-            await Talk.NoticeAsync(client, "Ransom successfully claimed!");
+            await Talk.NoticeAsync(client, "Fidye başarıyla alındı!");
 
             LogEvents.For(typeof(Detaining), LogEvents.PkClaimed).Information(
                 "{Name} claimed {Cost} CPs ransom (detain {DetainId}) from {Target}",
@@ -262,7 +262,7 @@ public static class Detaining
         if (!IsExpired(entry, now))
         {
             Reject(client, "claim", detainID, "not_expired");
-            await Talk.NoticeAsync(client, "Failed. It's neither expired nor been redeemed.");
+            await Talk.NoticeAsync(client, "Başarısız. Süresi dolmadı, geri de alınmadı.");
             return;
         }
         if (item == null)
@@ -274,7 +274,7 @@ public static class Detaining
         if (client.Inventory.FreeSlots == 0)
         {
             Reject(client, "claim", detainID, "inventory_full");
-            await Talk.NoticeAsync(client, "No space in your inventory.");
+            await Talk.NoticeAsync(client, "Envanterinde yer yok.");
             return;
         }
 
@@ -296,7 +296,7 @@ public static class Detaining
         client.Inventory.Add(item);
         await client.SendAsync(new MsgItemInfo(item, MsgItemInfo.ItemAction.Add));
         await client.SendAsync(MsgDetainItemUpdate.Remove(MsgDetainItemUpdate.RewardPage, detainID));
-        await Talk.NoticeAsync(client, "Equipment successfully claimed!");
+        await Talk.NoticeAsync(client, "Ekipman başarıyla alındı!");
 
         if (Kernel.Players.TryGet(entry.TargetID, out var target))
             await target.SendAsync(MsgDetainItemUpdate.Remove(MsgDetainItemUpdate.DetainPage, detainID));
@@ -318,12 +318,12 @@ public static class Detaining
                 await talk.OpenWindowAsync(MsgAction.Window.DetainClaim);
                 return;
         }
-        await talk.Text("The red/black name can redeem their detained equipment within 7 days. The CPs they pay " +
-                "for their guilt will be rewarded to the one who killed them. If they do not pay, the equipment " +
-                "detained will be given to the one who killed them as rewards.")
-            .Choice("I want to redeem my equipment.", RedeemOption)
-            .Choice("I want to claim my rewards.", ClaimOption)
-            .Choice("What?", MsgTaskDialog.NoOption)
+        await talk.Text("Kırmızı/siyah isimli oyuncu el konulan ekipmanını 7 gün içinde geri alabilir. Suçu için ödediği " +
+                "FP onu öldürene verilir. Ödemezse el konulan ekipman " +
+                "onu öldürene ödül olarak verilir.")
+            .Choice("Ekipmanımı geri almak istiyorum.", RedeemOption)
+            .Choice("Ödüllerimi almak istiyorum.", ClaimOption)
+            .Choice("Ne?", MsgTaskDialog.NoOption)
             .Face(PrizeOfficerFace).ShowAsync();
     }
 

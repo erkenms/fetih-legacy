@@ -33,7 +33,7 @@ public static class NameChange
         if (character.NameChanged)
         {
             Reject(character.Name, newName, "already_used");
-            await Talk.NoticeAsync(client, "You can't change your name more than once!");
+            await Talk.NoticeAsync(client, "İsmini birden fazla değiştiremezsin!");
             await client.SendAsync(MsgChangeName.Close());
             return "already_used";
         }
@@ -41,21 +41,21 @@ public static class NameChange
         if (CharacterRules.CheckName(newName) is string nameError)
         {
             Reject(character.Name, newName, nameError);
-            await Talk.NoticeAsync(client, "Invalid name. Use 4 to 15 ASCII characters without spaces.");
+            await Talk.NoticeAsync(client, "Geçersiz isim. Boşluksuz 4 ile 15 arası ASCII karakter kullan.");
             return nameError;
         }
 
         if (string.Equals(newName, character.Name, StringComparison.OrdinalIgnoreCase))
         {
             Reject(character.Name, newName, "same_name");
-            await Talk.NoticeAsync(client, "Your name has not been changed!");
+            await Talk.NoticeAsync(client, "İsmin değiştirilmedi!");
             return "same_name";
         }
 
         if (character.Jewels < CostCPs)
         {
             Reject(character.Name, newName, "no_cps");
-            await Talk.NoticeAsync(client, $"You don't have the {CostCPs} CPs to change your name!");
+            await Talk.NoticeAsync(client, $"İsmini değiştirmek için gereken {CostCPs} FP sende yok!");
             return "no_cps";
         }
 
@@ -87,7 +87,7 @@ public static class NameChange
 
         await client.SendAsync(MsgChangeName.Success());
         await Talk.NoticeAsync(client,
-            $"Your name has been changed to {newName}. Please log out and back in to see your new name.");
+            $"İsmin {newName} olarak değiştirildi. Yeni ismini görmek için çıkış yapıp tekrar gir.");
 
         LogEvents.For(typeof(NameChange), LogEvents.CharacterRenamed).Information(
             "{OldName} changed name to {Name} (character {CharacterId}, cost {Cost} CPs)",

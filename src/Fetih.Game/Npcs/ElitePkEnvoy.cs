@@ -17,15 +17,15 @@ public static class ElitePkEnvoy
         switch (talk.Option)
         {
             case 0:
-                talk.Text("The Elite PK Tournament is held every week. The best fighters of each level group " +
-                    "battle it out until only the champion is left. " + ScheduleText(group));
+                talk.Text("Elit OÖ Turnuvası her hafta yapılır. Her seviye grubunun en iyi savaşçıları " +
+                    "yalnızca şampiyon kalana kadar savaşır. " + ScheduleText(group));
                 if (ElitePk.PhaseOf(group) == ElitePk.Phase.SignUp)
-                    talk.Choice("Sign me up!", SignUp);
+                    talk.Choice("Beni yaz!", SignUp);
                 var reward = ElitePk.RewardOf(client.ID);
                 if (reward != null && !reward.Claimed)
-                    talk.Choice("Claim my prize.", Claim);
-                await talk.Choice("Tell me the rules.", Rules)
-                    .Choice("Just passing by.", MsgTaskDialog.NoOption)
+                    talk.Choice("Ödülümü al.", Claim);
+                await talk.Choice("Kuralları anlat.", Rules)
+                    .Choice("Sadece geçiyordum.", MsgTaskDialog.NoOption)
                     .Face(Face).ShowAsync();
                 return;
 
@@ -34,12 +34,12 @@ public static class ElitePkEnvoy
                 if (refused != null)
                     await Say(talk, refused switch
                     {
-                        "started" => "The tournament of your level group has already started. No entry is allowed now.",
-                        "signed_up" => "You have already signed up.",
-                        "dead" => "You can't sign up while you are dead.",
-                        "qualifier" => "Quit the Arena Qualifier first.",
-                        "team_pk" => "You are taking part in a team tournament.",
-                        _ => "Sign-up isn't open now. " + ScheduleText(group),
+                        "started" => "Seviye grubunun turnuvası zaten başladı. Artık giriş yok.",
+                        "signed_up" => "Zaten yazıldın.",
+                        "dead" => "Ölüyken yazılamazsın.",
+                        "qualifier" => "Önce Arena Nitelendiricisi'nden çık.",
+                        "team_pk" => "Bir takım turnuvasına katılıyorsun.",
+                        _ => "Kayıtlar şu an açık değil. " + ScheduleText(group),
                     });
                 return;
 
@@ -50,22 +50,22 @@ public static class ElitePkEnvoy
                 {
                     null => rank switch
                     {
-                        1 => "Congratulations, champion! Here is your prize.",
-                        2 => "Congratulations on second place! Here is your prize.",
-                        3 => "Congratulations on third place! Here is your prize.",
-                        _ => "Congratulations on making the final eight! Here is your prize.",
+                        1 => "Tebrikler şampiyon! İşte ödülün.",
+                        2 => "İkincilik için tebrikler! İşte ödülün.",
+                        3 => "Üçüncülük için tebrikler! İşte ödülün.",
+                        _ => "Son sekize kaldığın için tebrikler! İşte ödülün.",
                     },
-                    "claimed" => "You have already claimed your prize.",
-                    "inventory_full" => "Please make room in your inventory first.",
-                    _ => "You have no prize to claim. The final eight of each tournament can claim theirs until the next one opens.",
+                    "claimed" => "Ödülünü zaten aldın.",
+                    "inventory_full" => "Lütfen önce envanterinde yer aç.",
+                    _ => "Alacak ödülün yok. Her turnuvanın son sekizi ödüllerini bir sonraki turnuva açılana kadar alabilir.",
                 });
                 return;
 
             case Rules:
-                await Say(talk, "Wait in the waiting room until your matches begin; leaving it forfeits. Each match " +
-                    "lasts 3 minutes, and 5 minutes once the final eight are left. If nobody falls, the one who " +
-                    "dealt more damage wins. Every match earns you an Elite PK EXP Pack and 1,000 Honor Points. " +
-                    "Lose once and you're out.");
+                await Say(talk, "Maçların başlayana kadar bekleme odasında bekle; çıkmak hükmen yenilgidir. Her maç " +
+                    "3 dakika, son sekiz kalınca 5 dakika sürer. Kimse düşmezse " +
+                    "daha çok hasar veren kazanır. Her maç sana bir Elit OÖ Tcrb Paketi ve 1.000 Onur Puanı kazandırır. " +
+                    "Bir kez kaybeden elenir.");
                 return;
         }
     }
@@ -73,19 +73,19 @@ public static class ElitePkEnvoy
     private static string ScheduleText(int group)
     {
         if (ElitePk.PhaseOf(group) == ElitePk.Phase.SignUp)
-            return $"Sign-up for the {ElitePk.GroupNames[group]} group is open now!";
+            return $"{ElitePk.GroupNames[group]} grubunun kayıtları şu an açık!";
         if (ElitePk.PhaseOf(group) == ElitePk.Phase.Running)
-            return $"The {ElitePk.GroupNames[group]} group is fighting now.";
+            return $"{ElitePk.GroupNames[group]} grubu şu an savaşıyor.";
         var ev = ElitePk.EventOf(group);
         if (ev == null)
             return string.Empty;
         var next = EventSchedule.NextSignUp(ev, Clock.Local(DateTime.UtcNow));
-        return $"The {ElitePk.GroupNames[group]} group signs up from {next:dddd HH:mm}.";
+        return $"{ElitePk.GroupNames[group]} grubunun kayıtları {next?.ToString("dddd HH:mm", new System.Globalization.CultureInfo("tr-TR"))} itibarıyla açılır.";
     }
 
     private static Task Say(NpcTalk talk, string text) => talk
         .Text(text)
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
         .Face(Face)
         .ShowAsync();
 }

@@ -709,7 +709,7 @@ public static class Qualifier
             await client.SendAsync(new MsgQualifyingInteractive(QualifierAction.Quit));
             await SendDetailsAsync(client);
             await Talk.NoticeAsync(client,
-                "You did not accept the challenge in time and were removed from the waiting list.");
+                "Meydan okumayı zamanında kabul etmediğin için bekleme listesinden çıkarıldın.");
         }
     }
 
@@ -756,7 +756,7 @@ public static class Qualifier
             Kernel.Post(loser, () => GiveBonusesAsync(loser, result.LoserBonuses));
 
         var news = new MsgTalk(0, MsgTalk.TalkChannel.Qualifier,
-            $"{result.Winner.Name} has defeated {result.Loser.Name} in the Qualifier and currently ranks {result.Winner.Rank}.");
+            $"{result.Winner.Name}, Nitelendirici'de {result.Loser.Name} adlı oyuncuyu yendi ve şu an {result.Winner.Rank}. sırada.");
         foreach (var player in Kernel.Players.Values.ToList())
             if (player.Character != null)
                 await player.SendAsync(news);
@@ -766,12 +766,12 @@ public static class Qualifier
     private static async Task GiveBonusesAsync(Client client, int bonuses)
     {
         await Talk.NoticeAsync(client,
-            $"You received {ArenaRecord.HonorBonus * bonuses} Honor Points in the Qualifier.");
+            $"Nitelendirici'de {ArenaRecord.HonorBonus * bonuses} Onur Puanı aldın.");
         if (!Kernel.ItemTypes.TryGet(ExpBallType, out var ball))
             return;
         for (int i = 0; i < bonuses; i++)
             if (await Items.ItemActions.GiveAsync(client, ball, "qualifier") == null)
-                await Talk.NoticeAsync(client, "Your inventory is full; the EXP Ball is lost.");
+                await Talk.NoticeAsync(client, "Envanterin dolu; Tcrb Topu kayboldu.");
     }
 
     private static async Task RejectAsync(Client client, string kind, string reason)
@@ -780,15 +780,15 @@ public static class Qualifier
             "{Name} can't {Kind} in the qualifier: {Reason}", client.Character?.Name, kind, reason);
         string notice = reason switch
         {
-            "level" => "Only level 40+ players can sign up for the Qualifier.",
-            "no_points" => "You don't have enough Arena Points to sign up. Please pay silver to buy some.",
-            "jail" => "You can't sign up for the Qualifier in jail.",
-            "in_match" => "You are already in a Qualifier match.",
-            "tournament" => "You can't join the Arena during the Elite PK Tournament.",
-            "team_pk" => "You can't enter the Arena during the Team PK Tournament.",
-            "no_arena_map" => "The Qualifier is closed.",
-            "silver" => "Sorry, you don't have enough silver.",
-            "enough_points" => $"You can only buy Arena Points up to {PointsForSale}.",
+            "level" => "Nitelendirici'ye yalnızca seviye 40 ve üstü oyuncular yazılabilir.",
+            "no_points" => "Yazılmak için yeterli Arena Puanın yok. Lütfen gümüşle biraz al.",
+            "jail" => "Hapisteyken Nitelendirici'ye yazılamazsın.",
+            "in_match" => "Zaten bir Nitelendirici maçındasın.",
+            "tournament" => "Elit OÖ Turnuvası sırasında Arena'ya katılamazsın.",
+            "team_pk" => "Takım OÖ Turnuvası sırasında Arena'ya giremezsin.",
+            "no_arena_map" => "Nitelendirici kapalı.",
+            "silver" => "Kusura bakma, yeterli gümüşün yok.",
+            "enough_points" => $"En çok {PointsForSale} Arena Puanı alabilirsin.",
             _ => null,
         };
         if (notice != null)
@@ -871,7 +871,7 @@ public static class Qualifier
         foreach (var (record, rank, honor) in awarded)
             if (Kernel.Players != null && Kernel.Players.TryGet(record.ID, out var client) && client.Character != null)
                 Kernel.Post(client, () => Talk.NoticeAsync(client,
-                    $"You ranked {rank} in the Qualifier season and received {honor} Honor Points."));
+                    $"Nitelendirici sezonunu {rank}. bitirdin ve {honor} Onur Puanı aldın."));
     }
 
     private static List<DbArena> ResetLocked(uint day, bool all)

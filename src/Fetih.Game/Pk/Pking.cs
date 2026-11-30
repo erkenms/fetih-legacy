@@ -137,10 +137,10 @@ public static class Pking
 
     private static string Describe(PkMode mode) => mode switch
     {
-        PkMode.Free => "Free PK mode. You can attack monsters and all players.",
-        PkMode.Peace => "Peace mode. You can only attack monsters.",
-        PkMode.Team => "Team PK mode. You can attack monsters and all players except your teammates and friends.",
-        _ => "Capture mode. You can only attack monsters, black-name and flashing players.",
+        PkMode.Free => "Serbest OÖ modu. Canavarlara ve tüm oyunculara saldırabilirsin.",
+        PkMode.Peace => "Barış modu. Yalnızca canavarlara saldırabilirsin.",
+        PkMode.Team => "Takım OÖ modu. Takım arkadaşların ve arkadaşların dışında canavarlara ve tüm oyunculara saldırabilirsin.",
+        _ => "Yakalama modu. Yalnızca canavarlara, siyah isimli ve yanıp sönen oyunculara saldırabilirsin.",
     };
 
     public static async Task ChangePointsAsync(Client client, int amount, string reason)

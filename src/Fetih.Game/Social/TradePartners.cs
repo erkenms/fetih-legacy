@@ -96,9 +96,9 @@ public static class TradePartners
             Reject(client, "request", targetID, reason);
             string notice = reason switch
             {
-                "already_partners" => "Sorry, you are already trade partners.",
+                "already_partners" => "Kusura bakma, zaten ticaret ortağısınız.",
                 "list_full" => $"Sorry, you've had {MaxPartners} trade partners. You can't have more.",
-                "their_list_full" => $"{target.Character.Name} can't have more trade partners.",
+                "their_list_full" => $"{target.Character.Name} daha fazla ticaret ortağı edinemez.",
                 _ => null,
             };
             if (notice != null)
@@ -116,7 +116,7 @@ public static class TradePartners
         client.PartnerRequest = target.ID;
         await target.SendAsync(new MsgRelation(client.Character, target.ID));
         await target.SendAsync(new MsgTradeBuddy(PartnerAction.Request, client.ID, client.Character.Name, true));
-        await Talk.NoticeAsync(client, "Trade partner request sent.");
+        await Talk.NoticeAsync(client, "Ticaret ortaklığı isteği gönderildi.");
         LogEvents.For(typeof(TradePartners), LogEvents.TradePartnerRequested).Information(
             "{Name} asked {Partner} to be trade partners", client.Character.Name, target.Character.Name);
     }
@@ -131,7 +131,7 @@ public static class TradePartners
         }
         asker.PartnerRequest = 0;
         await asker.SendAsync(new MsgTradeBuddy(PartnerAction.Reject, client.ID, client.Character.Name, true));
-        await Talk.NoticeAsync(asker, $"{client.Character.Name} has rejected to be your trade partner.");
+        await Talk.NoticeAsync(asker, $"{client.Character.Name} ticaret ortağın olmayı reddetti.");
         Reject(asker, "request", client.ID, "refused");
     }
 
@@ -149,8 +149,8 @@ public static class TradePartners
 
         await asker.SendAsync(new MsgTradeBuddy(PartnerAction.Add, accepter.ID, forAsker.Name, true, forAsker.TrialMinutes(now)));
         await accepter.SendAsync(new MsgTradeBuddy(PartnerAction.Add, asker.ID, forAccepter.Name, true, forAccepter.TrialMinutes(now)));
-        await Talk.NoticeAsync(asker, $"{accepter.Character.Name} has agreed to be your trade partner. You will be formal partners after 3 days' trial.");
-        await Talk.NoticeAsync(accepter, $"{asker.Character.Name} has agreed to be your trade partner. You will be formal partners after 3 days' trial.");
+        await Talk.NoticeAsync(asker, $"{accepter.Character.Name} ticaret ortağın olmayı kabul etti. 3 günlük denemeden sonra resmi ortak olacaksınız.");
+        await Talk.NoticeAsync(accepter, $"{asker.Character.Name} ticaret ortağın olmayı kabul etti. 3 günlük denemeden sonra resmi ortak olacaksınız.");
         LogEvents.For(typeof(TradePartners), LogEvents.TradePartnerAdded).Information(
             "{Name} and {Partner} became trade partners (characters {CharacterId} and {PartnerId})",
             asker.Character.Name, accepter.Character.Name, asker.ID, accepter.ID);
@@ -171,7 +171,7 @@ public static class TradePartners
         {
             other.TradePartners.TryRemove(client.ID, out _);
             await other.SendAsync(new MsgTradeBuddy(PartnerAction.Break, client.ID, client.Character.Name, true));
-            await Talk.NoticeAsync(other, $"{client.Character.Name} broke the trade partnership with you.");
+            await Talk.NoticeAsync(other, $"{client.Character.Name} seninle ticaret ortaklığını bozdu.");
         }
         LogEvents.For(typeof(TradePartners), LogEvents.TradePartnerRemoved).Information(
             "{Name} broke the trade partnership with {Partner} (characters {CharacterId} and {PartnerId})",

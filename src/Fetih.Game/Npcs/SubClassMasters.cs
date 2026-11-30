@@ -19,7 +19,7 @@ public static class SubClassMasters
     {
         if (!Kernel.SubClasses.TryGetByNpc(talk.Npc.NpcID, out var def))
         {
-            await SayAsync(talk, "Sub-classes are not available right now.");
+            await SayAsync(talk, "Alt sınıflar şu an kullanılamıyor.");
             return;
         }
 
@@ -28,7 +28,7 @@ public static class SubClassMasters
             string reason = await SubClasses.LearnAsync(talk.Client, def.Id);
             if (reason == null)
             {
-                await SayAsync(talk, $"Congratulations! You have joined the {def.Title} sub-class at Phase 1.");
+                await SayAsync(talk, $"Tebrikler! {def.Title} alt sınıfına Evre 1'den katıldın.");
                 return;
             }
             await SayAsync(talk, ExplainLearnFailure(def, reason));
@@ -41,7 +41,7 @@ public static class SubClassMasters
             if (reason == null)
             {
                 talk.Client.SubClasses.TryGet(def.Id, out var updated);
-                await SayAsync(talk, $"Congratulations! You have been promoted to Phase {updated?.Phase ?? 1} {def.Title}.");
+                await SayAsync(talk, $"Tebrikler! Evre {updated?.Phase ?? 1} {def.Title} oldun.");
                 return;
             }
             await SayAsync(talk, ExplainPromoteFailure(talk.Client, def, reason));
@@ -52,8 +52,8 @@ public static class SubClassMasters
         {
             string reason = await SubClasses.ActivateAsync(talk.Client, def.Id);
             await SayAsync(talk, reason == null
-                ? $"You have activated the {def.Title} sub-class."
-                : $"You haven't joined the {def.Title} sub-class yet.");
+                ? $"{def.Title} alt sınıfını etkinleştirdin."
+                : $"Henüz {def.Title} alt sınıfına katılmadın.");
             return;
         }
 
@@ -67,29 +67,29 @@ public static class SubClassMasters
         {
             var p1 = def.Phase(1);
             var req = SubClassTable.LearnItemOf(def.Id);
-            string items = req == null ? "" : $" and bring {req.Count} {req.ItemName}(s)";
+            string items = req == null ? "" : $" ve {req.Count} {req.ItemName} getir";
             return talk
-                .Text($"Welcome! Reach level {p1?.RequiredLevel ?? 70}{items} to join the {def.Title} sub-class.")
-                .Choice($"Join {def.Title}.", Join)
-                .Choice("Not now.", MsgTaskDialog.NoOption)
+                .Text($"Hoş geldin! {def.Title} alt sınıfına katılmak için seviye {p1?.RequiredLevel ?? 70}'e ulaş{items}.")
+                .Choice($"{def.Title} alt sınıfına katıl.", Join)
+                .Choice("Şimdi değil.", MsgTaskDialog.NoOption)
                 .ShowAsync();
         }
 
         bool isActive = client.Character.ActiveSubClass == (byte)def.Id;
         if (entry.Phase >= SubClassTable.MaxPhase)
         {
-            talk.Text($"You are a Phase {entry.Phase} {def.Title} (Level {entry.Level}), the highest phase.");
+            talk.Text($"Evre {entry.Phase} {def.Title} oldun (Seviye {entry.Level}), en yüksek evre bu.");
             if (!isActive)
-                talk.Choice($"Activate {def.Title}.", Activate);
-            return talk.Choice("I see.", MsgTaskDialog.NoOption).ShowAsync();
+                talk.Choice($"{def.Title} alt sınıfını etkinleştir.", Activate);
+            return talk.Choice("Anlıyorum.", MsgTaskDialog.NoOption).ShowAsync();
         }
 
         var next = def.Phase((byte)(entry.Phase + 1));
-        talk.Text($"You are a Phase {entry.Phase} {def.Title} (Level {entry.Level}). {DescribePhaseRequirement(next)}");
-        talk.Choice($"Promote to Phase {entry.Phase + 1}.", Promote);
+        talk.Text($"Evre {entry.Phase} {def.Title} oldun (Seviye {entry.Level}). {DescribePhaseRequirement(next)}");
+        talk.Choice($"Evre {entry.Phase + 1}'e terfi et.", Promote);
         if (!isActive)
-            talk.Choice($"Activate {def.Title}.", Activate);
-        return talk.Choice("Not now.", MsgTaskDialog.NoOption).ShowAsync();
+            talk.Choice($"{def.Title} alt sınıfını etkinleştir.", Activate);
+        return talk.Choice("Şimdi değil.", MsgTaskDialog.NoOption).ShowAsync();
     }
 
     private static string ExplainLearnFailure(SubClassDefinition def, string reason)
@@ -98,24 +98,24 @@ public static class SubClassMasters
         var req = SubClassTable.LearnItemOf(def.Id);
         return reason switch
         {
-            "already_learned" => $"You have already joined the {def.Title} sub-class.",
-            "level" => $"You need to reach level {p1?.RequiredLevel ?? 70} before joining {def.Title}.",
-            "rebirths" => $"You need {p1?.RequiredRebirths ?? 0} rebirth(s) before joining {def.Title}.",
-            "no_item" when req != null => $"Bring me {req.Count} {req.ItemName}(s) to join {def.Title}.",
-            _ => $"You don't meet the requirements to join {def.Title} yet.",
+            "already_learned" => $"Zaten {def.Title} alt sınıfına katıldın.",
+            "level" => $"{def.Title} alt sınıfına katılmadan önce seviye {p1?.RequiredLevel ?? 70}'e ulaşmalısın.",
+            "rebirths" => $"{def.Title} alt sınıfına katılmadan önce {p1?.RequiredRebirths ?? 0} İntibah gerekir.",
+            "no_item" when req != null => $"{def.Title} alt sınıfına katılmak için bana {req.Count} {req.ItemName} getir.",
+            _ => $"{def.Title} alt sınıfına katılma şartlarını henüz karşılamıyorsun.",
         };
     }
 
     private static string ExplainPromoteFailure(Client client, SubClassDefinition def, string reason)
     {
         if (reason == "not_learned")
-            return $"You haven't joined the {def.Title} sub-class yet.";
+            return $"Henüz {def.Title} alt sınıfına katılmadın.";
         if (reason == "max_phase")
-            return $"You have already reached the highest phase of {def.Title}.";
+            return $"Zaten {def.Title} alt sınıfının en yüksek evresine ulaştın.";
         if (client.SubClasses.TryGet(def.Id, out var entry) &&
             def.Phase((byte)(entry.Phase + 1)) is { } next)
             return DescribePhaseRequirement(next);
-        return $"You don't meet the requirements for the next phase of {def.Title}.";
+        return $"{def.Title} alt sınıfının sonraki evresinin şartlarını karşılamıyorsun.";
     }
 
     private static string DescribePhaseRequirement(SubClassPhaseInfo next)
@@ -124,15 +124,15 @@ public static class SubClassMasters
             return string.Empty;
         string rebirths = next.RequiredRebirths switch
         {
-            1 => " (Reborn once)",
-            >= 2 => $" (Reborn {next.RequiredRebirths} times)",
+            1 => " (bir kez İntibah)",
+            >= 2 => $" ({next.RequiredRebirths} kez İntibah)",
             _ => string.Empty,
         };
-        return $"Phase {next.Phase} requires level {next.RequiredLevel}{rebirths} and Sub-Class Level {next.RequiredSubLevel}.";
+        return $"Evre {next.Phase} için seviye {next.RequiredLevel}{rebirths} ve Alt Sınıf Seviyesi {next.RequiredSubLevel} gerekir.";
     }
 
     private static Task SayAsync(NpcTalk talk, string text) => talk
         .Text(text)
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
         .ShowAsync();
 }

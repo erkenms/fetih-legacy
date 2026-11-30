@@ -63,10 +63,10 @@ public class AccountRulesTests
     }
 
     [Theory]
-    [InlineData("invalid_username", "email address")]
-    [InlineData("invalid_password", "6 to 16 characters")]
-    [InlineData("username_taken", "already exists")]
-    [InlineData("unknown_account", "no account")]
+    [InlineData("invalid_username", "e-posta adresi")]
+    [InlineData("invalid_password", "6 ile 16 karakter")]
+    [InlineData("username_taken", "zaten var")]
+    [InlineData("unknown_account", "hesap yok")]
     public void ExplainsEveryReason(string reason, string expected)
     {
         Assert.Contains(expected, AccountRules.Explain(reason));

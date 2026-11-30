@@ -18,16 +18,16 @@ public static class TeamPkManager
         switch (talk.Option)
         {
             case 0:
-                talk.Text($"The {ev.Title} is held every week. Team up with your friends: the top 8 teams of " +
-                    "each level group are handsomely rewarded, and every match gives each fighter EXP and 1,000 " +
-                    "Honor Points. " + ScheduleText(ev, group));
+                talk.Text($"{ev.Title} her hafta yapılır. Arkadaşlarınla takım kur: her seviye grubunun ilk 8 takımı " +
+                    "cömertçe ödüllendirilir, her maçta her savaşçı Tcrb ve 1.000 " +
+                    "Onur Puanı kazanır. " + ScheduleText(ev, group));
                 if (ev.PhaseOf(group) == TeamPk.Phase.SignUp || client.Team?.Leader != client)
-                    talk.Choice("I'm on!", SignUp);
+                    talk.Choice("Varım!", SignUp);
                 var reward = ev.RewardOf(client.ID);
                 if (reward != null && !reward.Claimed)
-                    talk.Choice("I want to claim our prize.", Claim);
-                await talk.Choice("Tell me the rules.", Rules)
-                    .Choice("Not interested.", MsgTaskDialog.NoOption)
+                    talk.Choice("Ödülümüzü almak istiyorum.", Claim);
+                await talk.Choice("Kuralları anlat.", Rules)
+                    .Choice("İlgilenmiyorum.", MsgTaskDialog.NoOption)
                     .Face(Face).ShowAsync();
                 return;
 
@@ -36,14 +36,14 @@ public static class TeamPkManager
                 if (refused != null)
                     await Say(talk, refused switch
                     {
-                        "no_team" => "You have to be in a team. Your team leader signs the team up first.",
-                        "leader_first" => "Your team leader has to sign your team up first.",
-                        "started" => "The tournament has already started. No entry is allowed now.",
-                        "signed_up" => "You have already signed up.",
-                        "level" => "Your level is above your team's level group.",
-                        "dead" => "You can't sign up while you are dead.",
-                        "qualifier" => "Quit the Arena Qualifier and the Elite PK Tournament first.",
-                        _ => "Sign-up isn't open now. " + ScheduleText(ev, group),
+                        "no_team" => "Bir takımda olmalısın. Önce takım liderin takımı yazdırır.",
+                        "leader_first" => "Önce takım liderin takımı yazdırmalı.",
+                        "started" => "Turnuva zaten başladı. Artık giriş yok.",
+                        "signed_up" => "Zaten yazıldın.",
+                        "level" => "Seviyen takımının seviye grubunun üstünde.",
+                        "dead" => "Ölüyken yazılamazsın.",
+                        "qualifier" => "Önce Arena Nitelendiricisi'nden ve Elit OÖ Turnuvası'ndan çık.",
+                        _ => "Kayıtlar şu an açık değil. " + ScheduleText(ev, group),
                     });
                 return;
 
@@ -54,26 +54,26 @@ public static class TeamPkManager
                 {
                     null => rank switch
                     {
-                        1 => "Congratulations, champions! Here is your prize.",
-                        2 => "Congratulations on second place! Here is your prize.",
-                        3 => "Congratulations on third place! Here is your prize.",
-                        _ => "Congratulations on making the final eight! Here is your prize.",
+                        1 => "Tebrikler şampiyonlar! İşte ödülünüz.",
+                        2 => "İkincilik için tebrikler! İşte ödülünüz.",
+                        3 => "Üçüncülük için tebrikler! İşte ödülünüz.",
+                        _ => "Son sekize kaldığınız için tebrikler! İşte ödülünüz.",
                     },
-                    "claimed" => "You have already claimed your prize.",
-                    "inventory_full" => "Please make room in your inventory first.",
-                    _ => "You have no prize to claim. The leaders of the final eight teams can claim theirs until the next tournament opens.",
+                    "claimed" => "Ödülünüzü zaten aldınız.",
+                    "inventory_full" => "Lütfen önce envanterinde yer aç.",
+                    _ => "Alacak ödülün yok. Son sekiz takımın liderleri ödüllerini bir sonraki turnuva açılana kadar alabilir.",
                 });
                 return;
 
             case Rules:
                 await Say(talk, (ev.Capped
-                    ? "Gear counts as at most Super, one socket, +4 and level 120, nobility as at most Earl, " +
-                      "sub-classes but the Apothecary as at most phase 5, and shared battle power not at all. "
+                    ? "Ekipman en çok Süper, tek delik, +4 ve seviye 120, asalet en çok Kont, " +
+                      "alt sınıflar Şifacı hariç en çok evre 5 sayılır, paylaşılan savaş gücü hiç sayılmaz. "
                     : "") +
-                    "Players without a team are sent out when the tournament starts, and dismissing the team " +
-                    $"forfeits. Each knock-out match lasts {TeamPk.KnockoutTime.TotalMinutes:0} minutes, and " +
-                    $"{TeamPk.FinalTime.TotalMinutes:0} once the final eight are left. If both teams still stand " +
-                    "at the end, the one that dealt more damage wins.");
+                    "Takımı olmayan oyuncular turnuva başlayınca dışarı gönderilir, takımı dağıtmak " +
+                    $"hükmen yenilgidir. Her eleme maçı {TeamPk.KnockoutTime.TotalMinutes:0} dakika, " +
+                    $"son sekiz kalınca {TeamPk.FinalTime.TotalMinutes:0} dakika sürer. Sonunda iki takım da ayaktaysa " +
+                    "daha çok hasar veren kazanır.");
                 return;
         }
     }
@@ -81,19 +81,19 @@ public static class TeamPkManager
     private static string ScheduleText(TeamPk ev, int group)
     {
         if (ev.PhaseOf(group) == TeamPk.Phase.SignUp)
-            return $"Sign-up for the {TeamPk.GroupNames[group]} group is open now!";
+            return $"{TeamPk.GroupNames[group]} grubunun kayıtları şu an açık!";
         if (ev.PhaseOf(group) == TeamPk.Phase.Running)
-            return $"The {TeamPk.GroupNames[group]} group is fighting now.";
+            return $"{TeamPk.GroupNames[group]} grubu şu an savaşıyor.";
         var scheduled = ev.EventOf(group);
         if (scheduled == null)
             return string.Empty;
         var next = EventSchedule.NextSignUp(scheduled, Clock.Local(DateTime.UtcNow));
-        return $"The {TeamPk.GroupNames[group]} group signs up from {next:dddd HH:mm}.";
+        return $"{TeamPk.GroupNames[group]} grubunun kayıtları {next?.ToString("dddd HH:mm", new System.Globalization.CultureInfo("tr-TR"))} itibarıyla açılır.";
     }
 
     private static Task Say(NpcTalk talk, string text) => talk
         .Text(text)
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
         .Face(Face)
         .ShowAsync();
 }

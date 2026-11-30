@@ -22,12 +22,12 @@ public static class Ground
             return Reject(client, "drop", itemID, "qualifier");
         if (Locking.IsLocked(item, DateTime.UtcNow))
         {
-            await Chat.Talk.NoticeAsync(client, "This equipment is locked. It can't be discarded.");
+            await Chat.Talk.NoticeAsync(client, "Bu ekipman kilitli. Atılamaz.");
             return Reject(client, "drop", itemID, "locked");
         }
         if (Social.Guilds.IsInscribed(item.ItemID))
         {
-            await Chat.Talk.NoticeAsync(client, "The inscribed equipment cannot be dropped.");
+            await Chat.Talk.NoticeAsync(client, "Kazınmış ekipman yere atılamaz.");
             return Reject(client, "drop", itemID, "inscribed");
         }
         if (!Kernel.Ground.TryGet(character.MapID, out var ground))
@@ -105,7 +105,7 @@ public static class Ground
             return Reject(client, "pick_up", groundID, "too_far");
         if (!found.MayPickUp(character.CharacterID, DateTime.UtcNow))
         {
-            await Chat.Talk.NoticeAsync(client, "This item belongs to someone else for now.");
+            await Chat.Talk.NoticeAsync(client, "Bu item şimdilik başkasına ait.");
             return Reject(client, "pick_up", groundID, "not_owner");
         }
         ushort stackLimit = found.Item == null ? (ushort)1 : ItemActions.StackLimit(found.Item.TypeID);
@@ -113,7 +113,7 @@ public static class Ground
             client.Inventory.SlotsFor(found.Item.TypeID, 1, stackLimit) == 0;
         if (found.Item != null && !stacks && client.Inventory.FreeSlots == 0)
         {
-            await Chat.Talk.NoticeAsync(client, "Your inventory is full.");
+            await Chat.Talk.NoticeAsync(client, "Envanterin dolu.");
             return Reject(client, "pick_up", groundID, "inventory_full");
         }
         if (!ground.Remove(found))

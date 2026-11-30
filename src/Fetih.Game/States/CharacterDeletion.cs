@@ -15,19 +15,19 @@ public static class CharacterDeletion
         if (password != character.SecondPassword)
         {
             Reject(client, "wrong_password");
-            await Talk.NoticeAsync(client, "Incorrect secondary password.");
+            await Talk.NoticeAsync(client, "Hatalı ikincil şifre.");
             return;
         }
         if (Guilds.Of(client.ID) != null)
         {
             Reject(client, "in_guild");
-            await Talk.NoticeAsync(client, "Please leave your guild before deleting your character.");
+            await Talk.NoticeAsync(client, "Karakterini silmeden önce lütfen loncandan ayrıl.");
             return;
         }
         if (Clans.Of(client.ID) != null)
         {
             Reject(client, "in_clan");
-            await Talk.NoticeAsync(client, "Please leave your clan before deleting your character.");
+            await Talk.NoticeAsync(client, "Karakterini silmeden önce lütfen klanından ayrıl.");
             return;
         }
 

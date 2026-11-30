@@ -12,7 +12,7 @@ public static class ServerControl
     public const int MaxMotdLength = 1000;
     public const int MaxReasonLength = 200;
     public const string DefaultMaintenanceMessage =
-        "The server is currently under maintenance. Please try again later.";
+        "Sunucu şu an bakımda. Lütfen daha sonra tekrar dene.";
 
     private static readonly int[] StandardMilestones =
         [3600, 1800, 900, 600, 300, 180, 120, 60, 30, 10, 5, 4, 3, 2, 1];
@@ -126,30 +126,30 @@ public static class ServerControl
         if (seconds >= 3600 && seconds % 3600 == 0)
         {
             int hours = seconds / 3600;
-            return hours == 1 ? "1 hour" : $"{hours} hours";
+            return hours == 1 ? "1 saat" : $"{hours} saat";
         }
         if (seconds >= 60 && seconds % 60 == 0)
         {
             int minutes = seconds / 60;
-            return minutes == 1 ? "1 minute" : $"{minutes} minutes";
+            return minutes == 1 ? "1 dakika" : $"{minutes} dakika";
         }
-        return seconds == 1 ? "1 second" : $"{seconds} seconds";
+        return seconds == 1 ? "1 saniye" : $"{seconds} saniye";
     }
 
     public static string FormatCountdownMessage(ShutdownMode mode, int remainingSeconds, string reason)
     {
-        string verb = mode == ShutdownMode.Restart ? "restart" : "shut down";
-        string progressive = mode == ShutdownMode.Restart ? "restarting" : "shutting down";
+        string verb = mode == ShutdownMode.Restart ? "yeniden başlayacak" : "kapanacak";
+        string progressive = mode == ShutdownMode.Restart ? "yeniden başlıyor" : "kapanıyor";
         string baseText = remainingSeconds > 0
-            ? $"Server will {verb} in {FormatRemaining(remainingSeconds)}."
-            : $"Server is {progressive} now.";
+            ? $"Sunucu {FormatRemaining(remainingSeconds)} sonra {verb}."
+            : $"Sunucu şimdi {progressive}.";
         return string.IsNullOrWhiteSpace(reason) ? baseText : $"{baseText} ({reason.Trim()})";
     }
 
     public static string FormatCancelMessage(ShutdownMode mode) =>
         mode == ShutdownMode.Restart
-            ? "Server restart has been cancelled."
-            : "Server shutdown has been cancelled.";
+            ? "Sunucunun yeniden başlatılması iptal edildi."
+            : "Sunucunun kapanması iptal edildi.";
 
     public static async Task<AdminResult> StartShutdownAsync(
         ShutdownMode mode,

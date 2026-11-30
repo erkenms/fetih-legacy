@@ -21,9 +21,9 @@ public sealed class TeamPk
 {
     // Champion, 2nd, 3rd, Top 8 packs four apart from PackBase, by group: Refined, Unique,
     // Elite, Super Team PK packs; Perfect, Outstanding, Superior, Delicate Skill Team PK packs
-    public static readonly TeamPk Team = new TeamPk(0, "Team PK", "Team PK Tournament", 8158,
+    public static readonly TeamPk Team = new TeamPk(0, [2, 3, 4, 5], "Takım OÖ", "Takım OÖ Turnuvası", 8158,
         PacketType.MsgTeamPKArenic, PacketType.MsgTeamPKArenicScore, expPack: 720793, packBase: 720794, capped: false);
-    public static readonly TeamPk Skill = new TeamPk(1, "Skill Team PK", "Skill Team PK Tournament", 8592,
+    public static readonly TeamPk Skill = new TeamPk(1, [18, 19, 20, 21], "Beceri Takım OÖ", "Beceri Takım OÖ Turnuvası", 8592,
         PacketType.MsgTeamPopPKArenic, PacketType.MsgTeamPopPKArenicScore, expPack: 720981, packBase: 721300, capped: true);
     public static readonly IReadOnlyList<TeamPk> All = new[] { Team, Skill };
 
@@ -45,6 +45,8 @@ public sealed class TeamPk
     public enum Phase { Idle, SignUp, Running }
 
     public byte ID { get; }
+    // Its Activity.ini entries, one per level group
+    public int[] EventIds { get; }
     public string EventName { get; }
     public string Title { get; }
     public uint ManagerID { get; }
@@ -59,7 +61,7 @@ public sealed class TeamPk
         public string LeaderName;
         // The leader first
         public readonly List<uint> Members = new List<uint>();
-        public string Name => $"Team of {this.LeaderName}";
+        public string Name => $"{this.LeaderName} Takımı";
     }
 
     private sealed class Match
@@ -101,10 +103,11 @@ public sealed class TeamPk
         .Select(g => new Tournament { Group = g }).ToArray();
     private readonly Dictionary<uint, DbTeamPkReward> rewards = new Dictionary<uint, DbTeamPkReward>();
 
-    private TeamPk(byte id, string eventName, string title, uint managerID, PacketType arenic, PacketType score,
+    private TeamPk(byte id, int[] eventIds, string eventName, string title, uint managerID, PacketType arenic, PacketType score,
         uint expPack, uint packBase, bool capped)
     {
         this.ID = id;
+        this.EventIds = eventIds;
         this.EventName = eventName;
         this.Title = title;
         this.ManagerID = managerID;
@@ -122,7 +125,7 @@ public sealed class TeamPk
     public static void SubscribeAll()
     {
         foreach (var ev in All)
-            EventScheduler.Subscribe(ev.EventName, ev.OnEdgeAsync);
+            EventScheduler.Subscribe(ev.EventIds, ev.OnEdgeAsync);
     }
 
     public static async Task LoadAllAsync()
@@ -172,7 +175,7 @@ public sealed class TeamPk
 
     // The Activity.ini entry of a group, by its level range
     public ScheduledEvent EventOf(int group) =>
-        EventScheduler.Schedule.Named(this.EventName).FirstOrDefault(e => GroupOf(e.LevelMin) == group);
+        EventScheduler.Schedule.WithIds(this.EventIds).FirstOrDefault(e => GroupOf(e.LevelMin) == group);
 
     private Task OnEdgeAsync(ScheduledEvent ev, EventWindow window, EventEdge edge, DateTime now)
     {
@@ -211,7 +214,7 @@ public sealed class TeamPk
                 this.rewards.Remove(id);
         }
         await TeamPkRepository.ClearGroupAsync(this.ID, (byte)group);
-        await Talk.BroadcastAsync($"The {this.Title} ({GroupNames[group]}) is open! Team leaders, sign your team up with the {this.EventName} Manager in Twin City before it starts.");
+        await Talk.BroadcastAsync($"{this.Title} ({GroupNames[group]}) açıldı! Takım liderleri, başlamadan önce takımınızı İkiz Şehir'deki {this.EventName} Yöneticisi'ne yazdırın.");
         LogEvents.For(typeof(TeamPk), LogEvents.TeamPkOpened).Information(
             "{EventName} sign-up opened for group {Group} ({GroupName})", this.EventName, group, GroupNames[group]);
         return true;
@@ -264,7 +267,7 @@ public sealed class TeamPk
             this.Reject(client, "sign_up", "teleport");
             return "teleport";
         }
-        await Talk.NoticeAsync(client, $"You are in the waiting area for the {this.Title}.");
+        await Talk.NoticeAsync(client, $"{this.Title} bekleme alanındasın.");
         LogEvents.For(typeof(TeamPk), LogEvents.TeamPkSignedUp).Information(
             "{Name} signed up for the {EventName} Tournament in the team of {Leader}, group {Group} (level {Level})",
             character.Name, this.EventName, leader.Character.Name, t.Group, character.Level);
@@ -311,8 +314,8 @@ public sealed class TeamPk
                     if (player.Map != t.WaitingRoom)
                         return;
                     await Talk.NoticeAsync(player, cancelled
-                        ? $"Not enough teams signed up. The {this.Title} is cancelled."
-                        : $"You are not in a team that signed up for the {this.Title}.");
+                        ? $"Yeterince takım yazılmadı. {this.Title} iptal edildi."
+                        : $"{this.Title} için yazılan bir takımda değilsin.");
                     await this.SendHomeAsync(player, t);
                 });
         if (cancelled)
@@ -321,7 +324,7 @@ public sealed class TeamPk
                 "{EventName} group {Group} cancelled: {Count} teams", this.EventName, group, count);
             return false;
         }
-        await Talk.BroadcastAsync($"The {this.Title} ({GroupNames[group]}) has started with {count} teams!");
+        await Talk.BroadcastAsync($"{this.Title} ({GroupNames[group]}) {count} takımla başladı!");
         LogEvents.For(typeof(TeamPk), LogEvents.TeamPkStarted).Information(
             "{EventName} group {Group} started with {Count} teams", this.EventName, group, count);
         return true;
@@ -441,16 +444,16 @@ public sealed class TeamPk
 
         string stage = round.Stage switch
         {
-            EliteStage.Knockout => $"Knock-out round {t.Bracket.RoundNumber}",
-            EliteStage.Quarterfinal => "The quarterfinal",
-            EliteStage.Semifinal => "The semifinal",
-            _ => "The final",
+            EliteStage.Knockout => $"{t.Bracket.RoundNumber}. eleme turu",
+            EliteStage.Quarterfinal => "Çeyrek final",
+            EliteStage.Semifinal => "Yarı final",
+            _ => "Final",
         };
-        await this.GroupNoticeAsync(t, $"{stage} of the {this.Title} begins!");
+        await this.GroupNoticeAsync(t, $"{this.Title}: {stage} maçları başlıyor!");
         if (round.Bye != 0)
             foreach (var id in MembersOf(t, round.Bye))
                 if (Kernel.Players.TryGet(id, out var lucky))
-                    await Talk.NoticeAsync(lucky, "Your team has no opponent this round and goes through to the next one.");
+                    await Talk.NoticeAsync(lucky, "Takımının bu turda rakibi yok, bir sonraki tura geçtiniz.");
 
         foreach (var match in matches)
             foreach (var side in new[] { match.A, match.B })
@@ -485,7 +488,7 @@ public sealed class TeamPk
         await ElitePk.RestoreAsync(client);
         await client.SendAsync(new MsgTeamPKArenic(this.arenicType, ArenicAction.Start) { Seconds = (ushort)t.MatchTime.TotalSeconds });
         await client.SendAsync(this.ScoreOf(match));
-        await Talk.NoticeAsync(client, $"Your opponent is the {match.Other(side.Leader).Name}. The match starts in {CountdownTime.TotalSeconds:0} seconds.");
+        await Talk.NoticeAsync(client, $"Rakibiniz {match.Other(side.Leader).Name}. Maç {CountdownTime.TotalSeconds:0} saniye sonra başlıyor.");
     }
 
     // A team wiped out or the clock; the winner gets the bracket's next round
@@ -522,7 +525,7 @@ public sealed class TeamPk
                 });
                 Kernel.Post(fighter, () => this.RewardMatchAsync(fighter));
             }
-        await this.GroupNoticeAsync(t, $"The {winners.Name} has defeated the {losers.Name} in the {this.Title}.");
+        await this.GroupNoticeAsync(t, $"{this.Title}: {winners.Name}, {losers.Name} takımını yendi.");
     }
 
     // More damage dealt, then more standing; ties go to the first
@@ -544,7 +547,7 @@ public sealed class TeamPk
             return;
         Arena.Qualifier.AddHonor(client, HonorPerMatch);
         if (Kernel.ItemTypes.TryGet(this.ExpPackType, out var pack) && await ItemActions.GiveAsync(client, pack, "team_pk_match") == null)
-            await Talk.NoticeAsync(client, "Your inventory is full; the EXP pack is lost.");
+            await Talk.NoticeAsync(client, "Envanterin dolu; Tcrb paketi kayboldu.");
         await client.SendAsync(new MsgTeamPKArenic(this.arenicType, ArenicAction.Awarded));
     }
 
@@ -625,8 +628,8 @@ public sealed class TeamPk
 
         var champion = rows.FirstOrDefault(p => p.Rank == EliteBracket.Champion);
         await Talk.BroadcastAsync(champion != null
-            ? $"The Team of {champion.Name} is the champion of the {this.Title} ({GroupNames[t.Group]})! The leaders of the final eight can claim their prizes from the {this.EventName} Manager."
-            : $"The {this.Title} ({GroupNames[t.Group]}) is over.");
+            ? $"{champion.Name}, {this.Title} ({GroupNames[t.Group]}) şampiyonu! Son sekiz takımın liderleri ödüllerini {this.EventName} Yöneticisi'nden alabilir."
+            : $"{this.Title} ({GroupNames[t.Group]}) bitti.");
         LogEvents.For(typeof(TeamPk), LogEvents.TeamPkEnded).Information(
             "{EventName} group {Group} ended: {Placements}", this.EventName, t.Group,
             string.Join(", ", rows.Select(p => $"{p.Rank}:{p.Name}")));

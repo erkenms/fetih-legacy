@@ -34,17 +34,17 @@ public static class Mining
             return Reject(client, "dead");
         if (!Kernel.MapTypes.Of(character.MapID).HasFlag(MapFlags.MineField))
         {
-            await Talk.NoticeAsync(client, "There is nothing to mine here.");
+            await Talk.NoticeAsync(client, "Burada kazılacak bir şey yok.");
             return Reject(client, "not_a_mine");
         }
         if (!HasPick(client))
         {
-            await Talk.NoticeAsync(client, "You need a pick axe in your right hand to mine.");
+            await Talk.NoticeAsync(client, "Kazmak için sağ elinde bir kazma olmalı.");
             return Reject(client, "no_pick");
         }
         if (character.Level < MinLevel)
         {
-            await Talk.NoticeAsync(client, $"You can mine from level {MinLevel}.");
+            await Talk.NoticeAsync(client, $"Seviye {MinLevel}'den itibaren kazabilirsin.");
             return Reject(client, "level");
         }
         if (client.Transformation != null)
@@ -77,7 +77,7 @@ public static class Mining
         if (client.Inventory == null || client.Inventory.FreeSlots == 0)
         {
             client.Mining = null;
-            await Talk.NoticeAsync(client, "Your inventory is full. You stop mining.");
+            await Talk.NoticeAsync(client, "Envanterin dolu. Kazmayı bıraktın.");
             return;
         }
         if (Find(random) is not uint found || !Kernel.ItemTypes.TryGet(found, out var type))

@@ -17,32 +17,32 @@ public static class MarriageNpc
         var character = client.Character;
         if (Marriage.IsMarried(character))
         {
-            await SayAsync(talk, $"You are already married to {Marriage.SpouseOf(character)}.");
+            await SayAsync(talk, $"Zaten {Marriage.SpouseOf(character)} ile evlisin.");
             return;
         }
 
         switch (talk.Option)
         {
             case 0:
-                await talk.Text("Sometimes you may feel lonely and need someone to share your journey. " +
-                        "Have you found someone you want to marry?")
-                    .Choice("Yes, what should I do?", AskPropose)
-                    .Choice("Not interested.", MsgTaskDialog.NoOption)
+                await talk.Text("Bazen kendini yalnız hissedip yolculuğunu paylaşacak birine ihtiyaç duyabilirsin. " +
+                        "Evlenmek istediğin birini buldun mu?")
+                    .Choice("Evet, ne yapmalıyım?", AskPropose)
+                    .Choice("İlgilenmiyorum.", MsgTaskDialog.NoOption)
                     .Face(Face).ShowAsync();
                 return;
 
             case AskPropose:
-                await talk.Text("Marriage is a promise to spend your life together. " +
-                        "Are you sure you have found the one?")
-                    .Choice("I am sure.", StartPropose)
-                    .Choice("Maybe not.", MsgTaskDialog.NoOption)
+                await talk.Text("Evlilik, hayatını birlikte geçirme sözüdür. " +
+                        "Doğru kişiyi bulduğuna emin misin?")
+                    .Choice("Eminim.", StartPropose)
+                    .Choice("Belki de değil.", MsgTaskDialog.NoOption)
                     .Face(Face).ShowAsync();
                 return;
 
             case StartPropose:
                 await client.SendAsync(MsgAction.ClientCommand(
                     client.ID, Marriage.ProposeCommand, character.X, character.Y));
-                await SayAsync(talk, "Click on the one you love to propose. They may accept or decline.");
+                await SayAsync(talk, "Teklif etmek için sevdiğine tıkla. Kabul de edebilir, reddedebilir de.");
                 return;
         }
     }
@@ -53,25 +53,25 @@ public static class MarriageNpc
         var character = client.Character;
         if (!Marriage.IsMarried(character))
         {
-            await SayAsync(talk, "You are not married.");
+            await SayAsync(talk, "Evli değilsin.");
             return;
         }
 
         switch (talk.Option)
         {
             case 0:
-                await talk.Text($"You are married to {Marriage.SpouseOf(character)}. " +
-                        "If your paths have grown apart, I can end your marriage for a Meteor Tear.")
-                    .Choice("I want a divorce.", AskDivorce)
-                    .Choice("Just passing by.", MsgTaskDialog.NoOption)
+                await talk.Text($"{Marriage.SpouseOf(character)} ile evlisin. " +
+                        "Yollarınız ayrıldıysa bir Meteor Damlası karşılığında evliliğinizi bitirebilirim.")
+                    .Choice("Boşanmak istiyorum.", AskDivorce)
+                    .Choice("Sadece geçiyordum.", MsgTaskDialog.NoOption)
                     .Face(Face).ShowAsync();
                 return;
 
             case AskDivorce:
-                await talk.Text($"Divorcing {Marriage.SpouseOf(character)} will cost one Meteor Tear. " +
-                        "Are you sure?")
-                    .Choice("Yes, divorce us.", ConfirmDivorce)
-                    .Choice("I changed my mind.", MsgTaskDialog.NoOption)
+                await talk.Text($"{Marriage.SpouseOf(character)} ile boşanmak bir Meteor Damlası tutar. " +
+                        "Emin misin?")
+                    .Choice("Evet, boşanalım.", ConfirmDivorce)
+                    .Choice("Fikrimi değiştirdim.", MsgTaskDialog.NoOption)
                     .Face(Face).ShowAsync();
                 return;
 
@@ -79,9 +79,9 @@ public static class MarriageNpc
                 string reason = await Marriage.DivorceAsync(client);
                 await SayAsync(talk, reason switch
                 {
-                    null => "Your marriage has ended. You are free again.",
-                    "no_item" => "You need a Meteor Tear to get divorced.",
-                    _ => "You are not married.",
+                    null => "Evliliğin sona erdi. Artık özgürsün.",
+                    "no_item" => "Boşanmak için bir Meteor Damlası gerekir.",
+                    _ => "Evli değilsin.",
                 });
                 return;
         }
@@ -89,7 +89,7 @@ public static class MarriageNpc
 
     private static Task SayAsync(NpcTalk talk, string text) => talk
         .Text(text)
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
         .Face(Face)
         .ShowAsync();
 }

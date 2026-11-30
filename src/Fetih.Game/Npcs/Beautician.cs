@@ -44,7 +44,7 @@ public static class Beautician
         else if (!await Progress.ChangeSilverAsync(client, -Cost, "avatar"))
         {
             reason = "no_silver";
-            await Talk.NoticeAsync(client, $"It costs {Cost} silver to change your avatar.");
+            await Talk.NoticeAsync(client, $"Avatarını değiştirmek {Cost} gümüş tutar.");
         }
 
         if (reason != null)

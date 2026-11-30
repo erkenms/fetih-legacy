@@ -90,9 +90,9 @@ public static class Relationships
             Reject(client, "apply", targetID, reason);
             string notice = reason switch
             {
-                "already_friends" => $"{target.Character.Name} is already your friend.",
-                "list_full" => "Your friend list is full.",
-                "their_list_full" => $"{target.Character.Name}'s friend list is full.",
+                "already_friends" => $"{target.Character.Name} zaten arkadaşın.",
+                "list_full" => "Arkadaş listen dolu.",
+                "their_list_full" => $"{target.Character.Name} adlı oyuncunun arkadaş listesi dolu.",
                 _ => null,
             };
             if (notice != null)
@@ -110,8 +110,8 @@ public static class Relationships
         client.FriendRequest = target.ID;
         await target.SendAsync(new MsgRelation(client.Character, target.ID));
         await target.SendAsync(new MsgFriend(FriendAction.Apply, client.ID, client.Character.Name, true));
-        await Talk.NoticeAsync(target, $"{client.Character.Name} wants to be your friend.");
-        await Talk.NoticeAsync(client, "Friend request sent.");
+        await Talk.NoticeAsync(target, $"{client.Character.Name} arkadaşın olmak istiyor.");
+        await Talk.NoticeAsync(client, "Arkadaşlık isteği gönderildi.");
     }
 
     private static async Task AcceptAsync(Client client, uint askerID)
@@ -136,7 +136,7 @@ public static class Relationships
 
         await asker.SendAsync(new MsgFriend(FriendAction.GetInfo, accepter.ID, accepter.Character.Name, true));
         await accepter.SendAsync(new MsgFriend(FriendAction.GetInfo, asker.ID, asker.Character.Name, true));
-        var text = $"{asker.Character.Name} and {accepter.Character.Name} are friends from now on!";
+        var text = $"{asker.Character.Name} ile {accepter.Character.Name} artık arkadaş!";
         await Talk.NoticeAsync(asker, text);
         await Talk.NoticeAsync(accepter, text);
         LogEvents.For(typeof(Relationships), LogEvents.FriendAdded).Information(
@@ -159,7 +159,7 @@ public static class Relationships
         {
             friend.Friends.TryRemove(client.ID, out _);
             await friend.SendAsync(new MsgFriend(FriendAction.Break, client.ID, client.Character.Name, true));
-            await Talk.NoticeAsync(friend, $"{client.Character.Name} ended your friendship.");
+            await Talk.NoticeAsync(friend, $"{client.Character.Name} arkadaşlığınızı bitirdi.");
         }
         LogEvents.For(typeof(Relationships), LogEvents.FriendRemoved).Information(
             "{Name} ended the friendship with {Friend} (characters {CharacterId} and {FriendId})",

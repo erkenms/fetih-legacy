@@ -205,8 +205,8 @@ public static class Using
         [720265] = null,           // ColorfulFirework
         [720601] = null,           // FestivalFirework
         [721862] = null,           // AutumnFirework
-        [720031] = "Endless Love", // EndlessLove
-        [720032] = "My Wish",      // MyWish
+        [720031] = "Sonsuz Aşk", // EndlessLove
+        [720032] = "Dileğim",      // MyWish
     };
 
     // PK-point-reducing items from itemtype.dat
@@ -278,7 +278,7 @@ public static class Using
             return Reject(client, itemID, item.TypeID, "dead");
         if ((Kernel.MapTypes.Of(character.MapID) & (MapFlags.TeleportDisable | MapFlags.PrisonMap)) != 0)
         {
-            await Talk.NoticeAsync(client, "You can't teleport out of this map.");
+            await Talk.NoticeAsync(client, "Bu haritadan ışınlanamazsın.");
             return Reject(client, itemID, item.TypeID, "teleport_disabled");
         }
 
@@ -339,7 +339,7 @@ public static class Using
         var now = DateTime.UtcNow;
         if (!DoubleExp.Apply(client.ID, potion.Percent, potion.Duration, now))
         {
-            await Talk.NoticeAsync(client, "You already have a stronger EXP bonus active.");
+            await Talk.NoticeAsync(client, "Zaten daha güçlü bir Tcrb bonusun açık.");
             return Reject(client, item.ItemID, item.TypeID, "stronger_exp_bonus");
         }
         await UseUpAsync(client, item);
@@ -355,14 +355,14 @@ public static class Using
         var character = client.Character;
         if (character.Level >= ExpBallMaxLevel)
         {
-            await Talk.NoticeAsync(client, $"EXP balls can't be used from level {ExpBallMaxLevel}.");
+            await Talk.NoticeAsync(client, $"Tcrb topları seviye {ExpBallMaxLevel}'den itibaren kullanılamaz.");
             return Reject(client, ball.ItemID, ball.TypeID, "level");
         }
         var today = Clock.Today(DateTime.UtcNow);
         int used = ExpBallsUsedOn(character, today);
         if (used >= ExpBallsPerDay)
         {
-            await Talk.NoticeAsync(client, $"You can use only {ExpBallsPerDay} EXP balls a day.");
+            await Talk.NoticeAsync(client, $"Günde yalnızca {ExpBallsPerDay} Tcrb topu kullanabilirsin.");
             return Reject(client, ball.ItemID, ball.TypeID, "daily_limit");
         }
         ulong experience = Kernel.Experience.ExperienceOfTime(character.Level, character.Experience, ExperienceTable.BallTime);
@@ -402,7 +402,7 @@ public static class Using
         int needed = pack.StackAmount > 1 ? total : total - 1;
         if (client.Inventory.FreeSlots < needed)
         {
-            await Talk.NoticeAsync(client, $"You need {needed} free inventory slots for that.");
+            await Talk.NoticeAsync(client, $"Bunun için envanterinde {needed} boş yer gerekir.");
             return Reject(client, pack.ItemID, pack.TypeID, "inventory_full");
         }
         var resolved = new List<(ItemType Type, int Count)>(entries.Length);
@@ -427,7 +427,7 @@ public static class Using
     {
         if (!await Progress.ChangeSilverAsync(client, silver, "money_bag"))
         {
-            await Talk.NoticeAsync(client, "You can't carry any more silver.");
+            await Talk.NoticeAsync(client, "Daha fazla gümüş taşıyamazsın.");
             return Reject(client, bag.ItemID, bag.TypeID, "silver_limit");
         }
         await UseUpAsync(client, bag);
@@ -441,7 +441,7 @@ public static class Using
     {
         if (!await Progress.ChangeConquerPointsAsync(client, points, "cp_pack"))
         {
-            await Talk.NoticeAsync(client, "You can't carry any more Conquer Points.");
+            await Talk.NoticeAsync(client, "Daha fazla Fetih Puanı taşıyamazsın.");
             return Reject(client, pack.ItemID, pack.TypeID, "cp_limit");
         }
         await UseUpAsync(client, pack);
@@ -501,14 +501,14 @@ public static class Using
             return Reject(client, item.ItemID, item.TypeID, "dead");
         if (reducer.ForbidJail && (Kernel.MapTypes.Of(character.MapID) & MapFlags.PrisonMap) != 0)
         {
-            await Talk.NoticeAsync(client, "You can't use that in jail.");
+            await Talk.NoticeAsync(client, "Bunu hapiste kullanamazsın.");
             return Reject(client, item.ItemID, item.TypeID, "in_jail");
         }
         if (character.KillPoints < reducer.MinPoints)
         {
             await Talk.NoticeAsync(client, reducer.MinPoints > 1
-                ? $"You need at least {reducer.MinPoints} PK points to use that."
-                : "You don't have any PK points to reduce.");
+                ? $"Bunu kullanmak için en az {reducer.MinPoints} OÖ puanın olmalı."
+                : "Düşürecek OÖ puanın yok.");
             return Reject(client, item.ItemID, item.TypeID, "pk_points");
         }
         var now = DateTime.UtcNow;
@@ -516,7 +516,7 @@ public static class Using
             PenitenceCooldowns.TryGetValue(client.ID, out var until) && until > now)
         {
             int minutes = Math.Max(1, (int)Math.Ceiling((until - now).TotalMinutes));
-            await Talk.NoticeAsync(client, $"You can use a Penitence Amulet again in {minutes} minute(s).");
+            await Talk.NoticeAsync(client, $"Tövbe Muskası'nı {minutes} dakika sonra tekrar kullanabilirsin.");
             return Reject(client, item.ItemID, item.TypeID, "cooldown");
         }
 
@@ -545,7 +545,7 @@ public static class Using
         LogEvents.For(typeof(Using), LogEvents.ItemUsed).Information(
             "{Name} used item {ItemId} (type {TypeId}) to learn magic {MagicType}",
             client.Character.Name, book.ItemID, book.TypeID, magic);
-        await Talk.NoticeAsync(client, $"You have learned {Magic.Learning.NameOf(magic)}.");
+        await Talk.NoticeAsync(client, $"{Magic.Learning.NameOf(magic)} becerisini öğrendin.");
         return true;
     }
 

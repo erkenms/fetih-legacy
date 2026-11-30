@@ -15,7 +15,7 @@ using static Fetih.Game.Packets.MsgElitePKArenic;
 // group's next tournament opens.
 public static class ElitePk
 {
-    public const string EventName = "Elite PK";
+    public const string EventName = "Elit OÖ";
     public const uint EnvoyID = 7879;
     public const uint WaitingMapID = 2068;
     public const uint ArenaMapID = Arena.Qualifier.MapID;
@@ -32,7 +32,7 @@ public static class ElitePk
     public static TimeSpan RoundBreak { get; set; } = TimeSpan.FromSeconds(15);
     public static TimeSpan LeaveDelay { get; set; } = TimeSpan.FromSeconds(3);
 
-    public static readonly string[] GroupNames = { "Under 100", "Level 100-119", "Level 120-129", "Level 130+" };
+    public static readonly string[] GroupNames = { "100 altı", "Seviye 100-119", "Seviye 120-129", "Seviye 130+" };
 
     // Percent of the current level's EXP each rank claims, by group; the 130+ group gets none
     private static readonly int[] ExpPercentByRank = { 0, 100, 50, 30, 15 };
@@ -80,7 +80,10 @@ public static class ElitePk
     private static readonly Dictionary<uint, DbElitePkReward> Rewards = new Dictionary<uint, DbElitePkReward>();
     private static readonly Random Random = new Random();
 
-    public static void Subscribe() => EventScheduler.Subscribe(EventName, OnEdgeAsync);
+    // Activity.ini [t9] to [t12], one per level group
+    public static readonly int[] EventIds = { 9, 10, 11, 12 };
+
+    public static void Subscribe() => EventScheduler.Subscribe(EventIds, OnEdgeAsync);
 
     public static async Task LoadAsync()
     {
@@ -109,7 +112,7 @@ public static class ElitePk
 
     // The Activity.ini entry of a group, by its level range
     public static ScheduledEvent EventOf(int group) =>
-        EventScheduler.Schedule.Named(EventName).FirstOrDefault(e => GroupOf(e.LevelMin) == group);
+        EventScheduler.Schedule.WithIds(EventIds).FirstOrDefault(e => GroupOf(e.LevelMin) == group);
 
     private static Task OnEdgeAsync(ScheduledEvent ev, EventWindow window, EventEdge edge, DateTime now)
     {
@@ -146,7 +149,7 @@ public static class ElitePk
                 Rewards.Remove(id);
         }
         await ElitePkRepository.ClearGroupAsync((byte)group);
-        await Talk.BroadcastAsync($"The Elite PK Tournament ({GroupNames[group]}) is open! Sign up with the Elite PK Envoy in Twin City before it starts.");
+        await Talk.BroadcastAsync($"Elit OÖ Turnuvası ({GroupNames[group]}) açıldı! Başlamadan önce İkiz Şehir'deki Elit OÖ Elçisi'ne yazıl.");
         LogEvents.For(typeof(ElitePk), LogEvents.ElitePkOpened).Information(
             "Elite PK sign-up opened for group {Group} ({GroupName})", group, GroupNames[group]);
         return true;
@@ -190,7 +193,7 @@ public static class ElitePk
             Reject(client, "sign_up", "teleport");
             return "teleport";
         }
-        await Talk.NoticeAsync(client, "You are in the waiting area for the Elite PK Tournament.");
+        await Talk.NoticeAsync(client, "Elit OÖ Turnuvası'nın bekleme alanındasın.");
         LogEvents.For(typeof(ElitePk), LogEvents.ElitePkSignedUp).Information(
             "{Name} signed up for the Elite PK Tournament, group {Group} (level {Level})",
             character.Name, group, character.Level);
@@ -227,14 +230,14 @@ public static class ElitePk
                 if (Kernel.Players.TryGet(id, out var player))
                     Kernel.Post(player, async () =>
                     {
-                        await Talk.NoticeAsync(player, "Not enough players signed up. The Elite PK Tournament is cancelled.");
+                        await Talk.NoticeAsync(player, "Yeterince oyuncu yazılmadı. Elit OÖ Turnuvası iptal edildi.");
                         await SendHomeAsync(player, group);
                     });
             LogEvents.For(typeof(ElitePk), LogEvents.ElitePkEnded).Information(
                 "Elite PK group {Group} cancelled: {Count} entrants", group, count);
             return false;
         }
-        await Talk.BroadcastAsync($"The Elite PK Tournament ({GroupNames[group]}) has started with {count} players!");
+        await Talk.BroadcastAsync($"Elit OÖ Turnuvası ({GroupNames[group]}) {count} oyuncuyla başladı!");
         LogEvents.For(typeof(ElitePk), LogEvents.ElitePkStarted).Information(
             "Elite PK group {Group} started with {Count} players", group, count);
         return true;
@@ -343,14 +346,14 @@ public static class ElitePk
 
         string stage = round.Stage switch
         {
-            EliteStage.Knockout => $"Knock-out round {t.Bracket.RoundNumber}",
-            EliteStage.Quarterfinal => "The quarterfinal",
-            EliteStage.Semifinal => "The semifinal",
-            _ => "The final",
+            EliteStage.Knockout => $"{t.Bracket.RoundNumber}. eleme turu",
+            EliteStage.Quarterfinal => "Çeyrek final",
+            EliteStage.Semifinal => "Yarı final",
+            _ => "Final",
         };
-        await GroupNoticeAsync(t, $"{stage} of the Elite PK Tournament begins!");
+        await GroupNoticeAsync(t, $"Elit OÖ Turnuvası'nın {stage} maçları başlıyor!");
         if (round.Bye != 0 && Kernel.Players.TryGet(round.Bye, out var lucky))
-            await Talk.NoticeAsync(lucky, "You have no opponent this round and go through to the next one.");
+            await Talk.NoticeAsync(lucky, "Bu turda rakibin yok, bir sonraki tura geçtin.");
 
         foreach (var match in matches)
             foreach (var id in new[] { match.A, match.B })
@@ -382,7 +385,7 @@ public static class ElitePk
         await client.SendAsync(new MsgElitePKArenic(ArenicAction.Start) { Seconds = (ushort)t.MatchTime.TotalSeconds });
         await client.SendAsync(ScoreOf(match));
         var opponent = Kernel.Players.TryGet(match.Opponent(client.ID), out var o) ? o.Character?.Name : "?";
-        await Talk.NoticeAsync(client, $"Your opponent is {opponent}. The match starts in {CountdownTime.TotalSeconds:0} seconds.");
+        await Talk.NoticeAsync(client, $"Rakibin {opponent}. Maç {CountdownTime.TotalSeconds:0} saniye sonra başlıyor.");
     }
 
     // A kill or the clock; the winner gets the bracket's next round
@@ -414,7 +417,7 @@ public static class ElitePk
                 if (reason != "absent")
                     Kernel.Post(fighter, () => RewardMatchAsync(fighter));
             }
-        await GroupNoticeAsync(t, $"{winnerName} has defeated {loserName} in the Elite PK Tournament.");
+        await GroupNoticeAsync(t, $"{winnerName}, Elit OÖ Turnuvası'nda {loserName} adlı oyuncuyu yendi.");
     }
 
     private static uint WinnerOnTime(Match match)
@@ -439,8 +442,8 @@ public static class ElitePk
             return;
         Arena.Qualifier.AddHonor(client, HonorPerMatch);
         if (Kernel.ItemTypes.TryGet(ExpPackType, out var pack) && await ItemActions.GiveAsync(client, pack, "elite_pk_match") == null)
-            await Talk.NoticeAsync(client, "Your inventory is full; the Elite PK EXP Pack is lost.");
-        await Talk.NoticeAsync(client, $"You received {HonorPerMatch} Honor Points in the Elite PK Tournament.");
+            await Talk.NoticeAsync(client, "Envanterin dolu; Elit OÖ Tcrb Paketi kayboldu.");
+        await Talk.NoticeAsync(client, $"Elit OÖ Turnuvası'nda {HonorPerMatch} Onur Puanı aldın.");
     }
 
     private static async Task MoveOutAsync(Tournament t, Match match)
@@ -506,8 +509,8 @@ public static class ElitePk
 
         var champion = placements.FirstOrDefault(p => p.Rank == EliteBracket.Champion);
         await Talk.BroadcastAsync(champion.ID != 0
-            ? $"{NameOf(champion.ID)} is the champion of the Elite PK Tournament ({GroupNames[t.Group]})! The final eight can claim their prizes from the Elite PK Envoy."
-            : $"The Elite PK Tournament ({GroupNames[t.Group]}) is over.");
+            ? $"{NameOf(champion.ID)}, Elit OÖ Turnuvası'nın ({GroupNames[t.Group]}) şampiyonu! Son sekiz ödüllerini Elit OÖ Elçisi'nden alabilir."
+            : $"Elit OÖ Turnuvası ({GroupNames[t.Group]}) bitti.");
         LogEvents.For(typeof(ElitePk), LogEvents.ElitePkEnded).Information(
             "Elite PK group {Group} ended: {Placements}", t.Group,
             string.Join(", ", placements.Select(p => $"{p.Rank}:{NameOf(p.ID)}")));

@@ -1,27 +1,28 @@
 namespace Fetih.Game.Events;
 
 // Runs the client's weekly events: once a second it finds the sign-up, start and end times
-// passed since the last tick and calls whoever subscribed to that event's name. Times
-// missed while the server was down are not caught up.
+// passed since the last tick and calls whoever subscribed to that event's ID (its "id" in
+// Activity.ini; names there are translated). Times missed while the server was down are not
+// caught up.
 public static class EventScheduler
 {
     public delegate Task Handler(ScheduledEvent ev, EventWindow window, EventEdge edge, DateTime utcNow);
 
     private static readonly object Sync = new object();
-    private static readonly Dictionary<string, List<Handler>> Handlers =
-        new Dictionary<string, List<Handler>>(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<int, List<Handler>> Handlers = new Dictionary<int, List<Handler>>();
     private static DateTime? LastLocal;
 
     public static EventSchedule Schedule { get; set; } = EventSchedule.Empty;
 
-    public static void Subscribe(string name, Handler handler)
+    public static void Subscribe(IEnumerable<int> ids, Handler handler)
     {
         lock (Sync)
-        {
-            if (!Handlers.TryGetValue(name, out var list))
-                Handlers[name] = list = new List<Handler>();
-            list.Add(handler);
-        }
+            foreach (var id in ids)
+            {
+                if (!Handlers.TryGetValue(id, out var list))
+                    Handlers[id] = list = new List<Handler>();
+                list.Add(handler);
+            }
     }
 
     public static async Task RunAsync(TimeSpan interval, CancellationToken cancellation)
@@ -55,7 +56,7 @@ public static class EventScheduler
             List<Handler> handlers;
             lock (Sync)
             {
-                if (!Handlers.TryGetValue(ev.Name, out var list))
+                if (!Handlers.TryGetValue(ev.ID, out var list))
                     continue;
                 handlers = list.ToList();
             }

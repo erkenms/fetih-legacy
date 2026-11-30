@@ -47,13 +47,13 @@ public sealed class SubClassTable
     // Item requirements named in SubProfessionInfo.ini's Promotion descriptions, matched to itemtype.dat.
     private static readonly Dictionary<SubClassId, SubClassRequirement> LearnItems = new Dictionary<SubClassId, SubClassRequirement>
     {
-        [SubClassId.MartialArtist] = new SubClassRequirement(721259, 5, "Celestial Stone"),
-        [SubClassId.Warlock] = new SubClassRequirement(721261, 10, "Bomb"),
-        [SubClassId.ChiMaster] = new SubClassRequirement(711188, 1, "Yin Yang Fruit"),
-        [SubClassId.Sage] = new SubClassRequirement(723087, 20, "Lucky Amulet"),
-        [SubClassId.Apothecary] = new SubClassRequirement(1088002, 10, "Meteor Tear"),
-        [SubClassId.Performer] = new SubClassRequirement(753001, 15, "1Orchid"),
-        [SubClassId.Wrangler] = new SubClassRequirement(723903, 40, "Saddle"),
+        [SubClassId.MartialArtist] = new SubClassRequirement(721259, 5, "Gökçe Taş"),
+        [SubClassId.Warlock] = new SubClassRequirement(721261, 10, "Bomba"),
+        [SubClassId.ChiMaster] = new SubClassRequirement(711188, 1, "Yin Yang Meyvesi"),
+        [SubClassId.Sage] = new SubClassRequirement(723087, 20, "Şanslı Tılsım"),
+        [SubClassId.Apothecary] = new SubClassRequirement(1088002, 10, "Meteor Damlası"),
+        [SubClassId.Performer] = new SubClassRequirement(753001, 15, "1Orkide"),
+        [SubClassId.Wrangler] = new SubClassRequirement(723903, 40, "Eyer"),
     };
 
     private readonly Dictionary<SubClassId, SubClassDefinition> ById;

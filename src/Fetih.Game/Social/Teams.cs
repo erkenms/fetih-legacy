@@ -69,7 +69,7 @@ public static class Teams
         {
             Reject(client, "invite", targetID, reason);
             if (reason == "in_team")
-                await Talk.NoticeAsync(client, $"{target.Character.Name} is already in a team.");
+                await Talk.NoticeAsync(client, $"{target.Character.Name} zaten bir takımda.");
             return;
         }
         await target.SendAsync(new MsgRelation(client.Character, target.ID));
@@ -107,7 +107,7 @@ public static class Teams
         {
             Reject(client, "apply", memberID, reason);
             if (reason == "full")
-                await Talk.NoticeAsync(client, "That team is full.");
+                await Talk.NoticeAsync(client, "O takım dolu.");
             return;
         }
         await leader.SendAsync(new MsgRelation(client.Character, leader.ID));
@@ -154,7 +154,7 @@ public static class Teams
         {
             Reject(joiner, kind, id, reason);
             if (reason == "full")
-                await Talk.NoticeAsync(joiner, "That team is full.");
+                await Talk.NoticeAsync(joiner, "O takım dolu.");
             return;
         }
 

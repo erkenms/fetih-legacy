@@ -21,12 +21,12 @@ public static class Market
     {
         if (talk.Option == OpenStabilization)
             return talk.OpenWindowAsync(MsgAction.Window.Stabilization);
-        return talk.Text("Hey there! I can channel the power of Permanent Stones to stabilize a Refinery, making ")
-            .Text("the temporary Refinery permanent. A Permanent Stone has 10 Stabilization Points and a Big ")
-            .Text("Permanent Stone 100. Each Refinery level needs its own amount of points, and I can only ")
-            .Text("stabilize it with enough of them. Do you want to stabilize a Refinery now?")
-            .Choice("Yes.", OpenStabilization)
-            .Choice("No.", MsgTaskDialog.NoOption)
+        return talk.Text("Merhaba! Kalıcı Taşların gücüyle bir Rafineriyi sabitleyip ")
+            .Text("geçici Rafineriyi kalıcı yapabilirim. Bir Kalıcı Taş 10, bir Büyük ")
+            .Text("Kalıcı Taş 100 Sabitleme Puanı verir. Her Rafineri seviyesinin kendi puan ihtiyacı var, ancak ")
+            .Text("yeterince puanla sabitleyebilirim. Şimdi bir Rafineri sabitlemek ister misin?")
+            .Choice("Evet.", OpenStabilization)
+            .Choice("Hayır.", MsgTaskDialog.NoOption)
             .Face(StabilizerFace).ShowAsync();
     }
 
@@ -34,10 +34,10 @@ public static class Market
     {
         if (talk.Option == OpenChangeName)
             return talk.OpenWindowAsync(MsgAction.Window.ChangeName);
-        return talk.Text($"Good day! If you want to turn a new page in your life, you can pay me {NameChange.CostCPs} CPs to get a new name. ")
-            .Text("But choose carefully, as every player has only one chance in a lifetime! Your new name will take effect after you relog.")
-            .Choice("Okay, here's my CPs!", OpenChangeName)
-            .Choice("I'll think about it.", MsgTaskDialog.NoOption)
+        return talk.Text($"İyi günler! Hayatında yeni bir sayfa açmak istersen {NameChange.CostCPs} FP karşılığında yeni bir isim alabilirsin. ")
+            .Text("Ama dikkatli seç, her oyuncunun hayatı boyunca tek bir hakkı var! Yeni ismin tekrar girdiğinde geçerli olur.")
+            .Choice("Tamam, işte FP'lerim!", OpenChangeName)
+            .Choice("Bir düşüneyim.", MsgTaskDialog.NoOption)
             .Face(NameRegistrarFace).ShowAsync();
     }
 
@@ -47,9 +47,9 @@ public static class Market
     {
         if (talk.Option != Leave)
         {
-            await talk.Text("Do you want to leave the market? I can teleport you for free.")
-                .Choice("Yeah. Thanks.", Leave)
-                .Choice("No, I shall stay here.", MsgTaskDialog.NoOption)
+            await talk.Text("Marketten çıkmak ister misin? Seni bedavaya ışınlayabilirim.")
+                .Choice("Evet, sağ ol.", Leave)
+                .Choice("Hayır, burada kalacağım.", MsgTaskDialog.NoOption)
                 .Face(MarkControllerFace).ShowAsync();
             return;
         }
@@ -65,27 +65,27 @@ public static class Market
         var (item, name, cps) = talk.Option switch
         {
             DragonBall => (Combat.Loot.DragonBall, "DragonBall", DragonBallCPs),
-            DragonBallScroll => (Using.DragonBallScroll, "DragonBall Scroll", DragonBallScrollCPs),
+            DragonBallScroll => (Using.DragonBallScroll, "EjderTopu Parşömeni", DragonBallScrollCPs),
             _ => (0u, null, 0u),
         };
         if (name == null)
         {
-            await talk.Text($"I can exchange a DragonBall for {DragonBallCPs} CPs, or a DragonBall Scroll " +
-                    $"for {DragonBallScrollCPs} CPs. Which will you claim?")
-                .Choice("Exchange a DragonBall.", DragonBall)
-                .Choice("Exchange a DragonBall Scroll.", DragonBallScroll)
-                .Choice("I have nothing.", MsgTaskDialog.NoOption)
+            await talk.Text($"Bir EjderTopu'nu {DragonBallCPs} FP'ye, bir EjderTopu Parşömeni'ni " +
+                    $"{DragonBallScrollCPs} FP'ye çevirebilirim. Hangisini alacaksın?")
+                .Choice("Bir EjderTopu çevir.", DragonBall)
+                .Choice("Bir EjderTopu Parşömeni çevir.", DragonBallScroll)
+                .Choice("Hiçbir şeyim yok.", MsgTaskDialog.NoOption)
                 .Face(CPAdminFace).ShowAsync();
             return;
         }
 
         if (!await ItemActions.TakeAsync(client, item, 1, "cp_exchange"))
         {
-            await Say(talk, $"You do not have a {name}!", "Sorry.", CPAdminFace);
+            await Say(talk, $"Sende {name} yok!", "Kusura bakma.", CPAdminFace);
             return;
         }
         await Progress.ChangeConquerPointsAsync(client, cps, "cp_exchange");
-        await Say(talk, "Please enjoy your new CPs!", "I shall.", CPAdminFace);
+        await Say(talk, "Yeni FP'lerinin tadını çıkar!", "Çıkaracağım.", CPAdminFace);
     }
 
     // A DragonBall swaps the agile and muscular bodies of the player's gender
@@ -95,18 +95,18 @@ public static class Market
         var character = client.Character;
         if (talk.Option == ChangeSize)
         {
-            await talk.Text("It will cost you a DragonBall. Are you sure?")
-                .Choice("Here is a DragonBall.", ConfirmSize)
-                .Choice("Let me think it over.", MsgTaskDialog.NoOption)
+            await talk.Text("Bu sana bir EjderTopu'na mal olacak. Emin misin?")
+                .Choice("İşte bir EjderTopu.", ConfirmSize)
+                .Choice("Bir düşüneyim.", MsgTaskDialog.NoOption)
                 .Face(SurgeonFace).ShowAsync();
             return;
         }
         if (talk.Option != ConfirmSize)
         {
-            await talk.Text("Do you want to have your size changed so that you can become much more adorable? " +
-                    "Now here is a precious chance for you.")
-                .Choice("I want to change my size.", ChangeSize)
-                .Choice("I don't want to change.", MsgTaskDialog.NoOption)
+            await talk.Text("Boyunu değiştirip çok daha sevimli olmak ister misin? " +
+                    "İşte sana değerli bir fırsat.")
+                .Choice("Boyumu değiştirmek istiyorum.", ChangeSize)
+                .Choice("Değiştirmek istemiyorum.", MsgTaskDialog.NoOption)
                 .Face(SurgeonFace).ShowAsync();
             return;
         }
@@ -117,7 +117,7 @@ public static class Market
             return;
         if (!await ItemActions.TakeAsync(client, Combat.Loot.DragonBall, 1, "body_size"))
         {
-            await Say(talk, "You do not have a DragonBall.", "I see.", SurgeonFace);
+            await Say(talk, "Sende EjderTopu yok.", "Anlıyorum.", SurgeonFace);
             return;
         }
         character.Mesh = body;
@@ -126,7 +126,7 @@ public static class Market
         await Movement.SendToViewAsync(client, look);
         LogEvents.For(typeof(Market), LogEvents.CharacterBody).Information(
             "{Name} changed body {Before} to {Body}", character.Name, before, body);
-        await Say(talk, "It's done. How do you like your new look?", "Thank you.", SurgeonFace);
+        await Say(talk, "Tamamdır. Yeni görünüşünü nasıl buldun?", "Teşekkürler.", SurgeonFace);
     }
 
     public static uint OtherBody(uint body) => (BodyType)body switch

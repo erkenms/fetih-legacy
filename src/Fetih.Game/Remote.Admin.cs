@@ -286,7 +286,7 @@ namespace Fetih.Game
             if (Kernel.Players.TryGet(args.CharacterID, out var player) && player.Character != null)
             {
                 if (!string.IsNullOrWhiteSpace(args.Reason))
-                    await Talk.NoticeAsync(player, "You have been kicked: " + args.Reason.Trim());
+                    await Talk.NoticeAsync(player, "Oyundan atıldın: " + args.Reason.Trim());
                 player.Disconnect(DisconnectReasons.Kicked);
                 result = AdminResult.Done(true);
             }

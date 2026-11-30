@@ -43,11 +43,11 @@ public static class Upgraders
         else if (Slot(option, QualityDo) is { } qualityDo)
             await DoAsync(talk, qualityDo, Upgrade.Quality, DragonBall, DragonBallCostOf(talk, qualityDo), Face);
         else
-            await talk.Text("Hello! I can always succeed in upgrading item quality, but I ask for a few more " +
-                    "dragonballs than Artisan Wind. I can also upgrade or degrade item levels. How can I help you?")
-                .Choice("Upgrade Quality", QualityMenu)
-                .Choice("Upgrade Level", LevelMenu)
-                .Choice("Degrade Equipment", DegradeMenu)
+            await talk.Text("Merhaba! İtem kalitesini her zaman başarıyla yükseltirim, ama Zanaatkar Rüzgar'dan " +
+                    "birkaç ejder topu fazla isterim. İtem seviyesini yükseltip düşürebilirim de. Nasıl yardımcı olabilirim?")
+                .Choice("Kalite Yükselt", QualityMenu)
+                .Choice("Seviye Yükselt", LevelMenu)
+                .Choice("Ekipman Düşür", DegradeMenu)
                 .Face(Face).ShowAsync();
     }
 
@@ -56,10 +56,10 @@ public static class Upgraders
         byte option = talk.Option;
         if (option == More)
         {
-            await talk.Text("He can't upgrade high-level equipment, but I can. What are you going to upgrade?")
+            await talk.Text("O yüksek seviyeli ekipmanı yükseltemez, ama ben yükseltirim. Neyi yükselteceksin?")
                 .Choice("Ring", LevelAsk + (byte)ItemPosition.Ring)
                 .Choice("Boots", LevelAsk + (byte)ItemPosition.Boots)
-                .Choice("Previous Options", Back)
+                .Choice("Önceki Seçenekler", Back)
                 .Face(DragonBallFace).ShowAsync();
             return;
         }
@@ -69,31 +69,31 @@ public static class Upgraders
             return;
         }
 
-        await talk.Text("MagicArtisan can always upgrade the level and quality of your equipment, but he " +
-                "can't upgrade high-level equipment. I charge one dragonball per level upgrade.")
-            .Choice("Head Gear", LevelAsk + (byte)ItemPosition.Headwear)
+        await talk.Text("BüyüZanaatkarı ekipmanının seviyesini ve kalitesini her zaman yükseltir, ama " +
+                "yüksek seviyeli ekipmanı yükseltemez. Ben her seviye yükseltmesi için bir ejder topu alırım.")
+            .Choice("Başlık", LevelAsk + (byte)ItemPosition.Headwear)
             .Choice("Necklace", LevelAsk + (byte)ItemPosition.Necklace)
             .Choice("Armor", LevelAsk + (byte)ItemPosition.Armor)
-            .Choice("Main Weapon", LevelAsk + (byte)ItemPosition.RightHand)
-            .Choice("Secondary Weapon", LevelAsk + (byte)ItemPosition.LeftHand)
-            .Choice("More Options", More)
+            .Choice("Ana Silah", LevelAsk + (byte)ItemPosition.RightHand)
+            .Choice("İkinci Silah", LevelAsk + (byte)ItemPosition.LeftHand)
+            .Choice("Diğer Seçenekler", More)
             .Face(DragonBallFace).ShowAsync();
     }
 
     private static Task SlotsAsync(NpcTalk talk, byte face, byte step, bool firstHalf, byte other)
     {
-        talk.Text("What item type would you like to upgrade?");
+        talk.Text("Hangi tür itemi yükseltmek istersin?");
         if (firstHalf)
-            talk.Choice("Head Gear", (byte)(step + (byte)ItemPosition.Headwear))
+            talk.Choice("Başlık", (byte)(step + (byte)ItemPosition.Headwear))
                 .Choice("Necklace", (byte)(step + (byte)ItemPosition.Necklace))
                 .Choice("Armor", (byte)(step + (byte)ItemPosition.Armor))
-                .Choice("Main Weapon", (byte)(step + (byte)ItemPosition.RightHand))
-                .Choice("Secondary Weapon", (byte)(step + (byte)ItemPosition.LeftHand))
-                .Choice("More Options", other);
+                .Choice("Ana Silah", (byte)(step + (byte)ItemPosition.RightHand))
+                .Choice("İkinci Silah", (byte)(step + (byte)ItemPosition.LeftHand))
+                .Choice("Diğer Seçenekler", other);
         else
             talk.Choice("Ring", (byte)(step + (byte)ItemPosition.Ring))
                 .Choice("Boots", (byte)(step + (byte)ItemPosition.Boots))
-                .Choice("Previous Options", other);
+                .Choice("Önceki Seçenekler", other);
         return talk.Face(face).ShowAsync();
     }
 
@@ -106,11 +106,11 @@ public static class Upgraders
             return;
         }
         string cost = upgrade == Upgrade.Level
-            ? $"{MeteorCost(item.TypeID)} meteors"
-            : $"{DragonBallCost(item.TypeID)} dragonballs";
-        await talk.Text($"This upgrade will cost {cost}. Is this ok?")
-            .Choice("Yes!", (byte)(doStep + (byte)slot))
-            .Choice("No thanks.", MsgTaskDialog.NoOption)
+            ? $"{MeteorCost(item.TypeID)} meteor"
+            : $"{DragonBallCost(item.TypeID)} ejder topu";
+        await talk.Text($"Bu yükseltme {cost} tutar. Olur mu?")
+            .Choice("Evet!", (byte)(doStep + (byte)slot))
+            .Choice("Hayır, sağ ol.", MsgTaskDialog.NoOption)
             .Face(Face).ShowAsync();
     }
 
@@ -119,7 +119,7 @@ public static class Upgraders
     {
         string reason = await UpgradeAsync(talk.Client, slot, upgrade, gemType, cost, capAtMaxLevel,
             talk.Npc.NpcID.ToString());
-        await SayAsync(talk, reason == null ? "It's done. Enjoy your new equipment!" : Explain(reason, cost, gemType), face);
+        await SayAsync(talk, reason == null ? "Tamamdır. Yeni ekipmanının keyfini çıkar!" : Explain(reason, cost, gemType), face);
     }
 
     // The cost asked for may have changed since; it's worked out again from the gear worn now
@@ -136,6 +136,6 @@ public static class Upgraders
 
     private static Task SayAsync(NpcTalk talk, string text, byte face) => talk
         .Text(text)
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
         .Face(face).ShowAsync();
 }

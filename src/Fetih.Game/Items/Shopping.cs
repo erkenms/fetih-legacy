@@ -52,12 +52,12 @@ public static class Shopping
             return Reject(client, "sell", npcID, item.TypeID, "no_shop");
         if (Locking.IsLocked(item, DateTime.UtcNow))
         {
-            await Chat.Talk.NoticeAsync(client, "This equipment is locked. It can't be sold.");
+            await Chat.Talk.NoticeAsync(client, "Bu ekipman kilitli. Satılamaz.");
             return Reject(client, "sell", npcID, item.TypeID, "locked");
         }
         if (Social.Guilds.IsInscribed(item.ItemID))
         {
-            await Chat.Talk.NoticeAsync(client, "The inscribed equipment cannot be sold.");
+            await Chat.Talk.NoticeAsync(client, "Kazınmış ekipman satılamaz.");
             return Reject(client, "sell", npcID, item.TypeID, "inscribed");
         }
 

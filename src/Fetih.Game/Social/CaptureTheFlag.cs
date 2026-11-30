@@ -17,7 +17,7 @@ using static Fetih.Game.Packets.MsgWarFlag;
 // reward pool is split among its members by exploits (GuildRewards).
 public static class CaptureTheFlag
 {
-    public const string EventName = "Capture the Flag";
+    public const int EventId = 15; // Activity.ini [t15]
     public const uint MapID = 2057;
     public const uint FirstBaseID = 700001, FirstFlagID = 700101, LastFlagID = 700999;
     // ini/npc.ini NpcType868 FlagBase, NpcType891 Flag
@@ -70,7 +70,7 @@ public static class CaptureTheFlag
 
     public static bool Running { get { lock (Sync) return IsRunning; } }
 
-    public static void Subscribe() => EventScheduler.Subscribe(EventName, OnEdgeAsync);
+    public static void Subscribe() => EventScheduler.Subscribe([EventId], OnEdgeAsync);
 
     private static Task OnEdgeAsync(ScheduledEvent ev, EventWindow window, EventEdge edge, DateTime now) => edge switch
     {
@@ -121,7 +121,7 @@ public static class CaptureTheFlag
             NextDoubleAt = now + DoubleInterval;
         }
         await SpawnFlagsAsync();
-        await Chat.Talk.BroadcastAsync("Capture the Flag has begun! Guild members can enter the arena through the Guild Controller in Twin City.");
+        await Chat.Talk.BroadcastAsync("Bayrak Kapma başladı! Lonca üyeleri İkiz Şehir'deki Lonca Yöneticisi'nden arenaya girebilir.");
         LogEvents.For(typeof(CaptureTheFlag), LogEvents.CaptureTheFlagStarted).Information(
             "Capture the Flag started with {BaseCount} flag bases", Layout.Bases.Count);
         return true;
@@ -171,7 +171,7 @@ public static class CaptureTheFlag
         var x2 = DoublePacket();
         if (x2 != null)
             await client.SendAsync(x2);
-        await Talk.NoticeAsync(client, "You entered the Capture the Flag arena. Occupy a flag base, then carry flags into it!");
+        await Talk.NoticeAsync(client, "Bayrak Kapma arenasına girdin. Bir bayrak üssünü ele geçir, sonra bayrakları oraya taşı!");
         LogEvents.For(typeof(CaptureTheFlag), LogEvents.CaptureTheFlagEntered).Information(
             "{Name} of guild {Guild} entered Capture the Flag", character.Name, membership.Guild.Name);
         return null;
@@ -227,7 +227,7 @@ public static class CaptureTheFlag
         await Movement.SendToViewAsync(client, effect);
         await client.SendAsync(new MsgWarFlag(FlagAction.Countdown, (uint)FlagTime.TotalSeconds));
         await SendToArenaAsync(FlagPositions());
-        await Talk.NoticeAsync(client, $"You took a flag! Plant it in your guild's flag base within {FlagTime.TotalSeconds:0} seconds.");
+        await Talk.NoticeAsync(client, $"Bir bayrak aldın! {FlagTime.TotalSeconds:0} saniye içinde loncanın bayrak üssüne dik.");
         LogEvents.For(typeof(CaptureTheFlag), LogEvents.CaptureTheFlagPickedUp).Information(
             "{Name} picked up flag {NpcId}", character.Name, flagID);
     }
@@ -260,7 +260,7 @@ public static class CaptureTheFlag
         {
             Reject(client, "plant", reason);
             if (reason == "not_ours")
-                await Talk.NoticeAsync(client, "Your guild doesn't occupy this flag base.");
+                await Talk.NoticeAsync(client, "Loncan bu bayrak üssünü tutmuyor.");
             return;
         }
         int score = doubled ? PlantScore * 2 : PlantScore;
@@ -270,7 +270,7 @@ public static class CaptureTheFlag
         await client.SendAsync(effect);
         await Movement.SendToViewAsync(client, effect);
         await SendToArenaAsync(new MsgTalk(0, MsgTalk.TalkChannel.System,
-            $"{character.Name} planted a flag for {Guilds.Find(guild)?.Name}: {score} points!"));
+            $"{character.Name}, {Guilds.Find(guild)?.Name} için bir bayrak dikti: {score} puan!"));
         LogEvents.For(typeof(CaptureTheFlag), LogEvents.CaptureTheFlagPlanted).Information(
             "{Name} planted a flag for guild {GuildId}: {Points} points", character.Name, guild, score);
     }
@@ -340,7 +340,7 @@ public static class CaptureTheFlag
         {
             await SendToArenaAsync(DoublePacket());
             await SendToArenaAsync(new MsgTalk(0, MsgTalk.TalkChannel.System,
-                "A flag base is in the X2 state: flags planted there score double!"));
+                "Bir bayrak üssü X2 durumunda: oraya dikilen bayraklar çift puan getirir!"));
         }
         if (rank)
             await SendRanksAsync();
@@ -354,7 +354,7 @@ public static class CaptureTheFlag
         {
             await Pking.SendStatusAsync(carrier);
             if (reason == "time")
-                await Talk.NoticeAsync(carrier, "Time is up. You dropped the flag.");
+                await Talk.NoticeAsync(carrier, "Süre doldu. Bayrağı düşürdün.");
         }
         if (flag != null)
             await ShowFlagAsync(flag);
@@ -417,8 +417,8 @@ public static class CaptureTheFlag
 
         var top = ranking.Where(r => r.Points > 0).Take(3).Select((r, i) => $"{i + 1}. {r.Name} ({r.Points})").ToList();
         await Chat.Talk.BroadcastAsync(top.Count == 0
-            ? "Capture the Flag is over."
-            : "Capture the Flag is over! " + string.Join(", ", top) + ". The top 8 guilds' prizes went to their funds.");
+            ? "Bayrak Kapma bitti."
+            : "Bayrak Kapma bitti! " + string.Join(", ", top) + ". İlk 8 loncanın ödülleri fonlarına aktarıldı.");
         LogEvents.For(typeof(CaptureTheFlag), LogEvents.CaptureTheFlagEnded).Information(
             "Capture the Flag ended: {Ranking}; exploits {Exploits}",
             string.Join(", ", ranking.Select((r, i) => $"{i + 1}:{r.Name}={r.Points}")),
@@ -492,7 +492,7 @@ public static class CaptureTheFlag
                 await killer.SendAsync(effect);
                 await Movement.SendToViewAsync(killer, effect);
                 await killer.SendAsync(new MsgWarFlag(FlagAction.Countdown, (uint)FlagTime.TotalSeconds));
-                await Talk.NoticeAsync(killer, $"You took {character.Name}'s flag! Plant it within {FlagTime.TotalSeconds:0} seconds.");
+                await Talk.NoticeAsync(killer, $"{character.Name} adlı oyuncunun bayrağını aldın! {FlagTime.TotalSeconds:0} saniye içinde dik.");
             });
         }
     }
@@ -662,7 +662,7 @@ public static class CaptureTheFlag
         await SendAroundAsync(flagBase.X, flagBase.Y, BasePacket(flagBase));
         await SendRanksAsync();
         var name = Guilds.Find(after)?.Name;
-        await SendToArenaAsync(new MsgTalk(0, MsgTalk.TalkChannel.System, $"{name} occupied a flag base!"));
+        await SendToArenaAsync(new MsgTalk(0, MsgTalk.TalkChannel.System, $"{name} bir bayrak üssünü ele geçirdi!"));
         LogEvents.For(typeof(CaptureTheFlag), LogEvents.CaptureTheFlagOccupied).Information(
             "Guild {Guild} ({GuildId}) occupied flag base {NpcId}", name, after, flagBase.NpcID);
     }

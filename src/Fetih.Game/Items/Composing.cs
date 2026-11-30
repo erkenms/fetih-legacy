@@ -79,7 +79,7 @@ public static class Composing
             return Reject(client, mainID, "not_in_inventory");
         if (Npcs.Dialogs.Reach(client, Npcs.WuxingOven.OvenID, "compose") == null)
         {
-            await Talk.NoticeAsync(client, "Failed to compose. You are standing too far away.");
+            await Talk.NoticeAsync(client, "Bileştirilemedi. Çok uzakta duruyorsun.");
             return Reject(client, mainID, "too_far");
         }
         if (Refusal(main, minor, DateTime.UtcNow) is { } reason)

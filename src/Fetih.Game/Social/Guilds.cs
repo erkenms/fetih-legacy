@@ -318,11 +318,11 @@ public static partial class Guilds
 
     private static Task NoticeRejectAsync(Client client, string reason, Guild guild) => reason switch
     {
-        "in_guild" => Talk.NoticeAsync(client, "You are already in a guild."),
-        "not_recruiter" => Talk.NoticeAsync(client, "Ask a guild leader or deputy leader to join a guild."),
-        "level" => Talk.NoticeAsync(client, $"You must be level {guild.RequiredLevel} to join the guild {guild.Name}."),
-        "rebirths" => Talk.NoticeAsync(client, $"You must be reborn {guild.RequiredRebirths} times to join the guild {guild.Name}."),
-        "profession" => Talk.NoticeAsync(client, $"The guild {guild.Name} doesn't accept your class."),
+        "in_guild" => Talk.NoticeAsync(client, "Zaten bir loncadasın."),
+        "not_recruiter" => Talk.NoticeAsync(client, "Bir loncaya katılmak için lonca liderine ya da lider yardımcısına sor."),
+        "level" => Talk.NoticeAsync(client, $"{guild.Name} loncasına katılmak için seviye {guild.RequiredLevel} olmalısın."),
+        "rebirths" => Talk.NoticeAsync(client, $"{guild.Name} loncasına katılmak için {guild.RequiredRebirths} kez İntibah yapmış olmalısın."),
+        "profession" => Talk.NoticeAsync(client, $"{guild.Name} loncası senin sınıfını kabul etmiyor."),
         _ => Task.CompletedTask,
     };
 

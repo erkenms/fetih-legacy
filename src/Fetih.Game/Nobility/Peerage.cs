@@ -87,12 +87,12 @@ public static class Peerage
         bool conquerPoints = currency != 0;
         if (character.Level < MinLevel)
         {
-            await RejectAsync(client, amount, "level", "Only level 70+ can donate.");
+            await RejectAsync(client, amount, "level", "Yalnızca seviye 70 ve üstü bağış yapabilir.");
             return;
         }
         if (amount < NobilityBoard.MinDonation || amount > uint.MaxValue)
         {
-            await RejectAsync(client, amount, "amount", "You need to donate at least 3,000,000 silver.");
+            await RejectAsync(client, amount, "amount", "En az 3.000.000 gümüş bağışlaman gerekir.");
             return;
         }
         ulong price = conquerPoints ? NobilityBoard.ConquerPointsFor(amount) : amount;
@@ -102,7 +102,7 @@ public static class Peerage
         if (!paid)
         {
             await RejectAsync(client, amount, conquerPoints ? "cps" : "silver",
-                conquerPoints ? "You don't have enough CPs." : "You don't have enough silver.");
+                conquerPoints ? "Yeterli FP'n yok." : "Yeterli gümüşün yok.");
             return;
         }
 

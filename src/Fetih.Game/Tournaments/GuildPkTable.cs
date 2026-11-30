@@ -41,7 +41,7 @@ public static class GuildPkTable
 
     public static int HalfOf(int seed) => (seed - 1) % 2;
 
-    public static string HalfName(int half) => half == 0 ? "Group A" : "Group B";
+    public static string HalfName(int half) => half == 0 ? "A Grubu" : "B Grubu";
 
     // The contest's ranking: most points first, ties to the older guild (lower ID)
     public static List<(uint GuildID, long Points)> Top(IReadOnlyDictionary<uint, long> points, int count) =>

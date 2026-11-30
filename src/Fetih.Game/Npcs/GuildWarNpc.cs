@@ -28,10 +28,10 @@ public static class GuildWarNpc
     public static readonly Dictionary<uint, (string City, uint MapID, ushort X, ushort Y)> Conductors =
         new Dictionary<uint, (string, uint, ushort, ushort)>
         {
-            [101611] = ("Phoenix Castle", 1011, 193, 266),
-            [101613] = ("Ape City", 1020, 571, 585),
-            [101615] = ("Desert City", 1000, 492, 669),
-            [101617] = ("Bird Island", 1015, 744, 630),
+            [101611] = ("Anka Kalesi", 1011, 193, 266),
+            [101613] = ("Maymun Şehri", 1020, 571, 585),
+            [101615] = ("Çöl Şehri", 1000, 492, 669),
+            [101617] = ("Kuş Adası", 1015, 744, 630),
         };
 
     // Flame Stones on map 1038: each exchanges the previous stone for the next
@@ -55,14 +55,14 @@ public static class GuildWarNpc
         {
             case 0:
                 var menu = talk
-                    .Text("What can I do for you? The Guild War runs every week (" + GuildWar.ScheduleText + ").")
-                    .Choice("Enter the guild area.", EnterOption)
-                    .Choice("Claim the Guild War prize.", ClaimPrizeOption)
-                    .Choice("Check Guild War status.", StatusOption);
+                    .Text("Senin için ne yapabilirim? Lonca Savaşı her hafta yapılır (" + GuildWar.ScheduleText + ").")
+                    .Choice("Lonca alanına gir.", EnterOption)
+                    .Choice("Lonca Savaşı ödülünü al.", ClaimPrizeOption)
+                    .Choice("Lonca Savaşı durumuna bak.", StatusOption);
                 if (CaptureTheFlag.Running)
-                    menu = menu.Choice("Enter the Capture the Flag arena.", CaptureTheFlagOption);
+                    menu = menu.Choice("Bayrak Kapma arenasına gir.", CaptureTheFlagOption);
                 await menu
-                    .Choice("Just passing by.", MsgTaskDialog.NoOption)
+                    .Choice("Sadece geçiyordum.", MsgTaskDialog.NoOption)
                     .Face(ControllerFace)
                     .ShowAsync();
                 return;
@@ -72,10 +72,10 @@ public static class GuildWarNpc
                 if (refusedEntry != null)
                     await SayAsync(talk, ControllerFace, refusedEntry switch
                     {
-                        "not_running" => "Capture the Flag runs on Saturdays from 21:00 to 22:00.",
-                        "no_guild" => "Only guild members can enter the Capture the Flag arena.",
-                        "busy" => "You are signed up for another contest.",
-                        _ => "You can't enter the arena now.",
+                        "not_running" => "Bayrak Kapma Cumartesi 21:00 ile 22:00 arasında yapılır.",
+                        "no_guild" => "Bayrak Kapma arenasına yalnızca lonca üyeleri girebilir.",
+                        "busy" => "Başka bir yarışmaya yazılmışsın.",
+                        _ => "Şu an arenaya giremezsin.",
                     });
                 return;
 
@@ -88,11 +88,11 @@ public static class GuildWarNpc
                 var refused = await GuildWar.ClaimPrizeAsync(client);
                 await SayAsync(talk, ControllerFace, refused switch
                 {
-                    null => $"Congratulations! You have claimed the Guild War prize of {prizeText} CPs.",
-                    "war_active" => "The Guild War is still underway. Come back after it ends to claim the prize.",
-                    "already_claimed" => "The Guild War prize has already been claimed.",
-                    "cps_overflow" => "You cannot carry any more CPs.",
-                    _ => "Only the leader of the guild that won the last Guild War can claim the prize.",
+                    null => $"Tebrikler! {prizeText} FP'lik Lonca Savaşı ödülünü aldın.",
+                    "war_active" => "Lonca Savaşı hâlâ sürüyor. Ödülü almak için bittikten sonra gel.",
+                    "already_claimed" => "Lonca Savaşı ödülü zaten alındı.",
+                    "cps_overflow" => "Daha fazla FP taşıyamazsın.",
+                    _ => "Ödülü yalnızca son Lonca Savaşı'nı kazanan loncanın lideri alabilir.",
                 });
                 return;
 
@@ -101,11 +101,11 @@ public static class GuildWarNpc
                 var winner = GuildWar.WinnerGuildName;
                 string summary = GuildWar.Active
                     ? holder != null
-                        ? $"Guild War is underway! {holder} currently holds the Guild Pole."
-                        : "Guild War is underway! No guild holds the Guild Pole yet."
+                        ? $"Lonca Savaşı sürüyor! Lonca Direği şu an {holder} loncasında."
+                        : "Lonca Savaşı sürüyor! Lonca Direği henüz kimsede değil."
                     : winner != null
-                        ? $"Guild War is not running ({GuildWar.ScheduleText}). {winner} won the last Guild War."
-                        : $"Guild War is not running ({GuildWar.ScheduleText}). No guild holds the Guild Arena yet.";
+                        ? $"Lonca Savaşı şu an yapılmıyor ({GuildWar.ScheduleText}). Son Lonca Savaşı'nı {winner} kazandı."
+                        : $"Lonca Savaşı şu an yapılmıyor ({GuildWar.ScheduleText}). Lonca Arenası henüz kimsede değil.";
                 await SayAsync(talk, ControllerFace, summary);
                 return;
         }
@@ -122,7 +122,7 @@ public static class GuildWarNpc
         bool isMember = ruling != 0 && Guilds.Of(client.ID)?.Guild.ID == ruling;
         if (!isMember)
         {
-            await SayAsync(talk, GateFace, "Only members of the guild holding the pole may pass through or operate this gate.");
+            await SayAsync(talk, GateFace, "Bu kapıdan yalnızca direği tutan loncanın üyeleri geçebilir ya da kapıyı kullanabilir.");
             return;
         }
 
@@ -131,10 +131,10 @@ public static class GuildWarNpc
         {
             case 0:
                 await talk
-                    .Text("Your guild is currently Victorious. I can let you inside if you wish!")
-                    .Choice("Let me in.", GateEnterOption)
-                    .Choice(open ? "Close the Gate." : "Open the Gate.", GateToggleOption)
-                    .Choice("No Thanks.", MsgTaskDialog.NoOption)
+                    .Text("Loncan şu an Muzaffer. İstersen seni içeri alabilirim!")
+                    .Choice("Beni içeri al.", GateEnterOption)
+                    .Choice(open ? "Kapıyı kapat." : "Kapıyı aç.", GateToggleOption)
+                    .Choice("Hayır, sağ ol.", MsgTaskDialog.NoOption)
                     .Face(GateFace)
                     .ShowAsync();
                 return;
@@ -145,7 +145,7 @@ public static class GuildWarNpc
 
             case GateToggleOption:
                 bool nowOpen = await GuildWar.ToggleGateAsync(gateID, client.Character.Name);
-                await SayAsync(talk, GateFace, nowOpen ? "The gate is now open." : "The gate is now closed.");
+                await SayAsync(talk, GateFace, nowOpen ? "Kapı artık açık." : "Kapı artık kapalı.");
                 return;
         }
     }
@@ -161,9 +161,9 @@ public static class GuildWarNpc
         if (talk.Option != ConductorTeleportOption)
         {
             await talk
-                .Text($"Are you heading for {dest.City}? It is free for our members, and 1,000 silver for others.")
-                .Choice("Please teleport me there.", ConductorTeleportOption)
-                .Choice("Just passing by.", MsgTaskDialog.NoOption)
+                .Text($"{dest.City} yoluna mı çıkıyorsun? Üyelerimize bedava, diğerlerine 1.000 gümüş.")
+                .Choice("Lütfen beni oraya ışınla.", ConductorTeleportOption)
+                .Choice("Sadece geçiyordum.", MsgTaskDialog.NoOption)
                 .Face(ConductorFace)
                 .ShowAsync();
             return;
@@ -171,7 +171,7 @@ public static class GuildWarNpc
 
         if (!free && client.Character.Silver < ConductorFare)
         {
-            await SayAsync(talk, ConductorFace, "Sorry, you do not have enough silver.");
+            await SayAsync(talk, ConductorFace, "Kusura bakma, yeterli gümüşün yok.");
             return;
         }
         if (!await Movement.TeleportAsync(client, dest.MapID, dest.X, dest.Y))
@@ -189,9 +189,9 @@ public static class GuildWarNpc
             return;
         }
         await talk
-            .Text("This is the Capture the Flag arena. Occupy a flag base, then carry flags into it for your guild!")
-            .Choice("Take me back to Twin City.", 1)
-            .Choice("I will stay.", MsgTaskDialog.NoOption)
+            .Text("Burası Bayrak Kapma arenası. Bir bayrak üssünü ele geçir, sonra loncan için bayrakları oraya taşı!")
+            .Choice("Beni İkiz Şehir'e geri götür.", 1)
+            .Choice("Kalacağım.", MsgTaskDialog.NoOption)
             .Face(ControllerFace)
             .ShowAsync();
     }
@@ -206,12 +206,12 @@ public static class GuildWarNpc
         }
         var holder = GuildWar.HolderGuildName ?? GuildWar.WinnerGuildName;
         var line = holder != null
-            ? $"I guard the Guild Arena. {holder} currently rules this ground."
-            : "I guard the Guild Arena. No guild rules this ground yet.";
+            ? $"Lonca Arenası'nı ben korurum. Bu topraklar şu an {holder} loncasının."
+            : "Lonca Arenası'nı ben korurum. Bu topraklar henüz hiçbir loncanın değil.";
         await talk
             .Text(line)
-            .Choice("Send me back to Twin City.", 1)
-            .Choice("I will stay.", MsgTaskDialog.NoOption)
+            .Choice("Beni İkiz Şehir'e geri gönder.", 1)
+            .Choice("Kalacağım.", MsgTaskDialog.NoOption)
             .Face(GateFace)
             .ShowAsync();
     }
@@ -223,12 +223,12 @@ public static class GuildWarNpc
         var client = talk.Client;
         if (!client.Inventory.Items.Any(i => i.TypeID == pair.NeedItem))
         {
-            await SayAsync(talk, FlameStoneFace, "You do not have the required Flame Stone.");
+            await SayAsync(talk, FlameStoneFace, "Gereken Alev Taşı sende yok.");
             return;
         }
         if (!Kernel.ItemTypes.TryGet(pair.GiveItem, out var next))
         {
-            await SayAsync(talk, FlameStoneFace, "The Flame Stone is silent.");
+            await SayAsync(talk, FlameStoneFace, "Alev Taşı sessiz.");
             return;
         }
         if (!await ItemActions.TakeAsync(client, pair.NeedItem, 1, "flame_stone"))
@@ -237,15 +237,15 @@ public static class GuildWarNpc
         {
             if (Kernel.ItemTypes.TryGet(pair.NeedItem, out var back))
                 await ItemActions.GiveAsync(client, back, "flame_stone_refund");
-            await SayAsync(talk, FlameStoneFace, "Your inventory is full.");
+            await SayAsync(talk, FlameStoneFace, "Envanterin dolu.");
             return;
         }
-        await SayAsync(talk, FlameStoneFace, "The Flame Stone glows and grants you the next stone.");
+        await SayAsync(talk, FlameStoneFace, "Alev Taşı parlıyor ve sana bir sonraki taşı veriyor.");
     }
 
     private static Task SayAsync(NpcTalk talk, byte face, string text) => talk
         .Text(text)
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
         .Face(face)
         .ShowAsync();
 }

@@ -22,7 +22,7 @@ public static class Talk
         if (IsMuted(character, DateTime.UtcNow))
         {
             await RejectAsync(client, msg, "muted",
-                $"You are muted until {character.MutedUntil:yyyy-MM-dd HH:mm} UTC.");
+                $"{character.MutedUntil:yyyy-MM-dd HH:mm} UTC'ye kadar susturuldun.");
             return;
         }
 
@@ -51,7 +51,7 @@ public static class Talk
                 if (!Kernel.Players.TryGet(msg.RecipientName ?? string.Empty, out var target) ||
                     target.Character == null)
                 {
-                    await RejectAsync(client, msg, "offline", $"{msg.RecipientName} is not online.");
+                    await RejectAsync(client, msg, "offline", $"{msg.RecipientName} çevrimiçi değil.");
                     return;
                 }
                 msg.RecipientName = target.Character.Name;
@@ -64,7 +64,7 @@ public static class Talk
                 var members = Social.Teams.OthersOf(client);
                 if (members.Count == 0)
                 {
-                    await RejectAsync(client, msg, "no_team", "You are not in a team.");
+                    await RejectAsync(client, msg, "no_team", "Bir takımda değilsin.");
                     return;
                 }
                 Log(client, msg, null);
@@ -75,7 +75,7 @@ public static class Talk
             case TalkChannel.Guild:
                 if (Social.Guilds.Of(client.ID) == null)
                 {
-                    await RejectAsync(client, msg, "no_guild", "You are not in a guild.");
+                    await RejectAsync(client, msg, "no_guild", "Bir loncada değilsin.");
                     return;
                 }
                 Log(client, msg, null);
@@ -86,7 +86,7 @@ public static class Talk
             case TalkChannel.Clan:
                 if (Social.Clans.Of(client.ID) == null)
                 {
-                    await RejectAsync(client, msg, "no_clan", "You are not in a clan.");
+                    await RejectAsync(client, msg, "no_clan", "Bir klanda değilsin.");
                     return;
                 }
                 Log(client, msg, null);
@@ -112,7 +112,7 @@ public static class Talk
                 if (wait > TimeSpan.Zero)
                 {
                     await RejectAsync(client, msg, "cooldown",
-                        $"You can speak in the world channel again in {Math.Ceiling(wait.TotalSeconds)} seconds.");
+                        $"Dünya kanalında {Math.Ceiling(wait.TotalSeconds)} saniye sonra tekrar konuşabilirsin.");
                     return;
                 }
                 client.LastWorldTalk = DateTime.UtcNow;

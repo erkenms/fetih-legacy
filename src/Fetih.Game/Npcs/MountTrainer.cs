@@ -16,19 +16,19 @@ public static class MountTrainer
         var client = talk.Client;
         if (talk.Option != Learn)
         {
-            await talk.Text($"I train riders. For {CostText} silver I can teach you to ride a steed.")
-                .Choice("Teach me to ride.", Learn)
-                .Choice("Just passing by.", MsgTaskDialog.NoOption)
+            await talk.Text($"Binicilik öğretirim. {CostText} gümüş karşılığında sana at binmeyi öğretebilirim.")
+                .Choice("Bana at binmeyi öğret.", Learn)
+                .Choice("Sadece geçiyordum.", MsgTaskDialog.NoOption)
                 .Face(Face).ShowAsync();
             return;
         }
 
         if (client.Skills.TryGetSpell(Riding.MagicType, out _))
-            await Say(talk, "You already know how to ride.");
+            await Say(talk, "Zaten at binmeyi biliyorsun.");
         else if (!Kernel.Magics.Exists(Riding.MagicType))
-            await Say(talk, "I can't teach riding right now.");
+            await Say(talk, "Şu an binicilik öğretemem.");
         else if (!await Progress.ChangeSilverAsync(client, -Cost, "learn_riding"))
-            await Say(talk, $"Come back when you have {CostText} silver.");
+            await Say(talk, $"{CostText} gümüşün olunca gel.");
         else
         {
             await Casting.LearnAsync(client, Riding.MagicType, 0, "mount_trainer");
@@ -38,7 +38,7 @@ public static class MountTrainer
 
     private static Task Say(NpcTalk talk, string text) => talk
         .Text(text)
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
         .Face(Face)
         .ShowAsync();
 }

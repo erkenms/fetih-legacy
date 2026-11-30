@@ -380,7 +380,7 @@ public static class Mentors
             Value = 1,
             Name = mentor.Character.Name,
         });
-        await Talk.NoticeAsync(mentor, "Apprentice invitation sent.");
+        await Talk.NoticeAsync(mentor, "Çırak daveti gönderildi.");
         LogEvents.For(typeof(Mentors), LogEvents.MentorRequested).Information(
             "{Mentor} invited {Apprentice} to be their apprentice",
             mentor.Character.Name, apprentice.Character.Name);
@@ -405,7 +405,7 @@ public static class Mentors
             Value = 1,
             Name = apprentice.Character.Name,
         });
-        await Talk.NoticeAsync(apprentice, "Mentor request sent.");
+        await Talk.NoticeAsync(apprentice, "Usta isteği gönderildi.");
         LogEvents.For(typeof(Mentors), LogEvents.MentorRequested).Information(
             "{Apprentice} asked {Mentor} to be their mentor",
             apprentice.Character.Name, mentor.Character.Name);
@@ -422,7 +422,7 @@ public static class Mentors
         mentor.ApprenticeInvite = 0;
         if (!accept)
         {
-            await Talk.NoticeAsync(mentor, $"{apprentice.Character.Name} declined to be your apprentice.");
+            await Talk.NoticeAsync(mentor, $"{apprentice.Character.Name} çırağın olmayı reddetti.");
             Reject(mentor, "invite", apprentice.ID, "refused");
             return;
         }
@@ -442,7 +442,7 @@ public static class Mentors
         apprentice.MentorRequest = 0;
         if (!accept)
         {
-            await Talk.NoticeAsync(apprentice, $"{mentor.Character.Name} declined to be your mentor.");
+            await Talk.NoticeAsync(apprentice, $"{mentor.Character.Name} ustan olmayı reddetti.");
             Reject(apprentice, "request", mentor.ID, "refused");
             return;
         }
@@ -459,7 +459,7 @@ public static class Mentors
         if (mentor.Life.Dead || apprentice.Life.Dead)
         {
             Reject(initiator, "enroll", targetID, "dead");
-            await Talk.NoticeAsync(initiator, "Wait for the target to revive.");
+            await Talk.NoticeAsync(initiator, "Hedefin canlanmasını bekle.");
             return false;
         }
         if (ByApprentice.TryGetValue(apprentice.ID, out var existing))
@@ -497,20 +497,20 @@ public static class Mentors
         if (ByApprentice.TryGetValue(mentor.ID, out var mentorOfMentor) && mentorOfMentor.MentorID == apprentice.ID)
         {
             Reject(initiator, "enroll", targetID, "already_mentor");
-            await Talk.NoticeAsync(initiator, "The target is already your mentor.");
+            await Talk.NoticeAsync(initiator, "Hedef zaten ustan.");
             return false;
         }
         if (!Kernel.TutorTypes.CanBeMentor(mentor.Character))
         {
             Reject(initiator, "enroll", targetID, "mentor_level_low");
             await Talk.NoticeAsync(initiator,
-                $"You haven't reached level {Kernel.TutorTypes.MinMentorLevel}. You can't recruit apprentices.");
+                $"Seviye {Kernel.TutorTypes.MinMentorLevel}'e ulaşmadın. Çırak alamazsın.");
             return false;
         }
         if (!Kernel.TutorTypes.MeetsLevelGap(mentor.Character, apprentice.Character))
         {
             Reject(initiator, "enroll", targetID, "level_gap");
-            await Talk.NoticeAsync(initiator, "The target's level is too high.");
+            await Talk.NoticeAsync(initiator, "Hedefin seviyesi çok yüksek.");
             return false;
         }
         uint maxApps = Kernel.TutorTypes.MaxApprentices(mentor.Character);
@@ -518,7 +518,7 @@ public static class Mentors
         if (currentApps >= maxApps)
         {
             Reject(initiator, "enroll", targetID, "mentor_full");
-            await Talk.NoticeAsync(initiator, $"{mentor.Character.Name} can't recruit more apprentices.");
+            await Talk.NoticeAsync(initiator, $"{mentor.Character.Name} daha fazla çırak alamaz.");
             return false;
         }
         return true;
@@ -569,7 +569,7 @@ public static class Mentors
         if (!await Progress.ChangeSilverAsync(apprentice, -(long)LeaveCost, "mentor_leave"))
         {
             Reject(apprentice, "leave", rel.MentorID, "not_enough_silver");
-            await Talk.NoticeAsync(apprentice, "You don't have enough silver.");
+            await Talk.NoticeAsync(apprentice, "Yeterli gümüşün yok.");
             return;
         }
 
@@ -760,13 +760,13 @@ public static class Mentors
         if (client.Life.Dead)
         {
             Reject(client, "claim_exp", 0, "dead");
-            await Talk.NoticeAsync(client, "You can't claim EXP when you are dead.");
+            await Talk.NoticeAsync(client, "Ölüyken Tcrb alamazsın.");
             return;
         }
         if (character.Level >= Kernel.Experience.MaxLevel)
         {
             Reject(client, "claim_exp", 0, "max_level");
-            await Talk.NoticeAsync(client, "You are in the supreme level. You can't get more EXP.");
+            await Talk.NoticeAsync(client, "En yüksek seviyedesin. Daha fazla Tcrb alamazsın.");
             return;
         }
         if (!Rewards.TryGetValue(client.ID, out var pool) || pool.Experience == 0)
@@ -800,7 +800,7 @@ public static class Mentors
         if (client.Life.Dead)
         {
             Reject(client, "claim_blessing", 0, "dead");
-            await Talk.NoticeAsync(client, "You can't claim Blessing when you are dead.");
+            await Talk.NoticeAsync(client, "Ölüyken Kutsama alamazsın.");
             return;
         }
         if (!Rewards.TryGetValue(client.ID, out var pool) || pool.Blessing == 0)
@@ -825,7 +825,7 @@ public static class Mentors
         if (!Rewards.TryGetValue(client.ID, out var pool) || pool.Composition < CompositionPerStone)
         {
             Reject(client, "claim_stone", 0, "insufficient");
-            await Talk.NoticeAsync(client, "You don't have +1 stone to claim.");
+            await Talk.NoticeAsync(client, "Alacak +1 taşın yok.");
             await SendRewardsAsync(client);
             return;
         }
@@ -837,7 +837,7 @@ public static class Mentors
         if (client.Inventory == null || client.Inventory.FreeSlots == 0)
         {
             Reject(client, "claim_stone", 0, "inventory_full");
-            await Talk.NoticeAsync(client, "Your inventory is full.");
+            await Talk.NoticeAsync(client, "Envanterin dolu.");
             await SendRewardsAsync(client);
             return;
         }

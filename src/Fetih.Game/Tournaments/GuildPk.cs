@@ -21,9 +21,7 @@ using static Fetih.Game.Packets.MsgUserAttrib;
 // members by the exploits they earned in it (GuildRewards).
 public static class GuildPk
 {
-    public const string ContestName = "Guild Contest";
-    public const string RoundName = "Guild PK Tournament";
-    public const string FinalName = "Guild PK Final";
+    public const int ContestId = 1001, RoundId = 1002, FinalId = 1003;
 
     public const uint ContestMapID = 2060;
     public const uint MatchMapID = 2071;
@@ -49,12 +47,12 @@ public static class GuildPk
         new TimeSpan(hour, minute - 5, 0), new TimeSpan(hour, minute, 0), new TimeSpan(hour + 2, minute, 0));
 
     public static IReadOnlyList<ScheduledEvent> Events { get; } = new[] {
-        new ScheduledEvent(1001, ContestName, new HashSet<DayOfWeek> { DayOfWeek.Monday }, 1, 255,
+        new ScheduledEvent(ContestId, "Lonca Yarışması", new HashSet<DayOfWeek> { DayOfWeek.Monday }, 1, 255,
             new[] { Window(20, 30) }),
-        new ScheduledEvent(1002, RoundName,
+        new ScheduledEvent(RoundId, "Lonca OÖ Turnuvası",
             new HashSet<DayOfWeek> { DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday }, 1, 255,
             new[] { Window(20, 30) }),
-        new ScheduledEvent(1003, FinalName, new HashSet<DayOfWeek> { DayOfWeek.Saturday }, 1, 255,
+        new ScheduledEvent(FinalId, "Lonca OÖ Finali", new HashSet<DayOfWeek> { DayOfWeek.Saturday }, 1, 255,
             new[] { Window(21, 30) }),
     };
 
@@ -96,14 +94,14 @@ public static class GuildPk
 
     public static void Subscribe()
     {
-        EventScheduler.Subscribe(ContestName, (ev, w, edge, now) => edge switch
+        EventScheduler.Subscribe([ContestId], (ev, w, edge, now) => edge switch
         {
             EventEdge.SignUpOpens => OpenContestAsync(now),
             EventEdge.Starts => StartContestAsync(now),
             _ => EndContestAsync(now),
         });
-        foreach (var (name, final) in new[] { (RoundName, false), (FinalName, true) })
-            EventScheduler.Subscribe(name, (ev, w, edge, now) => edge switch
+        foreach (var (id, final) in new[] { (RoundId, false), (FinalId, true) })
+            EventScheduler.Subscribe([id], (ev, w, edge, now) => edge switch
             {
                 EventEdge.SignUpOpens => OpenMatchesAsync(final, now),
                 EventEdge.Starts => StartMatchesAsync(now),
@@ -174,7 +172,7 @@ public static class GuildPk
             ContestPoints.Clear();
             GuildRewards.Begin(MsgSelfSynMemAwardRank.AwardEvent.GuildPk);
         }
-        await Talk.BroadcastAsync("The Guild Contest is about to begin! Guild members can enter it through the Guild Contest Emissary in Twin City.");
+        await Talk.BroadcastAsync("Lonca Yarışması başlamak üzere! Lonca üyeleri İkiz Şehir'deki Lonca Yarışması Elçisi'nden girebilir.");
         LogEvents.For(typeof(GuildPk), LogEvents.GuildPkContestOpened).Information("The Guild Contest opened");
         return true;
     }
@@ -190,7 +188,7 @@ public static class GuildPk
             ContestPhase = Phase.Running;
             ContestEndsAt = now + RunTime;
         }
-        await Talk.BroadcastAsync("The Guild Contest has begun! Kill the monsters in the contest map to win points for your guild.");
+        await Talk.BroadcastAsync("Lonca Yarışması başladı! Loncan için puan kazanmak üzere yarışma haritasındaki canavarları öldür.");
         LogEvents.For(typeof(GuildPk), LogEvents.GuildPkContestStarted).Information("The Guild Contest started");
         return true;
     }
@@ -261,8 +259,8 @@ public static class GuildPk
                 Kernel.Post(player, () => SendHomeAsync(player));
 
         await Talk.BroadcastAsync(top.Count == 0
-            ? "The Guild Contest is over."
-            : "The Guild Contest is over! Qualified for the Guild PK Tournament: " +
+            ? "Lonca Yarışması bitti."
+            : "Lonca Yarışması bitti! Lonca OÖ Turnuvası'na katılanlar: " +
               string.Join(", ", top.Select((t, i) => $"{i + 1}. {Guilds.Find(t.GuildID)?.Name}")) + ".");
         LogEvents.For(typeof(GuildPk), LogEvents.GuildPkContestEnded).Information(
             "The Guild Contest ended: {Ranking}",
@@ -295,7 +293,7 @@ public static class GuildPk
         await client.SendAsync(RankingPacket());
         await client.SendAsync(MsgSynCompete.GuildPoints(GuildPointsOf(membership.Guild.ID)));
         await client.SendAsync(MsgSynCompete.OfExploits(ExploitsOf(client.ID)));
-        await Talk.NoticeAsync(client, "You are in the Guild Contest Map.");
+        await Talk.NoticeAsync(client, "Lonca Yarışması haritasındasın.");
         LogEvents.For(typeof(GuildPk), LogEvents.GuildPkEntered).Information(
             "{Name} of {Guild} entered the Guild Contest", character.Name, membership.Guild.Name);
         return null;
@@ -394,10 +392,10 @@ public static class GuildPk
             GuildRewards.Begin(MsgSelfSynMemAwardRank.AwardEvent.GuildPk);
             matches = Matches.ToList();
         }
-        string stage = final ? "final" : $"round {round}";
-        await Talk.BroadcastAsync($"The Guild PK Tournament {stage} is about to begin! " +
-            string.Join("; ", matches.Select(m => $"{m.Pair.A.Name} vs. {m.Pair.B.Name}")) +
-            ". Members can enter through the Guild PK Emissary in Twin City.");
+        string stage = final ? "finali" : $"{round}. turu";
+        await Talk.BroadcastAsync($"Lonca OÖ Turnuvası {stage} başlamak üzere! " +
+            string.Join("; ", matches.Select(m => $"{m.Pair.A.Name} - {m.Pair.B.Name}")) +
+            ". Üyeler İkiz Şehir'deki Lonca OÖ Elçisi'nden girebilir.");
         LogEvents.For(typeof(GuildPk), LogEvents.GuildPkMatchesOpened).Information(
             "Guild PK Tournament {Stage} opened: {Pairs}", stage,
             string.Join(", ", Pairs.Select(p => $"{p.A.Name}-{p.B?.Name ?? "(walkover)"}")));
@@ -414,9 +412,9 @@ public static class GuildPk
             MatchPhase = Phase.Running;
             MatchEndsAt = now + RunTime;
             NextStatusAt = now;
-            stage = FinalStage ? "final" : $"round {RoundNumber}";
+            stage = FinalStage ? "finali" : $"{RoundNumber}. turu";
         }
-        await Talk.BroadcastAsync($"The Guild PK Tournament {stage} has begun! Seize the flag to win points for your guild.");
+        await Talk.BroadcastAsync($"Lonca OÖ Turnuvası {stage} başladı! Loncan için puan kazanmak üzere bayrağı ele geçir.");
         LogEvents.For(typeof(GuildPk), LogEvents.GuildPkMatchesStarted).Information(
             "Guild PK Tournament {Stage} started", stage);
         return true;
@@ -438,7 +436,7 @@ public static class GuildPk
             bool ran = MatchPhase == Phase.Running;
             MatchPhase = Phase.Idle;
             final = FinalStage;
-            stage = final ? "final" : $"round {RoundNumber}";
+            stage = final ? "finali" : $"{RoundNumber}. turu";
             matches = Matches.ToList();
             Matches.Clear();
             if (ran)
@@ -498,14 +496,14 @@ public static class GuildPk
         {
             var champion = prizes.FirstOrDefault(p => p.Rank == 1);
             await Talk.BroadcastAsync(champion != null
-                ? $"{Guilds.Find(champion.SyndicateID)?.Name} is the champion of the Guild PK Tournament! Guild leaders and deputies can claim their prizes from the Awarders in Twin City."
-                : "The Guild PK Tournament is over.");
+                ? $"{Guilds.Find(champion.SyndicateID)?.Name}, Lonca OÖ Turnuvası'nın şampiyonu! Lonca liderleri ve yardımcıları ödüllerini İkiz Şehir'deki Ödülcülerden alabilir."
+                : "Lonca OÖ Turnuvası bitti.");
         }
         else
-            await Talk.BroadcastAsync($"The Guild PK Tournament {stage} is over. " +
+            await Talk.BroadcastAsync($"Lonca OÖ Turnuvası {stage} bitti. " +
                 string.Join("; ", results.Select(r => r.Winner == null
-                    ? $"{r.Match.Pair.A.Name} and {r.Match.Pair.B.Name} drew"
-                    : $"{r.Winner} won")) + ".");
+                    ? $"{r.Match.Pair.A.Name} ile {r.Match.Pair.B.Name} berabere"
+                    : $"{r.Winner} kazandı")) + ".");
         LogEvents.For(typeof(GuildPk), LogEvents.GuildPkMatchesEnded).Information(
             "Guild PK Tournament {Stage} ended: {Standings}", stage, StandingsText());
         return true;
@@ -709,7 +707,7 @@ public static class GuildPk
         }
         await SendAroundFlagAsync(match, FlagPacket(match));
         var notice = new MsgTalk(0, MsgTalk.TalkChannel.System,
-            $"{client.Character.Name} has seized the flag for {membership.Guild.Name}!");
+            $"{client.Character.Name}, {membership.Guild.Name} için bayrağı ele geçirdi!");
         foreach (var player in match.Map.All())
             await player.SendAsync(notice);
         LogEvents.For(typeof(GuildPk), LogEvents.GuildPkFlagCaptured).Information(

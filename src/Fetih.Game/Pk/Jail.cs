@@ -21,7 +21,7 @@ public static class Jail
     {
         if (client.Character == null || !await Movement.TeleportAsync(client, MapID, X, Y))
             return false;
-        await Chat.Talk.NoticeAsync(client, "You have been sent to jail. Talk to the warden to leave.");
+        await Chat.Talk.NoticeAsync(client, "Hapse gönderildin. Çıkmak için gardiyanla konuş.");
         LogEvents.For(typeof(Jail), LogEvents.PkJailed).Information(
             "{Name} was sent to jail with {Points} PK points ({Reason})",
             client.Character.Name, client.Character.KillPoints, reason);
@@ -35,14 +35,14 @@ public static class Jail
         if (talk.Option == 0)
         {
             if (black)
-                talk.Text($"Black names, with {Pking.BlackNamePoints} PK points or more, must pay " +
-                        $"{BailText} silver as recognizance to leave. Red names leave for free.")
-                    .Choice($"I'll pay {BailText} silver.", 1)
-                    .Choice("I would rather stay here.", MsgTaskDialog.NoOption);
+                talk.Text($"{Pking.BlackNamePoints} ve üstü OÖ puanlı siyah isimliler çıkmak için " +
+                        $"{BailText} gümüş kefalet ödemeli. Kırmızı isimliler bedava çıkar.")
+                    .Choice($"{BailText} gümüş öderim.", 1)
+                    .Choice("Burada kalmayı tercih ederim.", MsgTaskDialog.NoOption);
             else
-                talk.Text("You needn't stay here any more. Let me help you out.")
-                    .Choice("Ok, thanks.", 1)
-                    .Choice("Leave me alone.", MsgTaskDialog.NoOption);
+                talk.Text("Artık burada kalmana gerek yok. Çıkmana yardım edeyim.")
+                    .Choice("Tamam, sağ ol.", 1)
+                    .Choice("Beni rahat bırak.", MsgTaskDialog.NoOption);
             await talk.Face(WardenFace).ShowAsync();
             return;
         }
@@ -51,8 +51,8 @@ public static class Jail
             return;
         if (black && !await Progress.ChangeSilverAsync(client, -Bail, "bail"))
         {
-            await talk.Text($"You don't have {BailText} silver.")
-                .Choice("I see.", MsgTaskDialog.NoOption)
+            await talk.Text($"{BailText} gümüşün yok.")
+                .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
                 .Face(WardenFace)
                 .ShowAsync();
             return;

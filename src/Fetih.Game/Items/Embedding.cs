@@ -30,7 +30,7 @@ public static class Embedding
                 return Reject(client, msg, "not_a_gem");
             if (!Fits(item.TypeID, Gems.Kind(gemSocket)))
             {
-                await Talk.NoticeAsync(client, "This gem doesn't fit that item.");
+                await Talk.NoticeAsync(client, "Bu cevher o iteme uymuyor.");
                 return Reject(client, msg, "wrong_item");
             }
 
@@ -39,12 +39,12 @@ public static class Embedding
             byte current = first ? item.Gem1 : item.Gem2;
             if (current == Gems.NoSocket)
             {
-                await Talk.NoticeAsync(client, "That item has no such socket.");
+                await Talk.NoticeAsync(client, "O itemin öyle bir deliği yok.");
                 return Reject(client, msg, "no_socket");
             }
             if (current != Gems.EmptySocket)
             {
-                await Talk.NoticeAsync(client, "That socket already holds a gem.");
+                await Talk.NoticeAsync(client, "O delikte zaten bir cevher var.");
                 return Reject(client, msg, "socket_full");
             }
 

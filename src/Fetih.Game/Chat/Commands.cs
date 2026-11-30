@@ -17,7 +17,7 @@ public static partial class Commands
 
     private static readonly Command[] All = {
         new Command(new[] { "help" }, Authority.Player, "/help", HelpAsync),
-        new Command(new[] { "drop" }, Authority.Player, "/drop <silver>", DropAsync),
+        new Command(new[] { "drop" }, Authority.Player, "/drop <gümüş>", DropAsync),
         new Command(new[] { "closebooth" }, Authority.Player, "/closebooth", CloseBoothAsync),
         new Command(new[] { "online" }, Authority.Moderator, "/online", OnlineAsync),
         new Command(new[] { "where" }, Authority.Moderator, "/where [name]", WhereAsync),
@@ -83,7 +83,7 @@ public static partial class Commands
         if (command == null)
         {
             result = "unknown";
-            await Talk.NoticeAsync(client, $"Unknown command /{name}. Try /help.");
+            await Talk.NoticeAsync(client, $"Bilinmeyen komut /{name}. /help yazmayı dene.");
         }
         else
         {
@@ -102,7 +102,7 @@ public static partial class Commands
 
     private static async Task<bool> UsageAsync(Client client, string usage)
     {
-        await Talk.NoticeAsync(client, "Usage: " + usage);
+        await Talk.NoticeAsync(client, "Kullanım: " + usage);
         return false;
     }
 
@@ -125,7 +125,7 @@ public static partial class Commands
     private static async Task<bool> HelpAsync(Client client, string[] args, string rest)
     {
         var usages = All.Where(c => client.Authority >= c.Minimum).Select(c => c.Usage);
-        foreach (var line in Lines("Commands:", usages))
+        foreach (var line in Lines("Komutlar:", usages))
             await Talk.NoticeAsync(client, line);
         return true;
     }
@@ -136,13 +136,13 @@ public static partial class Commands
     {
         if (client.Booth == null)
         {
-            await Talk.NoticeAsync(client, "You have no booth open.");
+            await Talk.NoticeAsync(client, "Açık bir tezgahın yok.");
             return false;
         }
         await Vending.CloseAsync(client, "command");
         var character = client.Character;
         await Movement.TeleportAsync(client, character.MapID, character.X, character.Y);
-        await Talk.NoticeAsync(client, "Your booth is closed.");
+        await Talk.NoticeAsync(client, "Tezgahın kapandı.");
         return true;
     }
 
@@ -587,15 +587,15 @@ public static partial class Commands
     private static async Task<bool> DropAsync(Client client, string[] args, string rest)
     {
         if (args.Length != 1 || !uint.TryParse(args[0], out var amount) || amount == 0)
-            return await UsageAsync(client, "/drop <silver>");
+            return await UsageAsync(client, "/drop <gümüş>");
         if (amount > client.Character.Silver)
         {
-            await Talk.NoticeAsync(client, $"You have only {client.Character.Silver} silver.");
+            await Talk.NoticeAsync(client, $"Yalnızca {client.Character.Silver} gümüşün var.");
             return false;
         }
         if (await Ground.DropSilverAsync(client, amount))
             return true;
-        await Talk.NoticeAsync(client, "There's no room to drop it here.");
+        await Talk.NoticeAsync(client, "Burada yere atacak yer yok.");
         return false;
     }
 

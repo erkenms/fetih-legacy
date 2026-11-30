@@ -56,7 +56,7 @@ public static class Trading
         if (target.Trade != null)
         {
             Reject(client, "request", targetID, "busy");
-            await Talk.NoticeAsync(client, $"{target.Character.Name} is trading with someone else.");
+            await Talk.NoticeAsync(client, $"{target.Character.Name} başka biriyle takas yapıyor.");
             return;
         }
 
@@ -77,7 +77,7 @@ public static class Trading
         client.TradeRequest = target.ID;
         await target.SendAsync(new MsgRelation(client.Character, target.ID));
         await target.SendAsync(new MsgTrade(TradeAction.Request, client.ID));
-        await Talk.NoticeAsync(client, "Trade request sent.");
+        await Talk.NoticeAsync(client, "Takas isteği gönderildi.");
         LogEvents.For(typeof(Trading), LogEvents.TradeRequested).Information(
             "{Name} asked {Partner} to trade", client.Character.Name, target.Character.Name);
     }
@@ -100,11 +100,11 @@ public static class Trading
             Reject(client, "offer_item", itemID, reason);
             await client.SendAsync(new MsgTrade(TradeAction.AddItemFailed, itemID));
             if (reason == "partner_full")
-                await Talk.NoticeAsync(client, $"{trade.PartnerOf(client).Player.Character.Name} has no room for more items.");
+                await Talk.NoticeAsync(client, $"{trade.PartnerOf(client).Player.Character.Name} daha fazla item alamaz.");
             else if (reason == "inscribed")
-                await Talk.NoticeAsync(client, "The inscribed equipment cannot be traded.");
+                await Talk.NoticeAsync(client, "Kazınmış ekipman takas edilemez.");
             else if (reason == "locked")
-                await Talk.NoticeAsync(client, "This equipment is locked. You can only trade it to your trade partners.");
+                await Talk.NoticeAsync(client, "Bu ekipman kilitli. Yalnızca ticaret ortaklarınla takas edebilirsin.");
             return;
         }
 
@@ -125,7 +125,7 @@ public static class Trading
         {
             Reject(client, "offer_silver", amount, reason);
             if (reason == "not_enough_silver")
-                await Talk.NoticeAsync(client, "You don't have that much silver.");
+                await Talk.NoticeAsync(client, "O kadar gümüşün yok.");
             return;
         }
 
@@ -146,7 +146,7 @@ public static class Trading
         {
             Reject(client, "offer_conquer_points", amount, reason);
             if (reason == "not_enough_conquer_points")
-                await Talk.NoticeAsync(client, "You don't have that many Conquer Points.");
+                await Talk.NoticeAsync(client, "O kadar Fetih Puanın yok.");
             return;
         }
 
@@ -176,8 +176,8 @@ public static class Trading
         await first.SendAsync(new MsgTrade(TradeAction.HideTable, second.ID));
         await second.SendAsync(new MsgTrade(TradeAction.HideTable, first.ID));
         var failure = await ExchangeAsync(trade);
-        await Talk.NoticeAsync(first, failure == null ? "Trade succeeded." : "Trade failed.");
-        await Talk.NoticeAsync(second, failure == null ? "Trade succeeded." : "Trade failed.");
+        await Talk.NoticeAsync(first, failure == null ? "Takas başarılı." : "Takas başarısız.");
+        await Talk.NoticeAsync(second, failure == null ? "Takas başarılı." : "Takas başarısız.");
         if (failure != null)
         {
             Cancelled(trade, client, failure);
@@ -313,7 +313,7 @@ public static class Trading
         await second.SendAsync(new MsgTrade(TradeAction.HideTable, first.ID));
         var partner = trade.PartnerOf(client).Player;
         if (partner.Character != null)
-            await Talk.NoticeAsync(partner, "The trade was cancelled.");
+            await Talk.NoticeAsync(partner, "Takas iptal edildi.");
         Cancelled(trade, client, reason);
     }
 

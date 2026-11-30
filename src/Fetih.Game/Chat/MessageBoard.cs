@@ -138,7 +138,7 @@ public static class MessageBoard
             var membership = Guilds.Of(client.ID);
             if (membership == null)
             {
-                await RejectAsync(client, msg.Channel, "no_guild", "You are not in a guild.");
+                await RejectAsync(client, msg.Channel, "no_guild", "Bir loncada değilsin.");
                 return;
             }
             syndicateID = membership.Guild.ID;

@@ -67,7 +67,7 @@ public static class OfflineTraining
         if (refused != null)
         {
             if (refused == "map")
-                await Talk.NoticeAsync(client, "You can't take offline training in this map.");
+                await Talk.NoticeAsync(client, "Bu haritada çevrimdışı eğitim yapamazsın.");
             return Reject(client, "enter", refused);
         }
 

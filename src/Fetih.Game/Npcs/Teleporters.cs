@@ -58,7 +58,7 @@ public sealed class Teleporters
                 talk.Text(line);
             for (int i = 0; i < teleporter.Destinations.Count; i++)
                 talk.Choice(teleporter.Destinations[i].Name, (byte)(i + 1));
-            await talk.Choice(teleporter.Close ?? "Just passing by.", MsgTaskDialog.NoOption).Face(teleporter.Face).ShowAsync();
+            await talk.Choice(teleporter.Close ?? "Sadece geçiyordum.", MsgTaskDialog.NoOption).Face(teleporter.Face).ShowAsync();
             return;
         }
 
@@ -69,8 +69,8 @@ public sealed class Teleporters
         if (client.Character.Silver < teleporter.Fare)
         {
             await talk
-                .Text($"Sorry, you do not have {teleporter.Fare} silver.")
-                .Choice("I see.", MsgTaskDialog.NoOption)
+                .Text($"Kusura bakma, {teleporter.Fare} gümüşün yok.")
+                .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
                 .Face(teleporter.Face)
                 .ShowAsync();
             return;

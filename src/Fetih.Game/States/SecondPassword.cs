@@ -22,7 +22,7 @@ public static class SecondPassword
             return true;
         Reject(client, use, "not_verified");
         await client.SendAsync(new Msg2ndPsw(PasswordRequest.Correct, HasPassword));
-        await Talk.NoticeAsync(client, "Please input the secondary password.");
+        await Talk.NoticeAsync(client, "Lütfen ikincil şifreni gir.");
         return false;
     }
 
@@ -76,8 +76,8 @@ public static class SecondPassword
         await client.SaveAsync("second_password");
         await client.SendAsync(new Msg2ndPsw(PasswordRequest.Correct, State(client)));
         await Talk.NoticeAsync(client, msg.NewPassword == 0
-            ? "Your secondary password was removed."
-            : "Your secondary password was set.");
+            ? "İkincil şifren kaldırıldı."
+            : "İkincil şifren ayarlandı.");
         LogEvents.For(typeof(SecondPassword), LogEvents.SecondPasswordSet).Information(
             "{Name} {Change} the second password (character {CharacterId})",
             character.Name, msg.NewPassword == 0 ? "removed" : "set", character.CharacterID);
@@ -89,7 +89,7 @@ public static class SecondPassword
         {
             Reject(client, use, "too_many_failures");
             await client.SendAsync(new Msg2ndPsw(PasswordRequest.Wrong));
-            await Talk.NoticeAsync(client, "Too many wrong secondary passwords. Log in again to retry.");
+            await Talk.NoticeAsync(client, "Çok fazla yanlış ikincil şifre. Tekrar denemek için yeniden giriş yap.");
             return false;
         }
         if (correct)
@@ -97,7 +97,7 @@ public static class SecondPassword
         client.SecondPasswordFailures++;
         Reject(client, use, "wrong_password");
         await client.SendAsync(new Msg2ndPsw(PasswordRequest.Wrong));
-        await Talk.NoticeAsync(client, "Incorrect secondary password.");
+        await Talk.NoticeAsync(client, "Hatalı ikincil şifre.");
         return false;
     }
 

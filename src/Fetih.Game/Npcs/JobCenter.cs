@@ -21,13 +21,13 @@ public static class JobCenter
 
     private static readonly Dictionary<uint, Master> Masters = new Dictionary<uint, Master>
     {
-        [TrojanStarID] = new Master(1, "trojan"),
-        [WarriorGodID] = new Master(2, "warrior"),
-        [ArcherGodID] = new Master(4, "archer"),
-        [WindSageID] = new Master(5, "ninja"),
-        [HeadAbbotID] = new Master(6, "monk"),
-        [PirateLordID] = new Master(7, "pirate"),
-        [TaoistMoonID] = new Master(10, "taoist"),
+        [TrojanStarID] = new Master(1, "Truvan"),
+        [WarriorGodID] = new Master(2, "Savaşçı"),
+        [ArcherGodID] = new Master(4, "Okçu"),
+        [WindSageID] = new Master(5, "Ninja"),
+        [HeadAbbotID] = new Master(6, "Rahip"),
+        [PirateLordID] = new Master(7, "Korsan"),
+        [TaoistMoonID] = new Master(10, "Taoist"),
     };
 
     public static async Task TalkAsync(NpcTalk talk)
@@ -44,7 +44,7 @@ public static class JobCenter
             string reason = await Promotion.PromoteAsync(talk.Client, master.Line, element, talk.Npc.NpcID.ToString());
             if (reason == null)
             {
-                await SayAsync(talk, $"Congratulations! You are now {A(Promotion.Name(talk.Client.Character.CurrentClass))}.");
+                await SayAsync(talk, $"Tebrikler! Artık {Promotion.Name(talk.Client.Character.CurrentClass)} oldun.");
                 return;
             }
             if (reason is "level" or "no_item")
@@ -60,26 +60,26 @@ public static class JobCenter
     {
         byte current = talk.Client.Character.CurrentClass;
         if (Promotion.Line(current) != master.Line)
-            return SayAsync(talk, $"I only promote {master.Class}s. Your own master is somewhere in this hall.");
+            return SayAsync(talk, $"Yalnızca {master.Class} sınıfını terfi ettiririm. Kendi ustan bu salonda bir yerde.");
         if (Promotion.Rank(current) >= Promotion.MaxRank)
-            return talk.Text($"You are {A(Promotion.Name(current))}, the highest rank {A(master.Class)} can reach.")
-                .Choice("Teach me skills.", Teach)
-                .Choice("I see.", MsgTaskDialog.NoOption)
+            return talk.Text($"Sen {Promotion.Name(current)} oldun; bir {master.Class} için en yüksek rütbe bu.")
+                .Choice("Bana beceri öğret.", Teach)
+                .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
                 .ShowAsync();
 
         if (Promotion.ChoosesElement(current))
-            return talk.Text($"You are {A(Promotion.Name(current))}. {Needs(current)} ")
-                .Text("A taoist chooses an element: water taoists heal and revive, fire taoists burn their " +
-                    "foes. Once chosen, it can't be changed.")
-                .Choice("I choose water.", Water)
-                .Choice("I choose fire.", Fire)
-                .Choice("Teach me skills.", Teach)
-                .Choice("Let me think about it.", MsgTaskDialog.NoOption)
+            return talk.Text($"Sen {Promotion.Name(current)} oldun. {Needs(current)} ")
+                .Text("Bir taoist bir element seçer: su taoistleri iyileştirir ve canlandırır, ateş taoistleri düşmanlarını " +
+                    "yakar. Bir kez seçilince değiştirilemez.")
+                .Choice("Suyu seçiyorum.", Water)
+                .Choice("Ateşi seçiyorum.", Fire)
+                .Choice("Bana beceri öğret.", Teach)
+                .Choice("Bir düşüneyim.", MsgTaskDialog.NoOption)
                 .ShowAsync();
-        return talk.Text($"You are {A(Promotion.Name(current))}. {Needs(current)}")
-            .Choice("Promote me.", Promote)
-            .Choice("Teach me skills.", Teach)
-            .Choice("Not yet.", MsgTaskDialog.NoOption)
+        return talk.Text($"Sen {Promotion.Name(current)} oldun. {Needs(current)}")
+            .Choice("Beni terfi ettir.", Promote)
+            .Choice("Bana beceri öğret.", Teach)
+            .Choice("Henüz değil.", MsgTaskDialog.NoOption)
             .ShowAsync();
     }
 
@@ -90,7 +90,7 @@ public static class JobCenter
         var client = talk.Client;
         if (Promotion.Line(client.Character.CurrentClass) != master.Line)
         {
-            await SayAsync(talk, $"I only teach {master.Class}s. Your own master is somewhere in this hall.");
+            await SayAsync(talk, $"Yalnızca {master.Class} sınıfına öğretirim. Kendi ustan bu salonda bir yerde.");
             return;
         }
 
@@ -107,7 +107,7 @@ public static class JobCenter
                 return;
             ushort magic = taught[index];
             string reason = await Learning.LearnAsync(client, magic, talk.Npc.NpcID.ToString());
-            await SayAsync(talk, reason == null ? $"You have learned {Learning.NameOf(magic)}." : Learning.Explain(reason, magic));
+            await SayAsync(talk, reason == null ? $"{Learning.NameOf(magic)} becerisini öğrendin." : Learning.Explain(reason, magic));
             return;
         }
 
@@ -115,32 +115,31 @@ public static class JobCenter
         int first = page * SkillsPerPage;
         if (first >= taught.Count)
             return;
-        talk.Text("Which skill do you want to learn?");
+        talk.Text("Hangi beceriyi öğrenmek istiyorsun?");
         for (int i = first; i < System.Math.Min(first + SkillsPerPage, taught.Count); i++)
             talk.Choice(Learning.NameOf(taught[i]), (byte)(FirstSkill + i));
         if (first + SkillsPerPage < taught.Count)
-            talk.Choice("More skills.", (byte)(FirstPage + page + 1));
-        await talk.Choice("Not now.", MsgTaskDialog.NoOption).ShowAsync();
+            talk.Choice("Daha çok beceri.", (byte)(FirstPage + page + 1));
+        await talk.Choice("Şimdi değil.", MsgTaskDialog.NoOption).ShowAsync();
     }
 
     private static string Needs(byte current)
     {
         byte level = Promotion.RequiredLevel(current);
-        string next = Promotion.ChoosesElement(current) ? "a water or fire taoist"
-            : A(Promotion.Name((byte)(current + 1)));
+        string next = Promotion.ChoosesElement(current) ? "bir su ya da ateş taoisti"
+            : Promotion.Name((byte)(current + 1));
         return Promotion.RequiredItem(current) switch
         {
-            Promotion.Emerald => $"At level {level}, bring me an Emerald and I'll promote you to {next}.",
-            Promotion.Meteor => $"At level {level}, bring me a Meteor and I'll promote you to {next}.",
-            Promotion.MoonBox => $"At level {level}, bring me a MoonBox and I'll promote you to {next}.",
-            _ => $"At level {level} I can promote you to {next}.",
+            Promotion.Emerald => $"Seviye {level}'de bana bir Zümrüt getir, seni {next} yapayım.",
+            Promotion.Meteor => $"Seviye {level}'de bana bir Meteor getir, seni {next} yapayım.",
+            Promotion.MoonBox => $"Seviye {level}'de bana bir AyKutusu getir, seni {next} yapayım.",
+            _ => $"Seviye {level}'de seni {next} yapabilirim.",
         };
     }
 
-    private static string A(string name) => ("AEIOU".Contains(name[0]) ? "an " : "a ") + name;
 
     private static Task SayAsync(NpcTalk talk, string text) => talk
         .Text(text)
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
         .ShowAsync();
 }

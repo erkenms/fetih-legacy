@@ -96,7 +96,7 @@ public static class GuildWar
         (int)day * 1440 + Math.Clamp(hour, 0, 23) * 60 + Math.Clamp(minute, 0, 59);
 
     public static string ScheduleText =>
-        $"{StartDay} {StartHour:00}:{StartMinute:00} to {EndDay} {EndHour:00}:{EndMinute:00}";
+        $"{new System.Globalization.CultureInfo("tr-TR").DateTimeFormat.GetDayName(StartDay)} {StartHour:00}:{StartMinute:00} ile {new System.Globalization.CultureInfo("tr-TR").DateTimeFormat.GetDayName(EndDay)} {EndHour:00}:{EndMinute:00} arası";
 
     public static async Task LoadAsync()
     {
@@ -181,7 +181,7 @@ public static class GuildWar
         }
 
         await RefreshAllStructuresAsync();
-        await Chat.Talk.BroadcastAsync("Guild War has begun! Speak with the Guild Controller in Twin City to enter the Guild War map.");
+        await Chat.Talk.BroadcastAsync("Lonca Savaşı başladı! Lonca Savaşı haritasına girmek için İkiz Şehir'deki Lonca Yöneticisi ile konuş.");
         LogEvents.For(typeof(GuildWar), LogEvents.GuildWarStarted).Information(
             "Guild War started ({Trigger}, holder {HolderId})", manual ? "manual" : "schedule", HolderGuildID);
         return true;
@@ -221,8 +221,8 @@ public static class GuildWar
 
         var winnerName = Guilds.Find(newWinner)?.Name;
         await Chat.Talk.BroadcastAsync(winnerName != null
-            ? $"Guild War has ended! {winnerName} is victorious and rules the Guild Arena!"
-            : "Guild War has ended without a victor.");
+            ? $"Lonca Savaşı bitti! {winnerName} muzaffer oldu ve Lonca Arenası'na hükmediyor!"
+            : "Lonca Savaşı kazanan olmadan bitti.");
         LogEvents.For(typeof(GuildWar), LogEvents.GuildWarEnded).Information(
             "Guild War ended ({Trigger}, winner {WinnerId} {WinnerName})",
             manual ? "manual" : "schedule", newWinner, winnerName ?? "none");
@@ -468,7 +468,7 @@ public static class GuildWar
         await RefreshGuildFlagsAsync(oldHolder, newHolder);
 
         var winnerName = Guilds.Find(newHolder)?.Name ?? "Unknown";
-        await Chat.Talk.BroadcastAsync($"{winnerName} has captured the Guild Pole!");
+        await Chat.Talk.BroadcastAsync($"{winnerName} Lonca Direği'ni ele geçirdi!");
         LogEvents.For(typeof(GuildWar), LogEvents.GuildWarCaptured).Information(
             "Guild {GuildName} ({GuildId}) captured the pole", winnerName, newHolder);
     }
@@ -557,7 +557,7 @@ public static class GuildWar
             return Scores
                 .OrderByDescending(x => x.Value)
                 .Take(limit)
-                .Select(x => (x.Key, Guilds.Find(x.Key)?.Name ?? $"Guild#{x.Key}", x.Value))
+                .Select(x => (x.Key, Guilds.Find(x.Key)?.Name ?? $"Lonca#{x.Key}", x.Value))
                 .ToList();
         }
     }
@@ -582,7 +582,7 @@ public static class GuildWar
         for (int i = 0; i < top.Count; i++)
         {
             var channel = i == 0 ? MsgTalk.TalkChannel.GuildWarRight1 : MsgTalk.TalkChannel.GuildWarRight2;
-            var line = $"No.{i + 1}: {top[i].Name} ({top[i].Score})";
+            var line = $"{i + 1}. {top[i].Name} ({top[i].Score})";
             var msg = new MsgTalk(0, channel, line);
             foreach (var player in players)
                 await player.SendAsync(msg);

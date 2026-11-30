@@ -20,11 +20,11 @@ public static class WuxingOven
                 await OpenEnchantAsync(talk);
                 return;
         }
-        await talk.Text("The Wuxing Oven burns minor items into your gear to raise its bonus level, " +
-                "and gems into it for extra HP. What will you put in?")
-            .Choice("Compose +n items.", Compose)
-            .Choice("Enchant my gear.", Enchant)
-            .Choice("Nothing for now.", MsgTaskDialog.NoOption)
+        await talk.Text("Wuxing Fırını küçük itemleri ekipmanına yakarak bonus seviyesini, " +
+                "cevherleri yakarak da fazladan HP verir. İçine ne koyacaksın?")
+            .Choice("+n item bileştir.", Compose)
+            .Choice("Ekipmanımı büyüle.", Enchant)
+            .Choice("Şimdilik hiçbir şey.", MsgTaskDialog.NoOption)
             .Face(Face).ShowAsync();
     }
 
@@ -36,20 +36,20 @@ public static class WuxingOven
                 await OpenEnchantAsync(talk);
                 return;
             case HowToCompose:
-                await talk.Text($"Put a +n item in the Wuxing Oven, then +1 to +{Composing.MaxMinorPlus} items " +
-                        "of the same kind or +n Stones as minor items. Each minor adds composition points " +
-                        "by its own bonus level, and the main item goes up a level each time they fill. " +
-                        $"It never fails, up to +{Composing.MaxPlus}.")
-                    .Choice("I see.", Back)
+                await talk.Text($"Wuxing Fırını'na bir +n item koy, sonra küçük item olarak aynı türden +1 ile +{Composing.MaxMinorPlus} arası " +
+                        "itemler ya da +n Taşlar koy. Her küçük item kendi bonus seviyesine göre bileşim puanı ekler, " +
+                        "puanlar dolunca ana item bir seviye yükselir. " +
+                        $"+{Composing.MaxPlus}'e kadar asla başarısız olmaz.")
+                    .Choice("Anlıyorum.", Back)
                     .Face(Face).ShowAsync();
                 return;
         }
-        await talk.Text("I can use my Wuxing Oven to enchant your gear with a gem; enchanted gear raises " +
-                "your max HP. If you enchant it again, a higher result replaces the old one, and a " +
-                "lower one leaves it as it was. You may also compose +n items in the oven beside me.")
-            .Choice("Enchant my gear.", Enchant)
-            .Choice("How to compose +n items?", HowToCompose)
-            .Choice("Just looking.", MsgTaskDialog.NoOption)
+        await talk.Text("Wuxing Fırınım ile ekipmanını bir cevherle büyüleyebilirim; büyülenmiş ekipman " +
+                "en yüksek HP'ni artırır. Tekrar büyülersen daha yüksek bir sonuç eskisinin yerini alır, " +
+                "daha düşüğü ise onu olduğu gibi bırakır. Yanımdaki fırında +n item de bileştirebilirsin.")
+            .Choice("Ekipmanımı büyüle.", Enchant)
+            .Choice("+n item nasıl bileştirilir?", HowToCompose)
+            .Choice("Sadece bakıyorum.", MsgTaskDialog.NoOption)
             .Face(Face).ShowAsync();
     }
 

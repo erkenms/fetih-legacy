@@ -30,16 +30,16 @@ public static class ClanWar
     public const int Super = 0, Elite = 1, Unique = 2, Refined = 3, Normal = 4;
 
     public static readonly IReadOnlyList<Territory> Territories = new[] {
-        new Territory(101887, "Twin City", 722454),
-        new Territory(101889, "Wind Plain", 722454),
-        new Territory(101903, "Desert City", 722459),
-        new Territory(101905, "Desert", 722459),
-        new Territory(101899, "Bird City", 722464),
-        new Territory(101901, "Bird Island", 722464),
-        new Territory(101895, "Ape City", 722469),
-        new Territory(101897, "Love Canyon", 722469),
-        new Territory(101891, "Phoenix Castle", 722474),
-        new Territory(101893, "Maple Forest", 722474),
+        new Territory(101887, "İkiz Şehir", 722454),
+        new Territory(101889, "Rüzgar Ovası", 722454),
+        new Territory(101903, "Çöl Şehri", 722459),
+        new Territory(101905, "Çöl", 722459),
+        new Territory(101899, "Kuş Şehri", 722464),
+        new Territory(101901, "Kuş Adası", 722464),
+        new Territory(101895, "Maymun Şehri", 722469),
+        new Territory(101897, "Aşk Kanyonu", 722469),
+        new Territory(101891, "Anka Kalesi", 722474),
+        new Territory(101893, "Akçaağaç Ormanı", 722474),
     };
 
     public static int StartHour { get; set; } = 20;
@@ -262,9 +262,9 @@ public static class ClanWar
         {
             Reject(client, "apply", territory, reason);
             if (reason == "not_leader")
-                await Talk.NoticeAsync(client, "Only the Clan Leader can apply.");
+                await Talk.NoticeAsync(client, "Yalnızca Klan Lideri başvurabilir.");
             else if (reason == "silver")
-                await Talk.NoticeAsync(client, "You don't have enough silver.");
+                await Talk.NoticeAsync(client, "Yeterli gümüşün yok.");
             return;
         }
         if (Fee > 0 && !await Progress.ChangeSilverAsync(client, -(long)Fee, "clan_war_fee"))
@@ -300,7 +300,7 @@ public static class ClanWar
         {
             Reject(client, "cancel", territory, reason);
             if (reason == "not_leader")
-                await Talk.NoticeAsync(client, "Only the Clan Leader can remove the application.");
+                await Talk.NoticeAsync(client, "Başvuruyu yalnızca Klan Lideri geri çekebilir.");
             return;
         }
         lock (Sync)
@@ -503,8 +503,8 @@ public static class ClanWar
         }
 
         await Chat.Talk.BroadcastAsync(started.Count > 0
-            ? "The Clan War has begun! Clan members can enter the battlefield for 5 minutes."
-            : "The Clan War has begun, but no clan signed up.");
+            ? "Klan Savaşı başladı! Klan üyeleri 5 dakika boyunca savaş alanına girebilir."
+            : "Klan Savaşı başladı ama hiçbir klan yazılmadı.");
         foreach (var war in started)
             foreach (var clanID in war.Clans)
                 foreach (var member in Clans.OnlineMembers(clanID))
@@ -548,7 +548,7 @@ public static class ClanWar
         }
         foreach (var npcID in changed)
             await SaveAsync(npcID);
-        await Chat.Talk.BroadcastAsync("The Clan War is over.");
+        await Chat.Talk.BroadcastAsync("Klan Savaşı bitti.");
         return true;
     }
 
@@ -601,8 +601,8 @@ public static class ClanWar
 
         var winner = Clans.Find(result.WinnerID);
         await Chat.Talk.BroadcastAsync(winner != null
-            ? $"{winner.Name} has won the Clan War of {war.Territory.Name}!"
-            : $"The Clan War of {war.Territory.Name} has ended without a victor.");
+            ? $"{winner.Name}, {war.Territory.Name} Klan Savaşı'nı kazandı!"
+            : $"{war.Territory.Name} Klan Savaşı kazanan olmadan bitti.");
         foreach (var clanID in war.Clans)
             foreach (var member in Clans.OnlineMembers(clanID))
                 Kernel.Post(member, () => Clans.RefreshInfoAsync(member));

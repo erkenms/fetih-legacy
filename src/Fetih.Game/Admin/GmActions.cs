@@ -17,7 +17,7 @@ public static class GmActions
         {
             if (client.Character != null)
                 await Talk.NoticeAsync(client, string.IsNullOrWhiteSpace(reason)
-                    ? "You have been banned." : "You have been banned: " + reason.Trim());
+                    ? "Yasaklandın." : "Yasaklandın: " + reason.Trim());
             client.Disconnect(DisconnectReasons.Banned);
         }
         return true;
@@ -27,7 +27,7 @@ public static class GmActions
     {
         target.Character.MutedUntil = DateTime.UtcNow.AddMinutes(minutes);
         await target.SaveAsync("mute");
-        await Talk.NoticeAsync(target, $"You have been muted for {minutes} minutes.");
+        await Talk.NoticeAsync(target, $"{minutes} dakika susturuldun.");
     }
 
     // False if the player wasn't muted
@@ -37,7 +37,7 @@ public static class GmActions
             return false;
         target.Character.MutedUntil = null;
         await target.SaveAsync("mute");
-        await Talk.NoticeAsync(target, "You can chat again.");
+        await Talk.NoticeAsync(target, "Tekrar konuşabilirsin.");
         return true;
     }
 

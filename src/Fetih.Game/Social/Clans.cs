@@ -210,7 +210,7 @@ public static class Clans
                 if (Online(member.CharacterID) is Client player)
                 {
                     await LeftAsync(player, clan);
-                    await Talk.NoticeAsync(player, $"The clan {clan.Name} has been disbanded.");
+                    await Talk.NoticeAsync(player, $"{clan.Name} klanı dağıtıldı.");
                 }
             }
             LogEvents.For(typeof(Clans), LogEvents.ClanDisbanded).Information(
@@ -235,9 +235,9 @@ public static class Clans
         {
             Reject(client, "recruit", targetID.ToString(CultureInfo.InvariantCulture), reason);
             if (reason == "full")
-                await Talk.NoticeAsync(client, "Your clan is full.");
+                await Talk.NoticeAsync(client, "Klanın dolu.");
             else if (reason == "in_clan")
-                await Talk.NoticeAsync(client, $"{target.Character.Name} is already in a clan.");
+                await Talk.NoticeAsync(client, $"{target.Character.Name} zaten bir klanda.");
             return;
         }
 
@@ -286,9 +286,9 @@ public static class Clans
         {
             Reject(client, "apply", leaderID.ToString(CultureInfo.InvariantCulture), reason);
             if (reason == "not_leader")
-                await Talk.NoticeAsync(client, "Find a clan leader to join a clan.");
+                await Talk.NoticeAsync(client, "Bir klana katılmak için bir klan lideri bul.");
             else if (reason == "full")
-                await Talk.NoticeAsync(client, "That clan is full.");
+                await Talk.NoticeAsync(client, "O klan dolu.");
             return;
         }
 
@@ -334,7 +334,7 @@ public static class Clans
         ByMember[client.ID] = new Membership(clan, member);
         await RefreshAsync(client);
         await SendRelationsAsync(client);
-        await NotifyAsync(clan, $"{character.Name} has joined the clan.");
+        await NotifyAsync(clan, $"{character.Name} klana katıldı.");
         LogEvents.For(typeof(Clans), LogEvents.ClanJoined).Information(
             "{Name} joined clan {Clan} (clan {ClanId}, recruited by {Recruiter})",
             character.Name, clan.Name, clan.ID, recruiter.Character.Name);
@@ -347,7 +347,7 @@ public static class Clans
         {
             Reject(client, "quit", membership?.Clan.Name, membership == null ? "no_clan" : "leader");
             if (membership != null)
-                await Talk.NoticeAsync(client, "The clan leader can't leave the clan.");
+                await Talk.NoticeAsync(client, "Klan lideri klandan ayrılamaz.");
             return;
         }
         await RemoveAsync(membership.Clan, membership.Member, "left", null);
@@ -378,11 +378,11 @@ public static class Clans
         {
             await LeftAsync(player, clan);
             if (reason == "kicked")
-                await Talk.NoticeAsync(player, $"You have been expelled from the clan {clan.Name}.");
+                await Talk.NoticeAsync(player, $"{clan.Name} klanından atıldın.");
         }
         await NotifyAsync(clan, reason == "kicked"
-            ? $"{member.Name} has been expelled from the clan by {by}."
-            : $"{member.Name} has left the clan.");
+            ? $"{member.Name}, {by} tarafından klandan atıldı."
+            : $"{member.Name} klandan ayrıldı.");
         LogEvents.For(typeof(Clans), LogEvents.ClanLeft).Information(
             "{Name} left clan {Clan} (clan {ClanId}, {Reason}, by {By})",
             member.Name, clan.Name, clan.ID, reason, by);
@@ -403,9 +403,9 @@ public static class Clans
         {
             Reject(client, "abdicate", target?.Name, reason);
             if (reason == "offline")
-                await Talk.NoticeAsync(client, "You can only pass the clan to a member who is online.");
+                await Talk.NoticeAsync(client, "Klanı yalnızca çevrimiçi bir üyeye devredebilirsin.");
             else if (reason == "level")
-                await Talk.NoticeAsync(client, $"You can only pass the clan to a member of level {TransferLevel} or more.");
+                await Talk.NoticeAsync(client, $"Klanı yalnızca seviye {TransferLevel} ve üstü bir üyeye devredebilirsin.");
             return;
         }
 
@@ -418,7 +418,7 @@ public static class Clans
         await ClansRepository.SaveAsync(clan.ToRow());
         await RefreshAsync(client);
         await RefreshAsync(heir);
-        await NotifyAsync(clan, $"{client.Character.Name} has passed the leadership of the clan to {target.Name}.");
+        await NotifyAsync(clan, $"{client.Character.Name} klanın liderliğini {target.Name} adlı üyeye devretti.");
         LogEvents.For(typeof(Clans), LogEvents.ClanLeader).Information(
             "{Name} passed clan {Clan} to {Leader} (clan {ClanId})",
             client.Character.Name, clan.Name, target.Name, clan.ID);
@@ -444,9 +444,9 @@ public static class Clans
             Reject(client, "ally", target?.Name, reason);
             string notice = reason switch
             {
-                "target_not_leader" => "The target is not a clan leader.",
-                "enemy" => $"You must remove the clan {target.Name} from your enemies first.",
-                "allies_full" or "their_allies_full" => $"A clan can have {Clan.MaxAllies} allied clans at most.",
+                "target_not_leader" => "Hedef bir klan lideri değil.",
+                "enemy" => $"Önce {target.Name} klanını düşmanlarından çıkarmalısın.",
+                "allies_full" or "their_allies_full" => $"Bir klanın en çok {Clan.MaxAllies} müttefik klanı olabilir.",
                 _ => null,
             };
             if (notice != null)
@@ -494,8 +494,8 @@ public static class Clans
         await ClansRepository.SetRelationAsync(asked.ID, asking.ID, Guild.RelationAlly);
         await BroadcastRelationsAsync(asking);
         await BroadcastRelationsAsync(asked);
-        await NotifyAsync(asking, $"The clan {asked.Name} is now an allied clan.");
-        await NotifyAsync(asked, $"The clan {asking.Name} is now an allied clan.");
+        await NotifyAsync(asking, $"{asked.Name} klanı artık müttefik klan.");
+        await NotifyAsync(asked, $"{asking.Name} klanı artık müttefik klan.");
         LogRelation(client, asking, asked, "ally");
     }
 
@@ -514,7 +514,7 @@ public static class Clans
         await ClansRepository.RemoveRelationAsync(target.ID, clan.ID);
         await BroadcastRelationsAsync(clan);
         await BroadcastRelationsAsync(target);
-        await NotifyAsync(target, $"The clan {clan.Name} has ended our alliance.");
+        await NotifyAsync(target, $"{clan.Name} klanı ittifakımızı bitirdi.");
         LogRelation(client, clan, target, "unally");
     }
 
@@ -534,10 +534,10 @@ public static class Clans
             Reject(client, "enemy", name, reason);
             string notice = reason switch
             {
-                "no_clan" => $"There is no clan named {name}.",
-                "already_enemy" => $"The clan {target.Name} is already an enemy clan.",
-                "ally" => $"You must end the alliance with the clan {target.Name} first.",
-                "enemies_full" => $"There are already {Clan.MaxEnemies} enemy clans.",
+                "no_clan" => $"{name} adında bir klan yok.",
+                "already_enemy" => $"{target.Name} klanı zaten düşman klan.",
+                "ally" => $"Önce {target.Name} klanıyla ittifakı bitirmelisin.",
+                "enemies_full" => $"Zaten {Clan.MaxEnemies} düşman klan var.",
                 _ => null,
             };
             if (notice != null)
@@ -547,7 +547,7 @@ public static class Clans
         clan.Enemies.Add(target.ID);
         await ClansRepository.SetRelationAsync(clan.ID, target.ID, Guild.RelationEnemy);
         await BroadcastRelationsAsync(clan);
-        await NotifyAsync(target, $"The clan {clan.Name} has made us an enemy clan.");
+        await NotifyAsync(target, $"{clan.Name} klanı bizi düşman klan ilan etti.");
         LogRelation(client, clan, target, "enemy");
     }
 
@@ -576,7 +576,7 @@ public static class Clans
         if (!await Progress.ChangeSilverAsync(client, -amount, "clan_donation"))
         {
             Reject(client, "donate", membership.Clan.Name, "silver");
-            await Talk.NoticeAsync(client, "You don't have enough silver.");
+            await Talk.NoticeAsync(client, "Yeterli gümüşün yok.");
             return;
         }
         var clan = membership.Clan;

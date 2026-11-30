@@ -41,7 +41,7 @@ public static class Locking
         {
             Reject(client, "lock", msg.ItemID, item?.TypeID ?? 0, reason);
             if (reason == "not_equipment")
-                await Talk.NoticeAsync(client, "Only equipment can be locked!");
+                await Talk.NoticeAsync(client, "Yalnızca ekipman kilitlenebilir!");
             return;
         }
 

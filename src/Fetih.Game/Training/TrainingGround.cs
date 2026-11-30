@@ -100,23 +100,23 @@ public static class TrainingGround
         if (talk.Option != Enter)
         {
             await talk
-                .Text("If you are level 20 or above, you may level up at the training grounds. It does")
-                .Text("not consume any durability, life and mana. Do you want me to teleport you")
-                .Text($"there? It is free for my guild members, and {Fare} silver for others.")
-                .Choice("Please teleport me there.", Enter)
-                .Choice("Just passing by.", MsgTaskDialog.NoOption)
+                .Text("Seviye 20 ve üstündeysen eğitim alanında seviye atlayabilirsin. Orada")
+                .Text("dayanıklılık, can ve mana harcanmaz. Seni oraya ışınlamamı")
+                .Text($"ister misin? Lonca üyelerime bedava, diğerlerine {Fare} gümüş.")
+                .Choice("Lütfen beni oraya ışınla.", Enter)
+                .Choice("Sadece geçiyordum.", MsgTaskDialog.NoOption)
                 .Face(BoxerFace)
                 .ShowAsync();
             return;
         }
 
         string refusal =
-            character.Level < MinLevel ? $"Sorry, you must be level {MinLevel} or above to train there." :
-            character.Silver < Fare ? $"Sorry, you do not have {Fare:N0} silver." :
+            character.Level < MinLevel ? $"Kusura bakma, orada eğitim için seviye {MinLevel} ve üstü olmalısın." :
+            character.Silver < Fare ? $"Kusura bakma, {Fare:N0} gümüşün yok." :
             null;
         if (refusal != null)
         {
-            await talk.Text(refusal).Choice("I see.", MsgTaskDialog.NoOption).Face(BoxerFace).ShowAsync();
+            await talk.Text(refusal).Choice("Anlıyorum.", MsgTaskDialog.NoOption).Face(BoxerFace).ShowAsync();
             return;
         }
 
@@ -134,10 +134,10 @@ public static class TrainingGround
         if (talk.Option != Leave)
         {
             await talk
-                .Text("Although nothing will be consumed here, you cannot level up as fast as")
-                .Text("killing the monsters. Shall I teleport you out?")
-                .Choice("Yeah, please.", Leave)
-                .Choice("No, thanks.", MsgTaskDialog.NoOption)
+                .Text("Burada hiçbir şey harcanmasa da canavar öldürmek kadar hızlı")
+                .Text("seviye atlayamazsın. Seni dışarı ışınlayayım mı?")
+                .Choice("Evet, lütfen.", Leave)
+                .Choice("Hayır, sağ ol.", MsgTaskDialog.NoOption)
                 .Face(ExitFace)
                 .ShowAsync();
             return;

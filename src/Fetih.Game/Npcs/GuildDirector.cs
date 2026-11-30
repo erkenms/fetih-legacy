@@ -17,22 +17,22 @@ public static class GuildDirector
         switch (talk.Option)
         {
             case 0:
-                talk.Text("Greetings! I am the guild director, in charge of administrating and managing guilds. " +
-                    "What business do you have with me?");
+                talk.Text("Selamlar! Ben lonca müdürüyüm; loncaların yönetiminden ben sorumluyum. " +
+                    "Benimle ne işin var?");
                 if (membership == null)
-                    talk.Choice("Create a guild.", Create);
+                    talk.Choice("Lonca kur.", Create);
                 else if (membership.Member.Rank == GuildRank.Leader)
-                    talk.Choice("Disband my guild.", Disband).Choice("Pass on the leadership.", Transfer);
-                await talk.Choice("Just passing by.", MsgTaskDialog.NoOption).Face(Face).ShowAsync();
+                    talk.Choice("Loncamı dağıt.", Disband).Choice("Liderliği devret.", Transfer);
+                await talk.Choice("Sadece geçiyordum.", MsgTaskDialog.NoOption).Face(Face).ShowAsync();
                 return;
 
             case Create:
                 if (client.Character.Level < Guilds.CreateLevel)
-                    await Say(talk, $"You must reach level {Guilds.CreateLevel} to create a guild.");
+                    await Say(talk, $"Lonca kurmak için seviye {Guilds.CreateLevel}'e ulaşmalısın.");
                 else
-                    await talk.Text($"Creating a guild costs {CostText} silver. What will your guild be called?")
-                        .TextBox("Guild name", NameTyped, Guilds.MaxNameLength)
-                        .Choice("Let me think it over.", MsgTaskDialog.NoOption)
+                    await talk.Text($"Lonca kurmak {CostText} gümüş tutar. Loncanın adı ne olacak?")
+                        .TextBox("Lonca adı", NameTyped, Guilds.MaxNameLength)
+                        .Choice("Bir düşüneyim.", MsgTaskDialog.NoOption)
                         .Face(Face).ShowAsync();
                 return;
 
@@ -40,33 +40,33 @@ public static class GuildDirector
                 var reason = await Guilds.CreateAsync(client, talk.Input);
                 await Say(talk, reason switch
                 {
-                    null => "Your guild has been set up. Lead it well!",
-                    "level" => $"You must reach level {Guilds.CreateLevel} to create a guild.",
-                    "in_guild" => "You are already in a guild.",
-                    "silver" => $"You need {CostText} silver to create a guild.",
-                    "name_taken" => "That name is already taken.",
-                    _ => $"That name can't be used. Use 2 to {Guilds.MaxNameLength} letters or digits, without spaces.",
+                    null => "Loncan kuruldu. İyi yönet!",
+                    "level" => $"Lonca kurmak için seviye {Guilds.CreateLevel}'e ulaşmalısın.",
+                    "in_guild" => "Zaten bir loncadasın.",
+                    "silver" => $"Lonca kurmak için {CostText} gümüş gerekir.",
+                    "name_taken" => "Bu isim zaten alınmış.",
+                    _ => $"Bu isim kullanılamaz. Boşluksuz, 2 ile {Guilds.MaxNameLength} arası harf ya da rakam kullan.",
                 });
                 return;
 
             case Disband:
-                await talk.Text("Disbanding your guild is a decision not to be taken lightly. Are you sure?")
-                    .Choice("I decide to disband.", ConfirmDisband)
-                    .Choice("I changed my mind.", MsgTaskDialog.NoOption)
+                await talk.Text("Loncanı dağıtmak hafife alınacak bir karar değil. Emin misin?")
+                    .Choice("Dağıtmaya karar verdim.", ConfirmDisband)
+                    .Choice("Fikrimi değiştirdim.", MsgTaskDialog.NoOption)
                     .Face(Face).ShowAsync();
                 return;
 
             case ConfirmDisband:
                 if (await Guilds.DisbandAsync(client) != null)
-                    await Say(talk, "Only the guild leader can disband the guild.");
+                    await Say(talk, "Loncayı yalnızca lonca lideri dağıtabilir.");
                 else
                     client.ActiveNpc = 0;
                 return;
 
             case Transfer:
-                await talk.Text("Who shall lead the guild after you?")
-                    .TextBox("Member name", MemberTyped, 15)
-                    .Choice("Let me think it over.", MsgTaskDialog.NoOption)
+                await talk.Text("Senden sonra loncayı kim yönetecek?")
+                    .TextBox("Üye adı", MemberTyped, 15)
+                    .Choice("Bir düşüneyim.", MsgTaskDialog.NoOption)
                     .Face(Face).ShowAsync();
                 return;
 
@@ -74,10 +74,10 @@ public static class GuildDirector
                 var refused = await Guilds.TransferAsync(client, talk.Input);
                 await Say(talk, refused switch
                 {
-                    null => $"{talk.Input} leads the guild now.",
-                    "not_member" => $"There is no member named {talk.Input} in your guild.",
-                    "self" => "You already lead the guild.",
-                    _ => "Only the guild leader can pass on the leadership.",
+                    null => $"Loncayı artık {talk.Input} yönetiyor.",
+                    "not_member" => $"Loncanda {talk.Input} adında bir üye yok.",
+                    "self" => "Loncayı zaten sen yönetiyorsun.",
+                    _ => "Liderliği yalnızca lonca lideri devredebilir.",
                 });
                 return;
         }
@@ -85,7 +85,7 @@ public static class GuildDirector
 
     private static Task Say(NpcTalk talk, string text) => talk
         .Text(text)
-        .Choice("I see.", MsgTaskDialog.NoOption)
+        .Choice("Anlıyorum.", MsgTaskDialog.NoOption)
         .Face(Face)
         .ShowAsync();
 }

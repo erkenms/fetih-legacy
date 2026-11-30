@@ -22,9 +22,9 @@ public static class OfflineTrainingAdmin
             await Movement.TeleportAsync(client, StartPosition.MapID, StartPosition.X, StartPosition.Y);
             return;
         }
-        await talk.Text("You aren't training here. Shall I send you back to Twin City?")
-            .Choice("Yes, please.", Leave)
-            .Choice("Not yet.", MsgTaskDialog.NoOption)
+        await talk.Text("Burada eğitim yapmıyorsun. Seni İkiz Şehir'e geri göndereyim mi?")
+            .Choice("Evet, lütfen.", Leave)
+            .Choice("Henüz değil.", MsgTaskDialog.NoOption)
             .ShowAsync();
     }
 }

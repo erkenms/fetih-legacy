@@ -32,15 +32,14 @@ public sealed class EventSchedule
     public EventSchedule With(IEnumerable<ScheduledEvent> more) =>
         new EventSchedule(this.All.Concat(more.Where(m => this.All.All(e => e.ID != m.ID))).ToList());
 
-    public IEnumerable<ScheduledEvent> Named(string name) =>
-        this.All.Where(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase));
+    public IEnumerable<ScheduledEvent> WithIds(IReadOnlyCollection<int> ids) => this.All.Where(e => ids.Contains(e.ID));
 
     public static EventSchedule Load(string clientDirectory)
     {
         var path = Path.Combine(clientDirectory, "ini", "Activity.ini");
         if (!File.Exists(path))
             throw new FileNotFoundException($"No ini/Activity.ini in {clientDirectory}", path);
-        return Parse(File.ReadAllText(path, Encoding.Latin1));
+        return Parse(File.ReadAllText(path, Fetih.Network.Packets.ClientText.Encoding));
     }
 
     public static EventSchedule Parse(string text)

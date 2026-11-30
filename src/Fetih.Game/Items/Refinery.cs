@@ -35,28 +35,35 @@ public static class Refinery
     public static int Bonus(IEnumerable<DbItem> worn, RefineryKind kind, DateTime now) =>
         worn?.Sum(item => Active(item, now) is var (k, power) && k == kind ? (int)power : 0) ?? 0;
 
-    // Whether the refinery item can go on the gear, by its itemtype kind line (field 53),
-    // which names the gear its description tells the player to refine
+    // The kind lines (field 53) refinery items have, as client/text gives them in Turkish;
+    // the client build fails if a refinery item's kind isn't one of these
+    public static readonly string[] Kinds =
+    {
+        "Kolye", "Çanta", "[Kolye&Çanta][AteşDirenci]İtem", "Kafalık", "Zırh", "Yüzük", "(Ağır)Yüzük",
+        "Bilezik", "Bot", "Kalkan", "Yay", "Meç", "1-Elli", "2-Elli",
+    };
+
+    // Whether the refinery item can go on the gear, by its kind line, which names the gear
+    // its description tells the player to refine
     public static bool Fits(ItemType refinery, uint gear)
     {
         uint sort = gear / 1000;
-        bool heavyRing = refinery.Description.Contains("Heavy Ring", StringComparison.OrdinalIgnoreCase);
         return refinery.Kind switch
         {
-            "Necklace" => sort == 120,
-            "Bag" => sort == 121,
-            "[Necklace&Bag][FireResistance]Item" => sort is 120 or 121,
-            "Headgear" => ItemSlots.Fits(gear, ItemPosition.Headwear),
-            "Armor" => ItemSlots.Fits(gear, ItemPosition.Armor),
-            "Ring" => sort == 150 || heavyRing && sort == 151,
-            "(Heavy)Ring" => sort is 150 or 151,
-            "Bracelet" => sort == 152,
-            "Boots" => sort == 160,
-            "Shield" => ItemSlots.IsShield(gear),
-            "Bow" => ItemSlots.IsBow(gear),
-            "Backsword" => sort == 421,
-            "1-Handed" => ItemSlots.IsOneHanded(gear),
-            "2-Handed" => ItemSlots.IsTwoHanded(gear) && !ItemSlots.IsBow(gear),
+            "Kolye" => sort == 120,
+            "Çanta" => sort == 121,
+            "[Kolye&Çanta][AteşDirenci]İtem" => sort is 120 or 121,
+            "Kafalık" => ItemSlots.Fits(gear, ItemPosition.Headwear),
+            "Zırh" => ItemSlots.Fits(gear, ItemPosition.Armor),
+            "Yüzük" => sort == 150,
+            "(Ağır)Yüzük" => sort is 150 or 151,
+            "Bilezik" => sort == 152,
+            "Bot" => sort == 160,
+            "Kalkan" => ItemSlots.IsShield(gear),
+            "Yay" => ItemSlots.IsBow(gear),
+            "Meç" => sort == 421,
+            "1-Elli" => ItemSlots.IsOneHanded(gear),
+            "2-Elli" => ItemSlots.IsTwoHanded(gear) && !ItemSlots.IsBow(gear),
             _ => false,
         };
     }

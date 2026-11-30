@@ -76,7 +76,7 @@ public static class Marriage
             await BroadcastSpouseAsync(asker);
 
             var announcement = new MsgTalk(0, TalkChannel.Center,
-                $"{proposer.Name} and {accepter.Name} are now married!");
+                $"{proposer.Name} ile {accepter.Name} artık evli!");
             foreach (var player in Kernel.Players.Values)
                 if (player.Character != null)
                     await player.SendAsync(announcement);
@@ -120,7 +120,7 @@ public static class Marriage
             if (spouse?.Character != null)
             {
                 await BroadcastSpouseAsync(spouse);
-                await Talk.NoticeAsync(spouse, $"{character.Name} has divorced you.");
+                await Talk.NoticeAsync(spouse, $"{character.Name} senden boşandı.");
             }
 
             LogEvents.For(typeof(Marriage), LogEvents.MarriageDivorced).Information(
@@ -159,10 +159,10 @@ public static class Marriage
         LogReject(client, action, targetID, reason);
         string notice = reason switch
         {
-            "already_married" => "You are already married.",
-            "target_married" => $"{target.Character.Name} is already married.",
-            "same_gender" => "You can't marry someone of the same gender.",
-            "too_far" => "That player is too far away.",
+            "already_married" => "Zaten evlisin.",
+            "target_married" => $"{target.Character.Name} zaten evli.",
+            "same_gender" => "Aynı cinsiyetten biriyle evlenemezsin.",
+            "too_far" => "O oyuncu çok uzakta.",
             _ => null,
         };
         return notice == null ? Task.CompletedTask : Talk.NoticeAsync(client, notice);

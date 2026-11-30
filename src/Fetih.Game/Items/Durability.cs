@@ -47,8 +47,8 @@ public static class Durability
             }
             if (item.Amount < 200 && Kernel.ItemTypes.TryGet(item.TypeID, out var type))
                 await Talk.NoticeAsync(client, item.Amount == 0
-                    ? $"Your {type.Name} is broken. Repair it."
-                    : $"Your {type.Name} is wearing out. Repair it soon.");
+                    ? $"{type.Name} kırıldı. Tamir et."
+                    : $"{type.Name} yıpranıyor. Yakında tamir et.");
         }
     }
 
@@ -88,7 +88,7 @@ public static class Durability
                 .Take(BrokenRepairMeteors).ToList();
             if (meteors.Count < BrokenRepairMeteors)
             {
-                await Talk.NoticeAsync(client, $"Repairing broken gear takes {BrokenRepairMeteors} meteors.");
+                await Talk.NoticeAsync(client, $"Kırık ekipmanı tamir etmek {BrokenRepairMeteors} meteor tutar.");
                 return Reject(client, itemID, "no_meteors");
             }
             foreach (var meteor in meteors)
@@ -97,17 +97,17 @@ public static class Durability
                 await ItemsRepository.DeleteAsync(meteor.ItemID);
                 await client.SendAsync(MsgItem.Removed(meteor.ItemID));
             }
-            paid = $"{BrokenRepairMeteors} meteors";
+            paid = $"{BrokenRepairMeteors} meteor";
         }
         else
         {
             uint cost = RepairCost(type.Price, item.Amount, item.AmountLimit, item.TypeID);
             if (!await Progress.ChangeSilverAsync(client, -cost, "repair"))
             {
-                await Talk.NoticeAsync(client, "You don't have enough silver for the repair.");
+                await Talk.NoticeAsync(client, "Tamir için yeterli gümüşün yok.");
                 return Reject(client, itemID, "no_silver");
             }
-            paid = $"{cost} silver";
+            paid = $"{cost} gümüş";
         }
 
         item.Amount = item.AmountLimit;
@@ -142,7 +142,7 @@ public static class Durability
         long cost = items.Sum(i => (long)i.Cost);
         if (!await Progress.ChangeSilverAsync(client, -cost, "repair_all"))
         {
-            await Talk.NoticeAsync(client, "You don't have enough silver for the repair.");
+            await Talk.NoticeAsync(client, "Tamir için yeterli gümüşün yok.");
             return Reject(client, 0, "no_silver");
         }
 

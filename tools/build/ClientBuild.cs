@@ -139,6 +139,12 @@ static class ClientBuild {
         } catch (InvalidDataException e) {
             return Fail(e.Message);
         }
+        if (texts.TryGetValue(itemTypeName, out var itemTypeText) && files.TryGetValue("ini/ItemQuench.ini", out var quenchPath)) {
+            var types = Fetih.Game.Items.ItemTypeTable.Parse(TqCipher.Decrypt(itemTypeText));
+            foreach (var word in File.ReadAllText(quenchPath).Split((char[])['\r', '\n', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries))
+                if (uint.TryParse(word, out var id) && types.TryGet(id, out var refinery) && !Fetih.Game.Items.Refinery.Kinds.Contains(refinery.Kind))
+                    return Fail($"client/text/ini/itemtype.dat.ini: refinery item {id}'s kind \"{refinery.Kind}\" isn't one Refinery.Fits knows");
+        }
 
         const string levExpName = "ini/levexp.dat";
         if (!files.ContainsKey(levExpName))

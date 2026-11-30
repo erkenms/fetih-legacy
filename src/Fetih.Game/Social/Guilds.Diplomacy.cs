@@ -24,10 +24,10 @@ public static partial class Guilds
             Reject(client, "ally", target?.Name, reason);
             string notice = reason switch
             {
-                "enemy" => $"You must remove the guild {target.Name} from your enemies first.",
-                "allies_full" => "Your guild has too many allies.",
-                "their_allies_full" => $"The guild {target.Name} has too many allies.",
-                "leader_offline" => $"The leader of the guild {target.Name} is not online.",
+                "enemy" => $"Önce {target.Name} loncasını düşmanlarından çıkarmalısın.",
+                "allies_full" => "Loncanın çok fazla müttefiki var.",
+                "their_allies_full" => $"{target.Name} loncasının çok fazla müttefiki var.",
+                "leader_offline" => $"{target.Name} loncasının lideri çevrimiçi değil.",
                 _ => null,
             };
             if (notice != null)
@@ -44,14 +44,14 @@ public static partial class Guilds
             await GuildsRepository.SetRelationAsync(target.ID, guild.ID, Guild.RelationAlly);
             await BroadcastAsync(guild, RelationEntry(MsgName.NameAction.SetAlly, target));
             await BroadcastAsync(target, RelationEntry(MsgName.NameAction.SetAlly, guild));
-            await NotifyAsync(guild, $"The guild {target.Name} is now our ally.");
-            await NotifyAsync(target, $"The guild {guild.Name} is now our ally.");
+            await NotifyAsync(guild, $"{target.Name} loncası artık müttefikimiz.");
+            await NotifyAsync(target, $"{guild.Name} loncası artık müttefikimiz.");
             LogRelation(client, guild, target, "ally");
             return;
         }
         AllyRequests[guild.ID] = target.ID;
         await targetLeader.SendAsync(new MsgSyndicate(SyndicateAction.AllyRequest, guild.ID, guild.Name));
-        await Talk.NoticeAsync(client, $"You asked the guild {target.Name} for an alliance.");
+        await Talk.NoticeAsync(client, $"{target.Name} loncasından ittifak istedin.");
     }
 
     private static async Task UnallyAsync(Client client, string name)
@@ -69,8 +69,8 @@ public static partial class Guilds
         await GuildsRepository.RemoveRelationAsync(target.ID, guild.ID);
         await BroadcastAsync(guild, new MsgSyndicate(SyndicateAction.Unally, target.ID));
         await BroadcastAsync(target, new MsgSyndicate(SyndicateAction.Unally, guild.ID));
-        await NotifyAsync(guild, $"The guild {target.Name} is no longer our ally.");
-        await NotifyAsync(target, $"The guild {guild.Name} has ended our alliance.");
+        await NotifyAsync(guild, $"{target.Name} loncası artık müttefikimiz değil.");
+        await NotifyAsync(target, $"{guild.Name} loncası ittifakımızı bitirdi.");
         LogRelation(client, guild, target, "unally");
     }
 
@@ -89,16 +89,16 @@ public static partial class Guilds
         {
             Reject(client, "enemy", name, reason);
             if (reason == "ally")
-                await Talk.NoticeAsync(client, $"You must end the alliance with the guild {target.Name} first.");
+                await Talk.NoticeAsync(client, $"Önce {target.Name} loncasıyla ittifakı bitirmelisin.");
             else if (reason == "no_guild")
-                await Talk.NoticeAsync(client, $"There is no guild named {name}.");
+                await Talk.NoticeAsync(client, $"{name} adında bir lonca yok.");
             return;
         }
         guild.Enemies.Add(target.ID);
         await GuildsRepository.SetRelationAsync(guild.ID, target.ID, Guild.RelationEnemy);
         await BroadcastAsync(guild, RelationEntry(MsgName.NameAction.SetEnemy, target));
-        await NotifyAsync(guild, $"The guild {target.Name} is now our enemy.");
-        await NotifyAsync(target, $"The guild {guild.Name} has made us their enemy.");
+        await NotifyAsync(guild, $"{target.Name} loncası artık düşmanımız.");
+        await NotifyAsync(target, $"{guild.Name} loncası bizi düşman ilan etti.");
         LogRelation(client, guild, target, "enemy");
     }
 
@@ -113,8 +113,8 @@ public static partial class Guilds
         }
         await GuildsRepository.RemoveRelationAsync(guild.ID, target.ID);
         await BroadcastAsync(guild, new MsgSyndicate(SyndicateAction.Unenemy, target.ID));
-        await NotifyAsync(guild, $"The guild {target.Name} is no longer our enemy.");
-        await NotifyAsync(target, $"The guild {guild.Name} has removed us from their enemies.");
+        await NotifyAsync(guild, $"{target.Name} loncası artık düşmanımız değil.");
+        await NotifyAsync(target, $"{guild.Name} loncası bizi düşmanlarından çıkardı.");
         LogRelation(client, guild, target, "unenemy");
     }
 
@@ -133,7 +133,7 @@ public static partial class Guilds
         if (!paid)
         {
             Reject(client, kind, membership.Guild.Name, conquerPoints ? "cps" : "silver");
-            await Talk.NoticeAsync(client, conquerPoints ? "You don't have enough CPs." : "You don't have enough silver.");
+            await Talk.NoticeAsync(client, conquerPoints ? "Yeterli FP'n yok." : "Yeterli gümüşün yok.");
             return;
         }
 
@@ -180,7 +180,7 @@ public static partial class Guilds
         if (guild == null)
         {
             Reject(client, "announce", null, "not_leader");
-            await Talk.NoticeAsync(client, "Only the guild leader can change the announcement.");
+            await Talk.NoticeAsync(client, "Duyuruyu yalnızca lonca lideri değiştirebilir.");
             return;
         }
         guild.Announcement = text.Length > MaxAnnouncement ? text[..MaxAnnouncement] : text;
@@ -207,7 +207,7 @@ public static partial class Guilds
         {
             Reject(client, rank == GuildRank.Member ? "discharge" : "promote", name, reason);
             if (reason == "deputies_full")
-                await Talk.NoticeAsync(client, "All the deputy leader posts are taken.");
+                await Talk.NoticeAsync(client, "Tüm lider yardımcılığı makamları dolu.");
             return;
         }
         target.Rank = rank;
@@ -219,8 +219,8 @@ public static partial class Guilds
                 ArsenalConfig.SharedBattlePower(guild.Arsenal.TotalBattlePower, target.Rank)));
         }
         await NotifyAsync(guild, rank == GuildRank.DeputyLeader
-            ? $"{client.Character.Name} has appointed {target.Name} as deputy leader."
-            : $"{target.Name} is no longer a deputy leader.");
+            ? $"{client.Character.Name}, {target.Name} adlı üyeyi lider yardımcısı yaptı."
+            : $"{target.Name} artık lider yardımcısı değil.");
         LogRank(client, guild, target, rank == GuildRank.Member ? "discharge" : "promote");
     }
 

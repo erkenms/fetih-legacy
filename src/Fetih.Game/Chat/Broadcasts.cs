@@ -211,33 +211,33 @@ public static class Broadcasts
         if (character.Level < MinimumLevel)
         {
             await RejectAsync(client, "level",
-                $"You can use the Broadcast channel right after you reach level {MinimumLevel}.");
+                $"Duyuru kanalını seviye {MinimumLevel}'e ulaştıktan sonra kullanabilirsin.");
             return;
         }
 
         if (Talk.IsMuted(character, DateTime.UtcNow))
         {
             await RejectAsync(client, "muted",
-                $"You are muted until {character.MutedUntil:yyyy-MM-dd HH:mm} UTC.");
+                $"{character.MutedUntil:yyyy-MM-dd HH:mm} UTC'ye kadar susturuldun.");
             return;
         }
 
         string text = Sanitize(msg.Strings.Count > 0 ? msg.Strings[0] : string.Empty);
         if (string.IsNullOrEmpty(text))
         {
-            await RejectAsync(client, "empty", "You didn't enter anything to broadcast.");
+            await RejectAsync(client, "empty", "Duyurulacak bir şey yazmadın.");
             return;
         }
 
         if (ClientText.Encoding.GetByteCount(text) > MaxMessageBytes)
         {
-            await RejectAsync(client, "too_long", "The message is too long to broadcast.");
+            await RejectAsync(client, "too_long", "Mesaj duyurmak için çok uzun.");
             return;
         }
 
         if (!await Progress.ChangeConquerPointsAsync(client, -SendCost, "broadcast"))
         {
-            await RejectAsync(client, "cps", "You don't have enough CPs to broadcast this message.");
+            await RejectAsync(client, "cps", "Bu mesajı duyurmak için yeterli FP'n yok.");
             return;
         }
 
@@ -254,19 +254,19 @@ public static class Broadcasts
         var character = client.Character;
         if (!Queue.TryFind(id, out var existing, out int index))
         {
-            await RejectAsync(client, "missing", "That broadcast message is no longer in the queue.");
+            await RejectAsync(client, "missing", "O duyuru mesajı artık sırada değil.");
             return;
         }
 
         if (existing.CharacterID != character.CharacterID)
         {
-            await RejectAsync(client, "owner", "You can only make your own broadcast message urgent.");
+            await RejectAsync(client, "owner", "Yalnızca kendi duyuru mesajını acil yapabilirsin.");
             return;
         }
 
         if (index == 0)
         {
-            await RejectAsync(client, "already_first", "Your broadcast message is already 1st in the queue.");
+            await RejectAsync(client, "already_first", "Duyuru mesajın zaten sırada 1.");
             return;
         }
 
@@ -274,7 +274,7 @@ public static class Broadcasts
         if (!await Progress.ChangeConquerPointsAsync(client, -cost, top ? "broadcast_urgent_top" : "broadcast_urgent"))
         {
             await RejectAsync(client, "cps",
-                "You don't have enough CPs to send an urgent message via the Broadcast channel.");
+                "Duyuru kanalından acil mesaj göndermek için yeterli FP'n yok.");
             return;
         }
 
@@ -282,7 +282,7 @@ public static class Broadcasts
         if (!Queue.TryPromote(id, character.CharacterID, advance, (uint)cost, out int newRank))
         {
             await Progress.ChangeConquerPointsAsync(client, cost, "broadcast_urgent_refund");
-            await RejectAsync(client, "missing", "That broadcast message is no longer in the queue.");
+            await RejectAsync(client, "missing", "O duyuru mesajı artık sırada değil.");
             return;
         }
 
