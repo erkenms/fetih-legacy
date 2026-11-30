@@ -65,9 +65,6 @@ character. No row is "not accepted".
 
 ## Open
 
-- Turkish text: ship `ini/CodePage.ini` with `1254`, as the Turkish client fo_3105 does
-  ([client-notes.md](../client-notes.md)), write the ini files in Windows-1254 and send packet
-  strings in 1254 (Latin1 today). Not tried yet; typing Turkish into chat is unknown.
 - Tab names (`[TaskType]`): one tab per chapter, named by its slug for now.
 - Not tried in the real client: the window, tracker, "!"/"?" marks and counters with our
   Questinfo.ini, and whether the client reads BeginNpcId's name and city fields.

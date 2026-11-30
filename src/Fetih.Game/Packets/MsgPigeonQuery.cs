@@ -74,7 +74,7 @@ public sealed class MsgPigeonQuery : MsgBase<Client>
         var buffer = new byte[fixedLength];
         if (!string.IsNullOrEmpty(value))
         {
-            var bytes = Encoding.Latin1.GetBytes(value);
+            var bytes = ClientText.Encoding.GetBytes(value);
             Buffer.BlockCopy(bytes, 0, buffer, 0, Math.Min(bytes.Length, fixedLength - 1));
         }
         writer.Write(buffer);

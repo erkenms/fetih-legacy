@@ -25,11 +25,11 @@ public sealed class PacketReader : BinaryReader, IDisposable
 
     public string ReadString(int fixedLength)
     {
-        return Encoding.ASCII.GetString(this.ReadBytes(fixedLength)).TrimEnd('\0');
+        return ClientText.Encoding.GetString(this.ReadBytes(fixedLength)).TrimEnd('\0');
     }
 
     // A count, then each string as a one-byte length and that many bytes in the client's
-    // code page. Latin1 maps every byte to one char and back, so relayed text keeps its bytes.
+    // code page, one char per byte, so relayed text keeps its bytes.
     public List<string> ReadStrings()
     {
         var strings = new List<string>();
@@ -37,7 +37,7 @@ public sealed class PacketReader : BinaryReader, IDisposable
         for (int i = 0; i < amount; i++)
         {
             int length = base.ReadByte();
-            strings.Add(Encoding.Latin1.GetString(this.ReadBytes(length)).TrimEnd('\0'));
+            strings.Add(ClientText.Encoding.GetString(this.ReadBytes(length)).TrimEnd('\0'));
         }
         return strings;
     }

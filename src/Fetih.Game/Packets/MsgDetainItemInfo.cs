@@ -115,7 +115,7 @@ public sealed class MsgDetainItemInfo : MsgBase<Client>
     {
         if (string.IsNullOrEmpty(value))
             return;
-        var bytes = Encoding.ASCII.GetBytes(value);
+        var bytes = ClientText.Encoding.GetBytes(value);
         int len = Math.Min(bytes.Length, dest.Length - 1);
         bytes.AsSpan(0, len).CopyTo(dest);
     }

@@ -136,7 +136,8 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   sets from the number in `ini/CodePage.ini`; without the file it's the Windows code page.
   The Turkish fo_3105 ships `1254` and writes its ini files in Windows-1254; its DLLs that
   draw are the same as 5619's. The chat window's GDI font takes its charset from
-  `ini/chatFont.ini` `[ChatDlg] CharSet` (default 1). Not tried in our client yet.
+  `ini/chatFont.ini` `[ChatDlg] CharSet` (default 1). We ship both (`client/files/ini/`: 1254
+  and 162) and send packet text in 1254 (`ClientText`).
 - **Battle power label** (2026-11-30, Mac 1133 `CPlayer::ShowBattleLev`, Windows 5619 VA
   0x62a2a2): `CPlayer::ShowInfo` draws it over every monster but guards, above the name, with no
   packet. The gap is the hero's battle power minus the monster info's star (Windows +0x9c, Mac

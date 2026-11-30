@@ -229,7 +229,7 @@ public static class Broadcasts
             return;
         }
 
-        if (Encoding.Latin1.GetByteCount(text) > MaxMessageBytes)
+        if (ClientText.Encoding.GetByteCount(text) > MaxMessageBytes)
         {
             await RejectAsync(client, "too_long", "The message is too long to broadcast.");
             return;
