@@ -52,6 +52,7 @@ Strongest first:
 
 ## More
 
+- [design/vision.md](design/vision.md): where the game is going (progression, roles, beta); [design/quests.md](design/quests.md): the quest engine
 - [deploy.md](deploy.md): public server
 - [launcher.md](launcher.md): `Fetih.exe`, and testing it from a Windows VM
 - [web-style.md](web-style.md): the site's look
