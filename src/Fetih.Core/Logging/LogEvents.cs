@@ -88,6 +88,13 @@ public static class LogEvents
     public const string SubClassActivated = "subclass.activated";
     public const string SubClassRejected = "subclass.rejected";
     public const string SubClassStudyPoints = "subclass.study_points";
+    public const string QuestsLoaded = "quest.loaded";
+    public const string QuestAccepted = "quest.accepted";
+    public const string QuestProgressed = "quest.progressed";
+    public const string QuestCompleted = "quest.completed";
+    public const string QuestAbandoned = "quest.abandoned";
+    public const string QuestFailed = "quest.failed";
+    public const string QuestRejected = "quest.rejected";
     public const string ItemLocked = "item.locked";
     public const string ItemUnlockStarted = "item.unlock_started";
     public const string ItemUnlocked = "item.unlocked";

@@ -41,6 +41,7 @@ public static class Kernel
 
     public static Teleporters Teleporters = new Teleporters(new Teleporter[0]);
     public static Talkers Talkers = new Talkers(new Talker[0]);
+    public static Quests.QuestTable Quests = new Quests.QuestTable(new Quests.Quest[0]);
 
     public static ShopTable Shops = new ShopTable(new Shop[0]);
     public static Arena.HonorRewards HonorRewards = new Arena.HonorRewards(new uint[0]);

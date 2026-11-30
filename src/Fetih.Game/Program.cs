@@ -134,6 +134,12 @@ internal static class Program
             Kernel.Teleporters = new Teleporters(teleporters);
             Kernel.Talkers = new Talkers(Talkers.Load(DataFiles.PathOf("talkers.json")));
         }) &&
+        Step("Can't read Data/quests", () =>
+        {
+            Kernel.Quests = new Quests.QuestTable(Quests.QuestTable.Load(DataFiles.PathOf("quests")));
+            LogEvents.For(typeof(Program), LogEvents.QuestsLoaded).Information(
+                "Loaded {QuestCount} quests", Kernel.Quests.Count);
+        }) &&
         Step("Can't read Data/monsters.json, spawns, drops or bosses files", () =>
         {
             Kernel.MonsterTypes = new MonsterTypeTable(MonsterTypeTable.Load(DataFiles.PathOf("monsters.json")));

@@ -8,6 +8,9 @@ public sealed class MsgTaskDialog : MsgBase<Client>
 {
     public const byte NoOption = 255;
 
+    // Questinfo.ini's ActionBase: the quest window's Abandon sends it plus the quest ID
+    public const uint QuestActionBase = 20000000;
+
     public uint TaskID { get; set; }
     public ushort Data { get; set; }
     public byte Option { get; set; }
@@ -53,6 +56,8 @@ public sealed class MsgTaskDialog : MsgBase<Client>
     {
         if (this.Action == DialogAction.Answer)
             return Dialogs.AnswerAsync(client, this.Option, this.Strings.Count > 0 ? this.Strings[0] : null);
+        if (this.Action == DialogAction.Abandon && this.TaskID > QuestActionBase)
+            return Quests.Questing.AbandonAsync(client, this.TaskID - QuestActionBase);
         LogEvents.For<MsgTaskDialog>(LogEvents.PacketUnhandled).Warning(
             "Unhandled packet {PacketType} action {Action} ({Length} bytes)", this.Type, this.Action, this.Length);
         return Task.CompletedTask;
@@ -66,5 +71,6 @@ public sealed class MsgTaskDialog : MsgBase<Client>
         Face = 4,
         Show = 100,
         Answer = 101,
+        Abandon = 102,
     }
 }

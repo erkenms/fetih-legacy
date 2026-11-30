@@ -242,6 +242,7 @@ public static class Attacks
             "{Name} killed {MonsterName} {MonsterId} (type {MonsterTypeId}) on map {MapId} at {X},{Y}",
             character.Name, type.Name, monster.Identity, type.ID, monster.Map.Id, x, y);
         await Tournaments.GuildPk.OnMonsterKilledAsync(client, monster.Map.Id);
+        await Quests.Questing.OnKillAsync(client, type.ID, monster.Map.Id);
         await Loot.DropAsync(client, monster, x, y, Random.Shared);
     }
 

@@ -78,6 +78,7 @@ public sealed class Client : TcpServerActor, IMapObject
     public Training.LuckyTime.State Luck { get; } = new Training.LuckyTime.State();
     public Magic.Skills Skills { get; set; } = new Magic.Skills();
     public SubClasses SubClasses { get; set; } = new SubClasses();
+    public Quests.QuestLog Quests { get; set; } = new Quests.QuestLog();
     public Mount Mount { get; } = new Mount();
     public DateTime NextCastAt { get; set; }
 
