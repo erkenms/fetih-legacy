@@ -14,7 +14,7 @@
 //
 // Paths:
 //   --base <dir>       Base 5619 client (default: _CLIENT/co_5619)
-//   --art <dir>        Old Turkish client with the launcher's Play/ art (default: _CLIENT/fo_3105)
+//   --art <dir>        Old Turkish client: the launcher's Play/ art, Turkish images (default: _CLIENT/fo_3105)
 //   --out <dir>        Built client (default: _CLIENT/fetih)
 //   --assets <dir>     Web assets output (default: web/assets)
 //   --patch <dir>      Patch output (default: _CLIENT/patch)
@@ -27,7 +27,8 @@
 //   --maps all|ids     Render map tiles (all, or comma-separated map IDs like 1002,1036)
 //   --keep <N>         Number of manifest versions to retain during GC (default: 10)
 //
-// Client build: mirrors the base client, minus client/delete.txt, plus client/files/,
+// Client build: mirrors the base client, minus client/delete.txt, with the old Turkish client's
+// images (ClientBuild.TurkishImages), plus client/files/,
 // generates Server.dat from client/servers.json with the given IP, edits ini/itemtype.dat
 // from client/itemtype.json, writes the level curve into ini/levexp.dat and data/quests into
 // ini/Questinfo.ini, swaps Flash bitmaps listed in client/flash.json, applies byte
@@ -197,7 +198,7 @@ switch (command)
 int BuildClient()
 {
     var launcher = LauncherBuild.Run(root, artDir, url, patchUrl);
-    return launcher == null ? 1 : ClientBuild.Run(clientInputsDir, dataDir, baseDir, outDir, ip, launcher);
+    return launcher == null ? 1 : ClientBuild.Run(clientInputsDir, dataDir, baseDir, artDir, outDir, ip, launcher);
 }
 
 static void PrintUsage()
@@ -216,7 +217,7 @@ static void PrintUsage()
 
         Options:
           --base <dir>                   Base 5619 client (default: .local/client/co_5619)
-          --art <dir>                    Old Turkish client with Play/ (default: .local/client/fo_3105)
+          --art <dir>                    Old Turkish client: Play/, Turkish images (default: .local/client/fo_3105)
           --out <dir>                    Built client (default: .local/client/fetih)
           --assets <dir>                 Web assets output (default: .local/assets)
           --patch <dir>                  Patch output (default: .local/client/patch)

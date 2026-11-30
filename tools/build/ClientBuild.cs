@@ -33,7 +33,7 @@ static class ClientBuild {
         return 0;
     }
 
-    public static int Run(string clientInputsDir, string dataDir, string source, string output, string? accountIp, IReadOnlyDictionary<string, byte[]> generated) {
+    public static int Run(string clientInputsDir, string dataDir, string source, string turkishClient, string output, string? accountIp, IReadOnlyDictionary<string, byte[]> generated) {
         if (string.IsNullOrWhiteSpace(accountIp))
             return Fail("Account server IP is required: pass --ip <ipv4> or set FETIH_ACCOUNT_IP");
         if (!IPAddress.TryParse(accountIp, out var parsedIp) || parsedIp.AddressFamily != AddressFamily.InterNetwork || accountIp.Length > 15)
@@ -45,6 +45,8 @@ static class ClientBuild {
         var keyPath = Path.Combine(clientInputsDir, "rsa.pem");
         if (!Directory.Exists(source))
             return Fail($"No client at {source}");
+        if (!Directory.Exists(turkishClient))
+            return Fail($"No Turkish client at {turkishClient}");
         if (!File.Exists(keyPath))
             return Fail($"Missing RSA key at {keyPath}");
 
@@ -77,6 +79,8 @@ static class ClientBuild {
             folders.RemoveWhere(Under);
             deleted += removed.Count;
         }
+
+        var turkishImages = TurkishImages(source, turkishClient, files);
 
         const string serverDatName = "Server.dat";
         var replaced = 0;
@@ -233,10 +237,39 @@ static class ClientBuild {
                     Directory.Delete(dir);
         }
 
-        Console.WriteLine($"{output}: {files.Count} files ({added} added, {replaced} replaced, {deleted} deleted, " +
+        Console.WriteLine($"{output}: {files.Count} files ({turkishImages} Turkish images, {added} added, {replaced} replaced, {deleted} deleted, " +
             $"{generated.Count} built, {patches.Count} byte patches, {itemTypeEdits.Count} itemtype edits, {flashBitmaps.Count} flash bitmaps, {signed.Count} signed again); {written} written, {stale} stale removed");
         return 0;
     }
+
+    // fo_3105 draws the same images with Turkish text. Its item icons, textures and map tiles
+    // stand for other items and places, so only these folders, and only images 5619 has
+    // (loose or packed) at the same size. The client reads loose files before its .wdf packages.
+    static readonly string[] TurkishImageFolders = ["data/interface/", "data2/interface/", "data/main", "data/pic/", "c3/effect/"];
+
+    static int TurkishImages(string source, string turkishClient, Dictionary<string, string> files) {
+        using var original = new ClientFiles(source);
+        var count = 0;
+        foreach (var path in Directory.EnumerateFiles(turkishClient, "*", SearchOption.AllDirectories)) {
+            var key = Relative(turkishClient, path);
+            if (!TurkishImageFolders.Any(f => key.StartsWith(f, StringComparison.OrdinalIgnoreCase))
+                || Path.GetExtension(key).ToLowerInvariant() is not (".dds" or ".bmp"))
+                continue;
+            var turkish = File.ReadAllBytes(path);
+            var old = original.Read(key);
+            if (old == null || old.AsSpan().SequenceEqual(turkish) || ImageSize(old) is not { } size || ImageSize(turkish) != size)
+                continue;
+            files[key] = path;
+            count++;
+        }
+        return count;
+    }
+
+    // DDS: height at 12, width at 16; BMP: width at 18, height at 22
+    static (int, int)? ImageSize(byte[] b) =>
+        Dds.IsDds(b) ? (BitConverter.ToInt32(b, 16), BitConverter.ToInt32(b, 12))
+        : b.Length > 26 && b[0] == 'B' && b[1] == 'M' ? (BitConverter.ToInt32(b, 18), BitConverter.ToInt32(b, 22))
+        : null;
 
     static string Relative(string root, string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
 

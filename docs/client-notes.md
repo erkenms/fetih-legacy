@@ -138,6 +138,10 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   draw are the same as 5619's. The chat window's GDI font takes its charset from
   `ini/chatFont.ini` `[ChatDlg] CharSet` (default 1). We ship both (`client/files/ini/`: 1254
   and 162) and send packet text in 1254 (`ClientText`).
+- **Turkish images** (2026-11-30): fo_3105 keeps 5619's `data.wdf` and `c3.wdf` and puts its
+  Turkish UI images loose next to them, so the client reads loose files first. The build takes
+  those (`ClientBuild.TurkishImages`): interface, `data/main*`, `data/pic`, `c3/effect`, same
+  size only. Its item icons and textures under the same IDs are other items.
 - **Battle power label** (2026-11-30, Mac 1133 `CPlayer::ShowBattleLev`, Windows 5619 VA
   0x62a2a2): `CPlayer::ShowInfo` draws it over every monster but guards, above the name, with no
   packet. The gap is the hero's battle power minus the monster info's star (Windows +0x9c, Mac
