@@ -40,6 +40,7 @@ public partial class ServerDbContext : DbContext
     public virtual DbSet<DbMentor> Mentors { get; set; }
     public virtual DbSet<DbMentorReward> MentorRewards { get; set; }
     public virtual DbSet<DbSubClass> SubClasses { get; set; }
+    public virtual DbSet<DbTask> Tasks { get; set; }
     public virtual DbSet<DbBroadcast> Broadcasts { get; set; }
     public virtual DbSet<DbServerSettings> ServerSettings { get; set; }
 
@@ -90,6 +91,7 @@ public partial class ServerDbContext : DbContext
         builder.Entity<DbMentor>(e => e.HasKey(x => x.ApprenticeID));
         builder.Entity<DbMentorReward>(e => e.HasKey(x => x.CharacterID));
         builder.Entity<DbSubClass>(e => e.HasKey(x => new { x.CharacterID, x.SubClassID }));
+        builder.Entity<DbTask>(e => e.HasKey(x => new { x.CharacterID, x.TaskID }));
         builder.Entity<DbBroadcast>(e => e.HasKey(x => x.ID));
         builder.Entity<DbServerSettings>(e => e.HasKey(x => x.ID));
     }
