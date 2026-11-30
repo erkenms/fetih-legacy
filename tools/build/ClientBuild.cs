@@ -488,7 +488,7 @@ static class ClientBuild {
             // Maps are the client's; the server checks them
             var quests = Fetih.Game.Quests.QuestTable.Load(Path.Combine(dataDir, "quests"), new Fetih.Game.Quests.QuestWorld(
                 npcs.ContainsKey, monsters.ContainsKey, _ => true, id => items.TryGet(id, out _)));
-            characters.Check(id => quests.Any(q => q.ID == id));
+            characters.Check(quests);
 
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             var turkish = Encoding.GetEncoding(1254);
