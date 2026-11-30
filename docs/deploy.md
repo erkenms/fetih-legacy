@@ -23,27 +23,18 @@ and Caddy (`80`, `443`). Open ports: `22`, `80`, `443` (TCP+UDP), `9960`, `5816`
        reverse_proxy 127.0.0.1:5820
    }
    ```
-4. Runtime env (`/etc/fetih/env`, `root:fetih` `0640`):
-   - `FETIH_ACCOUNT_Database__Path=/var/lib/fetih/account.db`
+4. Runtime env (`/etc/fetih/env`, `root:fetih` `0640`). Paths come from the configs
+   `deploy.sh` ships; env vars still override them.
    - `FETIH_ACCOUNT_Realm__GameIPAddress=<ip>`
-   - `FETIH_GAME_Database__Path=/var/lib/fetih/game.db`
-   - `FETIH_GAME_AccountDatabase__Path=/var/lib/fetih/account.db`
-   - `FETIH_WEB_Database__Path=/var/lib/fetih/game.db`
-   - `FETIH_WEB_AccountDatabase__Path=/var/lib/fetih/account.db`
-   - `FETIH_ACCOUNT_Logging__DatabasePath=/var/lib/fetih/logs.db`
-   - `FETIH_GAME_Logging__DatabasePath=/var/lib/fetih/logs.db`
-   - `FETIH_WEB_Logging__DatabasePath=/var/lib/fetih/logs.db`
-   - `FETIH_GAME_Maps__ClientDirectory=/opt/fetih/client`, `FETIH_GAME_Data__Directory=/opt/fetih/data`
-   - `FETIH_WEB_Paths__AssetsDirectory=/opt/fetih/assets`, `FETIH_WEB_Paths__KeysDirectory=/var/lib/fetih/web-keys`
    - `FETIH_WEB_Web__SecureCookies=true`, `FETIH_WEB_Web__ForwardedHeaders=true`
 5. Create 3 systemd units (`fetih-account`, `fetih-game`, `fetih-web`) running as `fetih` with
    `EnvironmentFile=/etc/fetih/env` and `ExecStart=/opt/fetih/<svc>/Fetih.<Svc>`. For
    `fetih-game`, use `ExecStop` to call `/opt/fetih/web/Fetih.Web shutdown-game 127.0.0.1 5817 60 "Sunucu güncelleniyor"` before exiting.
 
-First admin account (once). Run it with the unit's env, or it uses the dev paths in the config:
+First admin account (once):
 
 ```bash
-systemd-run --pipe --wait -p User=fetih -p EnvironmentFile=/etc/fetih/env /opt/fetih/account/Fetih.Account create-account <email> <password>
+sudo -u fetih /opt/fetih/account/Fetih.Account create-account <email> <password>
 sudo -u fetih sqlite3 /var/lib/fetih/account.db "UPDATE account SET AuthorityID = 5 WHERE Email = '<email>'"
 ```
 

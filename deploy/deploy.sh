@@ -37,6 +37,30 @@ publish Fetih.Account account
 publish Fetih.Game game
 publish Fetih.Web web
 
+# The repo configs point at the dev checkout's .local; ship server paths instead
+server_paths() {
+  local file="${OUT}/$1"
+  jq "$2" "$file" > "${file}.tmp" && mv "${file}.tmp" "$file"
+}
+DB=/var/lib/fetih
+server_paths account/Fetih.Account.config "
+  .Database.Path = \"${DB}/account.db\" |
+  .Logging.DatabasePath = \"${DB}/logs.db\""
+server_paths game/Fetih.Game.config "
+  .Database.Path = \"${DB}/game.db\" |
+  .AccountDatabase.Path = \"${DB}/account.db\" |
+  .Maps.ClientDirectory = \"/opt/fetih/client\" |
+  .Data.Directory = \"/opt/fetih/data\" |
+  .Logging.DatabasePath = \"${DB}/logs.db\""
+server_paths web/Fetih.Web.config "
+  .Database.Path = \"${DB}/game.db\" |
+  .AccountDatabase.Path = \"${DB}/account.db\" |
+  .Paths.DataDirectory = \"/opt/fetih/data\" |
+  .Paths.AssetsDirectory = \"/opt/fetih/assets\" |
+  .Paths.ClientDirectory = \"/opt/fetih/client\" |
+  .Paths.KeysDirectory = \"${DB}/web-keys\" |
+  .Logging.DatabasePath = \"${DB}/logs.db\""
+
 echo "Uploading binaries, game data, and backup script to ${TARGET}..."
 rsync -az --delete "${OUT}/account/" "${TARGET}:/opt/fetih/account/"
 rsync -az --delete "${OUT}/game/" "${TARGET}:/opt/fetih/game/"
