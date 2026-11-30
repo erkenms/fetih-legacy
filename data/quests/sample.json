@@ -1,5 +1,7 @@
 // The reference: every field and every step, checked at load like the other files but
-// never played. Copy from here. docs/design/quests.md says what each one does.
+// never played. Copy from here. docs/design/quests.md says what each one does. Every
+// line is required: no engine line stands in for a missing one. A talk step's "say" is
+// what that NPC tells the player; it isn't needed when the NPC is the finisher.
 {
   "quests": [
     { "id": 9000, "chapter": "ornek", "line": "main", "name": "Örnek Görev",
@@ -7,6 +9,7 @@
       "giver": 1012, "finisher": 1012,
       "summary": "Kâtibe Leyla ile konuş, 5 sülün yen, 3 sülün tüyü topla, güney kapısına git, sonra Tan Dede'ye dön.",
       "text": "Kâtibe Leyla'ya git, sonra güneyde sülün avla. Bir pazartesi bir tüy almıştım, hangisiydi hatırlamıyorum. Getir, bakalım.",
+      "accept": "Sağ ol evlat. Önce Leyla, sonra sülünler.",
       "progress": "Tüyler nerede evlat? Sülünler güney kapısının dışında.",
       "done": "İşte bu tüy! Pazartesi bunu almıştım. Galiba.",
       "steps": [
@@ -20,6 +23,9 @@
       "giver": 1012, "finisher": 1010,
       "summary": "Kaptan Demir'e git.",
       "text": "Kaptan Demir'e git, ona tüyü göster.",
+      "accept": "Kaptan güney kapısında. Tüyü düşürme.",
+      "progress": "Kaptan güney kapısında, evlat.",
+      "done": "Bir tüy mü? Tan Dede'nin işi bu. Peki, gördüm.",
       "steps": [ { "talk": 1010 } ],
       "reward": { "share": 0.3, "items": [], "silver": 0 } }
   ]

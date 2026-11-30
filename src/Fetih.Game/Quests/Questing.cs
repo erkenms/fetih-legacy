@@ -11,17 +11,19 @@ public enum QuestStatus : ushort
     Failed = 5,
 }
 
-// A character's quest rows
+// A character's quest rows, and the NPC characters it has spoken to
 public sealed class QuestLog
 {
     public Dictionary<uint, DbTask> Rows { get; } = new Dictionary<uint, DbTask>();
+    public HashSet<uint> Met { get; } = new HashSet<uint>();
 
     public QuestLog() { }
 
-    public QuestLog(IEnumerable<DbTask> rows)
+    public QuestLog(IEnumerable<DbTask> rows, IEnumerable<uint> met)
     {
         foreach (var row in rows)
             this.Rows[row.TaskID] = row;
+        this.Met.UnionWith(met);
     }
 
     public QuestStatus Status(uint id) =>
@@ -35,7 +37,16 @@ public sealed class QuestLog
 public static class Questing
 {
     public static async Task LoadAsync(Client client) =>
-        client.Quests = new QuestLog(await TasksRepository.LoadAsync(client.ID));
+        client.Quests = new QuestLog(await TasksRepository.LoadAsync(client.ID), await TasksRepository.LoadMetAsync(client.ID));
+
+    // True the first time the player speaks to the NPC
+    public static async Task<bool> MeetAsync(Client client, uint npcID)
+    {
+        if (!client.Quests.Met.Add(npcID))
+            return false;
+        await TasksRepository.SaveMetAsync(client.ID, npcID);
+        return true;
+    }
 
     // Seconds left on a timed quest, 0 when untimed or over
     private static int TimeLeft(DbTask row, DateTime now) =>

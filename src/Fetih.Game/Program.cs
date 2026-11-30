@@ -162,7 +162,7 @@ internal static class Program
             var npcIDs = Kernel.Npcs.All.Select(n => n.NpcID).ToHashSet();
             Kernel.Quests = new Quests.QuestTable(Quests.QuestTable.Load(DataFiles.PathOf("quests"), new Quests.QuestWorld(
                 npcIDs.Contains, id => Kernel.MonsterTypes.TryGet(id, out _), Kernel.Maps.Exists, id => Kernel.ItemTypes.TryGet(id, out _))));
-            Kernel.Characters.Check(id => Kernel.Quests.Find(id) != null);
+            Kernel.Characters.Check(Kernel.Quests.All);
             LogEvents.For(typeof(Program), LogEvents.QuestsLoaded).Information(
                 "Loaded {QuestCount} quests and {CharacterCount} characters", Kernel.Quests.Count, Kernel.Characters.Count);
         });

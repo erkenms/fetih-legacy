@@ -21,6 +21,8 @@ public sealed record Quest
     [JsonPropertyName("finisher")] public uint Finisher { get; init; }
     [JsonPropertyName("summary")] public string Summary { get; init; }
     [JsonPropertyName("text")] public string Text { get; init; }
+    // The giver's one line on accepting, giver's or finisher's while open, finisher's on turn-in
+    [JsonPropertyName("accept")] public string Accept { get; init; }
     [JsonPropertyName("progress")] public string Progress { get; init; }
     [JsonPropertyName("done")] public string Done { get; init; }
     [JsonPropertyName("steps")] public List<QuestStep> Steps { get; init; } = new();
@@ -166,6 +168,9 @@ public sealed class QuestTable
             return "levels must be [min, max]";
         if (quest.Giver == 0 || quest.Finisher == 0)
             return "no giver or finisher";
+        if (string.IsNullOrWhiteSpace(quest.Text) || string.IsNullOrWhiteSpace(quest.Accept) ||
+            string.IsNullOrWhiteSpace(quest.Progress) || string.IsNullOrWhiteSpace(quest.Done))
+            return "needs text, accept, progress and done";
         if (quest.Steps.Count is 0 or > DbTask.Counters)
             return $"needs 1 to {DbTask.Counters} steps";
         foreach (var step in quest.Steps)
@@ -178,6 +183,8 @@ public sealed class QuestTable
                 return "handler steps aren't played yet";
             if (step.Say != null && step.Talk == null)
                 return "\"say\" goes with a talk step";
+            if (step.Talk is { } talk && talk != quest.Finisher && string.IsNullOrWhiteSpace(step.Say))
+                return $"the talk step to {talk} needs \"say\", what that NPC tells the player";
             if (step.Kill is { } kill && (kill.Monsters.Count == 0 || kill.Count <= 0))
                 return "a kill needs monsters and a count";
             if (step.Collect is { } collect && (collect.Item == 0 || collect.Count <= 0 || collect.From.Count == 0 ||

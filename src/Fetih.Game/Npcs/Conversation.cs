@@ -2,9 +2,10 @@ namespace Fetih.Game.Npcs;
 
 using Fetih.Game.Quests;
 
-// What a character or quest NPC says before its own dialog: a greeting (or what a talk step
-// says), the quests it gives, has open or can finish, the small talk that fits the player's
-// progress, then its old service. Each option's action is kept until the player answers.
+// What a character (data/characters.json) says before its own dialog: what its talk steps
+// say, or a greeting for the situation; its quests (new, open or ready); the small talk
+// that fits the player's progress; then its old service. Every NPC line is from data.
+// Each option's action is kept until the player answers.
 public static class Conversation
 {
     private const int Line = 200;
@@ -18,18 +19,25 @@ public static class Conversation
         var npc = talk.Npc;
         client.Conversation = null;
         var character = Kernel.Characters.Find(npc.NpcID);
-        var said = await Questing.TalkedToAsync(client, npc.NpcID);
+        if (character == null)
+            return false;
+        var said = (await Questing.TalkedToAsync(client, npc.NpcID)).Where(s => s.Say != null).ToList();
         var quests = Listed(client, npc.NpcID);
-        var smallTalk = character?.Talk.Where(t => Fits(client, t)).ToList() ?? new List<SmallTalk>();
+        var smallTalk = character.Talk.Where(t => Fits(client, t)).ToList();
         bool service = Dialogs.HasOwn(npc);
-        if (said.Count == 0 && quests.Count == 0 && (character == null || smallTalk.Count == 0 && service))
+        bool first = await Questing.MeetAsync(client, npc.NpcID);
+        if (!first && said.Count == 0 && quests.Count == 0 && smallTalk.Count == 0 && service)
             return false;
 
         if (said.Count > 0)
             foreach (var step in said)
-                Say(talk, step.Say ?? Lines.TalkDone);
+                Say(talk, step.Say);
         else
-            Say(talk, character == null ? Lines.Greeting : character.Greetings[Random.Shared.Next(character.Greetings.Count)]);
+            Say(talk, Lines.Pick(
+                first ? character.Greetings.First :
+                quests.Any(q => q.State != State.Offered) ? character.Greetings.Open :
+                quests.Count > 0 ? character.Greetings.Offer :
+                character.Greetings.Idle));
 
         var options = new Dictionary<byte, Func<NpcTalk, Task>>();
         void Option(string text, Func<NpcTalk, Task> act)
@@ -47,7 +55,7 @@ public static class Conversation
             }, state switch
             {
                 State.Ready => t => FinishAsync(t, quest),
-                State.Open => t => ShowAsync(t, quest.Progress ?? Lines.Progress, back: true),
+                State.Open => t => ShowAsync(t, quest.Progress, back: true),
                 _ => t => OfferAsync(t, quest),
             });
         foreach (var t in smallTalk)
@@ -55,7 +63,7 @@ public static class Conversation
         if (service)
             Option(Kernel.Shops.Find(npc.NpcID) != null ? Lines.Shop :
                 npc.Role == Npc.StorageRole ? Lines.Storage : Lines.Service, null);
-        await End(talk, character).ShowAsync();
+        await End(talk).ShowAsync();
         client.Conversation = options;
         return true;
     }
@@ -75,16 +83,15 @@ public static class Conversation
 
     private static async Task OfferAsync(NpcTalk talk, Quest quest)
     {
-        foreach (var part in Split(quest.Text ?? quest.Summary))
-            talk.Text(part);
-        talk.Choice(Lines.Accept, 1).Choice(Lines.NotNow, MsgTaskDialog.NoOption);
-        await End(talk, null, goodbye: false).ShowAsync();
+        Say(talk, quest.Text);
+        talk.Choice(Lines.Pick(Lines.Accept), 1).Choice(Lines.Pick(Lines.Later), MsgTaskDialog.NoOption);
+        await End(talk, goodbye: false).ShowAsync();
         talk.Client.Conversation = new()
         {
             [1] = async t =>
             {
                 if (await Questing.AcceptAsync(t.Client, quest.ID))
-                    await ShowAsync(t, Lines.Accepted, back: false);
+                    await ShowAsync(t, quest.Accept, back: false);
             },
         };
     }
@@ -92,26 +99,25 @@ public static class Conversation
     private static async Task FinishAsync(NpcTalk talk, Quest quest)
     {
         if (await Questing.CompleteAsync(talk.Client, quest.ID))
-            await ShowAsync(talk, quest.Done ?? Lines.Done, back: true);
+            await ShowAsync(talk, quest.Done, back: true);
     }
 
     // A few lines, then back to the NPC's first page or goodbye
     private static async Task ShowAsync(NpcTalk talk, string text, bool back)
     {
-        foreach (var part in Split(text))
-            talk.Text(part);
+        Say(talk, text);
         if (back)
-            talk.Choice(Lines.Back, 1);
-        await End(talk, Kernel.Characters.Find(talk.Npc.NpcID)).ShowAsync();
+            talk.Choice(Lines.Pick(Lines.Back), 1);
+        await End(talk).ShowAsync();
         if (back)
             talk.Client.Conversation = new() { [1] = t => Dialogs.ReopenAsync(t.Client, t.Npc.NpcID) };
     }
 
-    private static NpcTalk End(NpcTalk talk, NpcCharacter character, bool goodbye = true)
+    private static NpcTalk End(NpcTalk talk, bool goodbye = true)
     {
         if (goodbye)
-            talk.Choice(Lines.Goodbye, MsgTaskDialog.NoOption);
-        return talk.Face((character ?? Kernel.Characters.Find(talk.Npc.NpcID))?.Face ?? 0);
+            talk.Choice(Lines.Pick(Lines.Goodbye), MsgTaskDialog.NoOption);
+        return talk.Face(Kernel.Characters.Find(talk.Npc.NpcID)?.Face ?? 0);
     }
 
     private static void Say(NpcTalk talk, string text)

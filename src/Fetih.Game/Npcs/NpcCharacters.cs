@@ -2,8 +2,8 @@ namespace Fetih.Game.Npcs;
 
 using System.Text.Json.Serialization;
 
-// A character from data/characters.json: an NPC with our name, a few greetings, small talk
-// and the quests it gives or finishes. Its look copies one of the client's (npc.ini
+// A character from data/characters.json: an NPC with our name, greetings by situation,
+// small talk and the quests it gives or finishes. Its look copies one of the client's (npc.ini
 // NpcType<look>) under our name: the client build adds those copies, the server shows them.
 public sealed record NpcCharacter
 {
@@ -23,8 +23,21 @@ public sealed record NpcCharacter
     [JsonPropertyName("role")] public byte Role { get; init; } = 2;
     // The dialog's portrait
     [JsonPropertyName("face")] public byte Face { get; init; }
-    [JsonPropertyName("greetings")] public List<string> Greetings { get; init; } = new();
+    [JsonPropertyName("greetings")] public Greetings Greetings { get; init; } = new();
     [JsonPropertyName("talk")] public List<SmallTalk> Talk { get; init; } = new();
+}
+
+// What the character says on opening its dialog, by situation; one line picked at random
+public sealed record Greetings
+{
+    // The player's first time
+    [JsonPropertyName("first")] public List<string> First { get; init; } = new();
+    // It has a quest the player can take
+    [JsonPropertyName("offer")] public List<string> Offer { get; init; } = new();
+    // A quest it gave or finishes is open (or ready to turn in)
+    [JsonPropertyName("open")] public List<string> Open { get; init; } = new();
+    // Nothing to give: its quests are done, or none fit yet
+    [JsonPropertyName("idle")] public List<string> Idle { get; init; } = new();
 }
 
 // A question the player can ask, shown after quest "after" is done and until quest
@@ -87,7 +100,8 @@ public sealed class NpcCharacters
                 c.Name.Contains(',') || c.Name.Contains(']') ? "no comma or ] in the name" :
                 c.Look == 0 || c.MapID == 0 ? "a look and a map" :
                 c.Facing > 9 ? "facing 0-9" :
-                c.Greetings.Count == 0 || c.Greetings.Any(string.IsNullOrWhiteSpace) ? "at least one greeting" :
+                Empty(c.Greetings.First) ? "greetings.first" :
+                Empty(c.Greetings.Idle) ? "greetings.idle" :
                 c.Talk.Any(t => string.IsNullOrWhiteSpace(t.Ask) || string.IsNullOrWhiteSpace(t.Answer)) ? "an ask and an answer in each talk" :
                 null;
             if (problem != null)
@@ -98,12 +112,26 @@ public sealed class NpcCharacters
         return characters;
     }
 
-    // Small talk names quests that exist
-    public void Check(Func<uint, bool> quest)
+    private static bool Empty(List<string> lines) => lines == null || lines.Count == 0 || lines.Any(string.IsNullOrWhiteSpace);
+
+    // Every NPC a quest names is a character with lines for each situation it can be in,
+    // and small talk names quests that exist
+    public void Check(IReadOnlyCollection<Quests.Quest> quests)
     {
+        foreach (var q in quests)
+        {
+            var named = new[] { q.Giver, q.Finisher }.Concat(q.Steps.Where(s => s.Talk != null).Select(s => s.Talk.Value));
+            if (named.FirstOrDefault(id => this.Find(id) == null) is var id && id != 0)
+                throw new InvalidDataException($"quest {q.ID}: NPC {id} isn't in characters.json, so it has nothing to say");
+            if (Empty(this.Find(q.Giver).Greetings.Offer))
+                throw new InvalidDataException($"characters.json: character {q.Giver} gives quest {q.ID} but has no greetings.offer");
+            foreach (var npc in new[] { q.Giver, q.Finisher }.Where(n => Empty(this.Find(n).Greetings.Open)))
+                throw new InvalidDataException($"characters.json: character {npc} gives or finishes quest {q.ID} but has no greetings.open");
+        }
+        var ids = quests.Select(q => q.ID).ToHashSet();
         foreach (var c in this.ByNpc.Values)
             foreach (var t in c.Talk)
-                foreach (var id in new[] { t.After, t.Until }.Where(id => id != 0 && !quest(id)))
+                foreach (var id in new[] { t.After, t.Until }.Where(id => id != 0 && !ids.Contains(id)))
                     throw new InvalidDataException($"characters.json: character {c.NpcID}: talk names quest {id}, which doesn't exist");
     }
 }

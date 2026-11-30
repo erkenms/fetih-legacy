@@ -29,4 +29,17 @@ public static class TasksRepository
         using var db = new ServerDbContext();
         await db.Tasks.Where(x => x.CharacterID == characterID && x.TaskID == taskID).ExecuteDeleteAsync();
     }
+
+    // The characters the player has spoken to
+    public static async Task<List<uint>> LoadMetAsync(uint characterID)
+    {
+        using var db = new ServerDbContext();
+        return await db.Database.SqlQuery<uint>($"SELECT NpcID AS Value FROM npc_met WHERE CharacterID = {characterID}").ToListAsync();
+    }
+
+    public static async Task SaveMetAsync(uint characterID, uint npcID)
+    {
+        using var db = new ServerDbContext();
+        await db.Database.ExecuteSqlAsync($"INSERT OR IGNORE INTO npc_met (CharacterID, NpcID) VALUES ({characterID}, {npcID})");
+    }
 }
