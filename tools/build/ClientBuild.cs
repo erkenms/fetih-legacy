@@ -133,12 +133,12 @@ static class ClientBuild {
         if (!files.ContainsKey(levExpName))
             return Fail($"No {levExpName} in the client");
 
-        const string questInfoName = "ini/Questinfo.ini";
-        if (!files.TryGetValue("ini/npc.ini", out var npcIniPath))
-            return Fail("No ini/npc.ini in the client");
-        byte[] questInfo;
+        const string questInfoName = "ini/Questinfo.ini", npcIniName = "ini/npc.ini";
+        if (!files.TryGetValue(npcIniName, out var npcIniPath))
+            return Fail($"No {npcIniName} in the client");
+        byte[] questInfo, npcIni;
         try {
-            questInfo = QuestInfo.Write(dataDir, File.ReadAllText(npcIniPath, Encoding.Latin1));
+            (questInfo, npcIni) = QuestInfo.Write(dataDir, source, File.ReadAllBytes(npcIniPath));
         } catch (Exception e) when (e is InvalidDataException or IOException or JsonException) {
             return Fail($"{questInfoName}: {e.Message}");
         }
@@ -181,6 +181,8 @@ static class ClientBuild {
             }
             if (Comparer.Equals(key, questInfoName))
                 bytes = questInfo;
+            if (Comparer.Equals(key, npcIniName))
+                bytes = npcIni;
             if (Comparer.Equals(key, levExpName)) {
                 var (levExp, error) = LevExp.Apply(bytes ?? File.ReadAllBytes(from));
                 if (error != null)
@@ -466,39 +468,58 @@ static class ClientBuild {
         }
     }
 
-    // data/quests/*.json into ini/Questinfo.ini, in place of the client's quests: one tab
-    // ([TaskType]) per chapter, each step an objective line. Step n's kill is counter n.
-    // Windows-1254, for Turkish text.
+    // data/quests/*.json into ini/Questinfo.ini, in place of the client's quests, and
+    // data/characters.json into ini/npc.ini: each character gets a copy of its look under
+    // our name, so the name over its head and in the quest window is ours. Two tabs
+    // ([TaskType]): the main line and side quests. Step n's kill, talk or reach is
+    // counter n; a collect is counted by the client. Windows-1254, for Turkish text.
     static class QuestInfo {
-        public static byte[] Write(string dataDir, string npcIni) {
-            var quests = Fetih.Game.Quests.QuestTable.Load(Path.Combine(dataDir, "quests"));
-            var npcs = Fetih.Game.World.NpcTable.Load(Path.Combine(dataDir, "npcs.json")).ToDictionary(n => n.NpcID);
+        public static (byte[] QuestInfo, byte[] NpcIni) Write(string dataDir, string client, byte[] npcIni) {
+            var characterList = Fetih.Game.Npcs.NpcCharacters.Load(Path.Combine(dataDir, "characters.json"));
+            var characters = new Fetih.Game.Npcs.NpcCharacters(characterList);
+            var npcs = Fetih.Game.World.NpcTable.Load(Path.Combine(dataDir, "npcs.json"))
+                .Concat(characters.All.Select(characters.ToNpc)).ToDictionary(n => n.NpcID);
             var maps = Fetih.Game.World.MapTypes.Load(Path.Combine(dataDir, "maps.json")).ToDictionary(m => m.MapID);
             var monsterTypes = Fetih.Game.World.MonsterTypeTable.Load(Path.Combine(dataDir, "monsters.json"));
             var monsters = monsterTypes.ToDictionary(m => m.ID);
             var spawns = Fetih.Game.World.Generator.Load(Path.Combine(dataDir, "spawns.json"),
                 new Fetih.Game.World.MonsterTypeTable(monsterTypes));
-            var looks = NpcNames(npcIni);
+            var items = Fetih.Game.Items.ItemTypeTable.Load(client);
+            // Maps are the client's; the server checks them
+            var quests = Fetih.Game.Quests.QuestTable.Load(Path.Combine(dataDir, "quests"), new Fetih.Game.Quests.QuestWorld(
+                npcs.ContainsKey, monsters.ContainsKey, _ => true, id => items.TryGet(id, out _)));
+            characters.Check(id => quests.Any(q => q.ID == id));
+
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            var turkish = Encoding.GetEncoding(1254);
+            var looks = NpcIni.Read(Encoding.Latin1.GetString(npcIni));
 
             string City(uint map) => maps.TryGetValue(map, out var m) && m.Name != null
                 ? string.Concat(m.Name.Split('_').Select(w => w.Length == 0 ? w : char.ToUpperInvariant(w[0]) + w[1..]))
                 : map.ToString();
-            Fetih.Game.World.Npc Npc(Fetih.Game.Quests.Quest q, uint id) => npcs.TryGetValue(id, out var n) ? n
-                : throw new InvalidDataException($"quest {q.ID}: no NPC {id} in npcs.json");
-            string NpcName(Fetih.Game.World.Npc n) => looks.GetValueOrDefault(n.Lookface / 10u) ?? $"NPC{n.NpcID}";
+            Fetih.Game.World.Npc Npc(uint id) => npcs[id];
+            string NpcName(Fetih.Game.World.Npc n) => characters.Find(n.NpcID)?.Name
+                ?? (looks.TryGetValue(n.Lookface / 10u, out var look) ? look.Name : $"NPC{n.NpcID}");
             string NpcField(Fetih.Game.World.Npc n) => $"{n.NpcID:0000},{n.MapID},{n.X:0000},{n.Y:0000},{NpcName(n)},{City(n.MapID)}";
             string OneLine(string? text) => (text ?? "").ReplaceLineEndings(" ");
+            // Markup fields end at a comma or ]
+            string Label(string text) => text.Replace(",", "").Replace("]", "").Replace("[", "");
+            string Mob(IReadOnlyCollection<uint> ids, uint map) {
+                var names = Label(string.Join(" ", ids.Select(m => monsters[m].Name)));
+                var at = spawns.FirstOrDefault(g => ids.Contains(g.MonsterID) && (map == 0 || g.MapID == map));
+                return at == null ? names : $"[mob {names},{at.MapID},{at.X},{at.Y}]";
+            }
 
-            var chapters = quests.Select(q => q.Chapter ?? "").Distinct().ToList();
             var ini = new StringBuilder();
             void Line(string text) => ini.Append(text).Append("\r\n");
             Line("[TaskType]");
-            Line($"Num={chapters.Count}");
-            for (int i = 0; i < chapters.Count; i++) {
-                Line($"TypeId{i + 1}={i + 1}");
-                Line($"TypeName{i + 1}={chapters[i]}");
-                Line("TaskNameColor=0xFFCFC058");
-            }
+            Line("Num=2");
+            Line("TypeId1=1");
+            Line($"TypeName1={Fetih.Game.Quests.Lines.MainTab}");
+            Line("TaskNameColor=0xFFCFC058");
+            Line("TypeId2=2");
+            Line($"TypeName2={Fetih.Game.Quests.Lines.SideTab}");
+            Line("TaskNameColor=0xFFCFC058");
             Line("[ActionBase]");
             Line($"ActionBase={Fetih.Game.Packets.MsgTaskDialog.QuestActionBase}");
             Line("[Option]");
@@ -508,7 +529,7 @@ static class ClientBuild {
             int section = 0;
             foreach (var q in quests.OrderBy(q => q.ID)) {
                 Line($"[{++section}]");
-                Line($"TypeId={chapters.IndexOf(q.Chapter ?? "") + 1}");
+                Line($"TypeId={(q.Line == Fetih.Game.Quests.Quest.MainLine ? 1 : 2)}");
                 Line("TaskNameColor=0xFFFFFFFF");
                 Line("CompleteFlag=2");
                 Line("ActivityType=0");
@@ -525,45 +546,70 @@ static class ClientBuild {
                 Line("FinishTime=0");
                 Line("ActivityBeginTime=0");
                 Line("ActivityEndTime=0");
-                Line($"BeginNpcId={NpcField(Npc(q, q.Giver))}");
-                Line($"FinishNpcId={NpcField(Npc(q, q.Finisher))}");
-                var prize = $"EXP: {Math.Round(q.Reward.Share * 100)}%";
+                Line($"BeginNpcId={NpcField(Npc(q.Giver))}");
+                Line($"FinishNpcId={NpcField(Npc(q.Finisher))}");
+                var prize = $"{Fetih.Game.Quests.Lines.Experience} %{Math.Round(q.Reward.Share * 100)}";
                 if (q.Reward.Silver > 0)
-                    prize += $"  Silver: {q.Reward.Silver}";
+                    prize += $"  {Fetih.Game.Quests.Lines.Silver} {q.Reward.Silver}";
                 Line($"Prize={prize}{string.Concat(q.Reward.Items.Select(i => $"[item {i},0,0,0,3,0,0]"))}");
                 Line($"IntentionDesp={OneLine(q.Summary)}");
                 Line($"IntentAmount={q.Steps.Count}");
                 for (int n = 1; n <= q.Steps.Count; n++) {
                     var step = q.Steps[n - 1];
+                    string counter = $"[chk_quest {q.ID},{n},1,{q.Target(n)}]";
                     if (step.Talk is { } talk) {
-                        var npc = Npc(q, talk);
-                        Line($"Intention{n}=Talk to [npc {NpcName(npc)},{npc.NpcID:0000},{npc.MapID},{npc.X:0000},{npc.Y:0000}]");
+                        var npc = Npc(talk);
+                        Line($"Intention{n}={Fetih.Game.Quests.Lines.TalkTo} [npc {Label(NpcName(npc))},{npc.NpcID:0000},{npc.MapID},{npc.X:0000},{npc.Y:0000}]{counter}");
                     } else if (step.Kill is { } kill) {
-                        var names = string.Join(", ", kill.Monsters.Select(m => monsters.TryGetValue(m, out var t) ? t.Name
-                            : throw new InvalidDataException($"quest {q.ID}: no monster {m} in monsters.json")));
-                        var at = spawns.FirstOrDefault(g => kill.Monsters.Contains(g.MonsterID) && (kill.Map == 0 || g.MapID == kill.Map));
-                        var mob = at == null ? names : $"[mob {names},{at.MapID},{at.X},{at.Y}]";
-                        Line($"Intention{n}=Slay {mob}[chk_quest {q.ID},{n},1,{kill.Count}]");
+                        Line($"Intention{n}={Fetih.Game.Quests.Lines.Slay} {Mob(kill.Monsters, kill.Map)}{counter}");
+                    } else if (step.Collect is { } collect) {
+                        items.TryGet(collect.Item, out var type);
+                        var name = Label(collect.Name ?? type!.Name);
+                        var at = spawns.FirstOrDefault(g => collect.From.Contains(g.MonsterID) && (collect.Map == 0 || g.MapID == collect.Map));
+                        var where = at == null ? "0,0,0" : $"{at.MapID},{at.X},{at.Y}";
+                        Line($"Intention{n}={Fetih.Game.Quests.Lines.Collect} [item_t {name},{where}][chk_item {collect.Item},{collect.Count}] ({Mob(collect.From, collect.Map)})");
+                    } else if (step.Reach is { } reach) {
+                        Line($"Intention{n}={Fetih.Game.Quests.Lines.Reach} [map {Label(reach.Name ?? City(reach.Map))},{reach.Map},{reach.X},{reach.Y}]{counter}");
                     }
                 }
                 Line($"Content={OneLine(q.Text)}");
             }
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            return Encoding.GetEncoding(1254).GetBytes(ini.ToString());
-        }
 
-        // [NpcType<look>] Name=..., where an NPC's look is its lookface / 10
-        static Dictionary<uint, string> NpcNames(string npcIni) {
-            var names = new Dictionary<uint, string>();
-            uint? look = null;
-            foreach (var raw in npcIni.Split('\n')) {
+            // Our looks after the client's own, in the client's bytes plus ours
+            var added = new StringBuilder();
+            foreach (var c in characters.All) {
+                var look = characters.LookOf(c);
+                if (looks.ContainsKey(look))
+                    throw new InvalidDataException($"npc.ini already has NpcType{look}; move NpcCharacter.FirstLook");
+                if (!looks.TryGetValue(c.Look, out var from))
+                    throw new InvalidDataException($"character {c.NpcID}: no NpcType{c.Look} in npc.ini");
+                added.Append($"\r\n\r\n[NpcType{look}]\r\nName={c.Name}");
+                foreach (var line in from.Lines)
+                    added.Append("\r\n").Append(line);
+            }
+            return (turkish.GetBytes(ini.ToString()), [.. npcIni, .. turkish.GetBytes(added.ToString())]);
+        }
+    }
+
+    // ini/npc.ini: [NpcType<look>] sections, where an NPC's look is its lookface / 10. Plain
+    // text, read as Latin-1 so the client's own bytes (GBK names) go back unchanged.
+    sealed class NpcIni {
+        public string Name = "";
+        public readonly List<string> Lines = new();
+
+        public static Dictionary<uint, NpcIni> Read(string text) {
+            var looks = new Dictionary<uint, NpcIni>();
+            NpcIni? current = null;
+            foreach (var raw in text.Split('\n')) {
                 var line = raw.Trim();
                 if (line.StartsWith("[NpcType", StringComparison.Ordinal) && line.EndsWith(']'))
-                    look = uint.TryParse(line[8..^1], out var l) ? l : null;
-                else if (look is { } l2 && line.StartsWith("Name=", StringComparison.Ordinal))
-                    names.TryAdd(l2, line[5..]);
+                    current = uint.TryParse(line[8..^1], out var look) && !looks.ContainsKey(look) ? looks[look] = new NpcIni() : null;
+                else if (current != null && line.StartsWith("Name=", StringComparison.Ordinal))
+                    current.Name = line[5..];
+                else if (current != null && line.Length > 0)
+                    current.Lines.Add(line);
             }
-            return names;
+            return looks;
         }
     }
 
