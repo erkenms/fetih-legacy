@@ -10,7 +10,7 @@ our data, so agents can write quests without code.
 - Quests are data: `data/quests/<chapter>.json`, written by people or agents, checked by a
   validator in Studio.
 - The server plays the data. The client build writes `ini/Questinfo.ini` from the same data
-  (plain text, GBK), like `levexp.dat`, so the quest window, tracker, "!"/"?" over NPCs and
+  (plain text), like `levexp.dat`, so the quest window, tracker, "!"/"?" over NPCs and
   auto-walk show our quests. The client's 486 quests go.
 - No C# per quest. A step can name a handler for what data can't say (a weapon trial, an
   instance); those stay few.
@@ -61,5 +61,7 @@ character. No row is "not accepted".
 
 ## Open
 
-- GBK has no ş, ğ, ı: quest text in English, or Turkish without those letters?
+- Turkish text: ship `ini/CodePage.ini` with `1254`, as the Turkish client fo_3105 does
+  ([client-notes.md](../client-notes.md)), write the ini files in Windows-1254 and send packet
+  strings in 1254 (Latin1 today). Not tried yet; typing Turkish into chat is unknown.
 - Tab names (`[TaskType]`): ours, e.g. main story, side, trials.

@@ -131,6 +131,12 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
 - **EXP balls** (2026-11-30, Mac 1133 `CHero::CalcExpBallEffect`): the preview adds 600 of
   the level's up-level time per ball, 300 once more than 3 are used that day, nothing from 9.
   Not confirmed in the Windows client.
+- **Text code page** (2026-11-30, Windows 5619 and fo_3105): `C3_CORE_DLL` draws TrueType
+  text itself and turns bytes into characters with `g_nLocaleCodePage`, which `graphic.dll`
+  sets from the number in `ini/CodePage.ini`; without the file it's the Windows code page.
+  The Turkish fo_3105 ships `1254` and writes its ini files in Windows-1254; its DLLs that
+  draw are the same as 5619's. The chat window's GDI font takes its charset from
+  `ini/chatFont.ini` `[ChatDlg] CharSet` (default 1). Not tried in our client yet.
 - **Coach limit** (2026-11-30, Mac 1133 `CHero::GetCoachUpLevTimeLimit`, from
   `CMsgMentorPlayer::Process`): the 5th column of levexp.dat type 0; the step is a fifth of it.
   `ini/LevelExp.dat` (2005, 129 approximate values) is an unused leftover.
