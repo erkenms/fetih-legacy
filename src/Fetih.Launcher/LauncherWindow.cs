@@ -37,7 +37,7 @@ sealed unsafe class LauncherWindow
     readonly List<(RECT Rect, Action Click)> _hot = [];
     nint _hwnd, _region;
     nint _main, _character;
-    readonly nint[] _play = new nint[3];
+    readonly nint[] _play = new nint[3], _radio = new nint[2];
     readonly Picture?[] _frame = new Picture?[3];
     readonly Dictionary<int, nint[]> _frames = [];
     // Normal, hot, shadow
@@ -48,6 +48,7 @@ sealed unsafe class LauncherWindow
 
     // Ayarlar, while open
     bool _settingsOpen;
+    int _fps, _refresh;
 
     LauncherWindow(Updater updater)
     {
@@ -119,6 +120,8 @@ sealed unsafe class LauncherWindow
             _play[i] = Art.Button($"high0{i + 1}.bmp")?.Scale(_scale).ToBitmap() ?? 0;
             _frame[i] = Art.Button($"Exit0{i + 1}.bmp");
         }
+        _radio[0] = Art.Alpha("RadioOff.bmp")?.ScaleTo(this.S(16), this.S(16)).ToBitmap() ?? 0;
+        _radio[1] = Art.Alpha("RadioOn.bmp")?.ScaleTo(this.S(16), this.S(16)).ToBitmap() ?? 0;
         uint[] glyphColors = [0xCDB65C, 0xEFCF63, 0x000000];
         for (var i = 0; i < 3; i++)
         {
@@ -303,6 +306,17 @@ sealed unsafe class LauncherWindow
         this.Title(dc, "Ayarlar", left, area.Top);
         var y = area.Top + 30;
 
+        y = this.Section(dc, "Kare hızı", y);
+        var refresh = _refresh;
+        var choices = FetihIni.FpsChoices(refresh);
+        for (var i = 0; i < choices.Count; i++)
+        {
+            var fps = choices[i];
+            var label = fps == 0 ? (refresh > 0 ? $"Ekranınki ({refresh} Hz)" : "Ekranınki") : $"{fps} FPS";
+            this.Choice(dc, art, left + 8 + i % 3 * 160, y + i / 3 * 22, 150, label, fps == _fps, () => _updater.Fps = _fps = fps);
+        }
+        y += (choices.Count + 2) / 3 * 22 + 10;
+
         y = this.Section(dc, "Dosyalar", y);
         this.Text(dc, _bodyFont, Muted, "Eksik ya da bozuk dosya varsa\nhepsini denetleyip yeniden indirir.",
             new RECT(left + 8, y, area.Right - 150, y + 32), DT_LEFT | DT_WORDBREAK);
@@ -342,6 +356,17 @@ sealed unsafe class LauncherWindow
             FillRect(dc, &dot, brush);
         }
         DeleteObject(brush);
+    }
+
+    // The game's radio button and a label
+    void Choice(nint dc, nint art, int x, int y, int width, string label, bool selected, Action click)
+    {
+        var rect = new RECT(x, y, x + width, y + 18);
+        var index = this.Hot(rect, click);
+        var radio = this.S(new RECT(x, y + 1, x + 16, y + 17));
+        this.Image(dc, art, _radio[selected ? 1 : 0], radio.Left, radio.Top, this.S(16), this.S(16));
+        this.Text(dc, selected ? _boldFont : _bodyFont, index == _hover ? LinkInk : Ink, label,
+            new RECT(x + 22, y, x + width, y + 18), DT_LEFT | DT_SINGLELINE | DT_VCENTER);
     }
 
     void Link(nint dc, RECT rect, string label, Action click, uint align = DT_LEFT)
@@ -480,6 +505,11 @@ sealed unsafe class LauncherWindow
     void OpenSettings()
     {
         _settingsOpen = !_settingsOpen;
+        if (_settingsOpen)
+        {
+            _fps = _updater.Fps;
+            _refresh = RefreshRate();
+        }
         InvalidateRect(_hwnd, 0, 0);
     }
 

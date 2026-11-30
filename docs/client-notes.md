@@ -53,6 +53,11 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   150% a 2560 screen is 1707 to it. It needs 96 DPI: its windows are dialogs laid out by
   the system DPI over pixel art, so marked DPI-aware the controls slide off the art (hence
   StrRes 10407, "use small fonts").
+- **Frame rate** (2026-11-30, Windows 5619 VA 0x5ac775): the idle handler ran a frame once 25 ms
+  had passed since the last, else slept the rest; nothing in the client asks for a 1 ms timer,
+  so the sleeps came in 15.6 ms steps (about 35 FPS, uneven). `patches.json` paces it to
+  `ini/Fetih.ini` `[Fetih] Fps` (0: the display's refresh rate) with timeBeginPeriod(1). Walking and animation go by time, not frames (Mac 1133
+  `CRole::ProcessAction`, `GetFrameInterval`), so more frames only smooth them.
 - **play.exe** (2026-11-27): its high quality button writes `[GameMode] HighTimes` + 1 and
   `GameModeRecord=1` (normal 0, low 2); `Conquer.exe` reads only `GameModeRecord`. The client
   restarts itself (message 85 with 4, VA 0x5d7e93) by `ShellExecute` of `%s/play.exe`;

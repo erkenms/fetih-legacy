@@ -247,4 +247,22 @@ public sealed class GameSetUpTests : IDisposable
         GameSetUp.SetHighQuality(_path);
         Assert.Equal("[GameMode]\nLowTimes=0\nHighTimes=1\nGameModeRecord=1\n\n[Group]\nGroupRecord=3\n", File.ReadAllText(_path));
     }
+
+    [Fact]
+    public void FpsDefaultsToTheDisplaysAndKeepsTheRest()
+    {
+        Assert.Equal(0, FetihIni.ReadFps(_path));
+        File.WriteAllText(_path, "[Other]\r\nKey=1\r\n");
+        FetihIni.WriteFps(_path, 144);
+        Assert.Equal(144, FetihIni.ReadFps(_path));
+        Assert.Equal("[Other]\r\nKey=1\r\n[Fetih]\r\nFps=144\r\n", File.ReadAllText(_path));
+    }
+
+    [Fact]
+    public void FpsChoicesGoUpToTheDisplay()
+    {
+        Assert.Equal([0, 30, 60], FetihIni.FpsChoices(60));
+        Assert.Equal([0, 30, 60, 75, 90, 100, 120, 144], FetihIni.FpsChoices(144));
+        Assert.Equal([0, 30, 60], FetihIni.FpsChoices(0));
+    }
 }

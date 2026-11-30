@@ -238,6 +238,20 @@ static unsafe partial class Native
     [LibraryImport("ole32.dll")]
     public static partial int CoCreateInstance(Guid* clsid, nint outer, uint context, Guid* iid, nint* obj);
 
+    [LibraryImport("user32.dll", EntryPoint = "EnumDisplaySettingsW")]
+    private static partial int EnumDisplaySettings(nint device, int mode, byte* devMode);
+
+    // The primary display's refresh rate, as the game reads it (DEVMODEW, 220 bytes: dmSize at
+    // 68, dmDisplayFrequency at 184); 0 when unknown
+    public static int RefreshRate()
+    {
+        var dm = stackalloc byte[220];
+        new Span<byte>(dm, 220).Clear();
+        *(ushort*)(dm + 68) = 220;
+        var hz = EnumDisplaySettings(0, -1, dm) != 0 ? *(int*)(dm + 184) : 0;
+        return hz > 1 ? hz : 0;
+    }
+
     public static uint Rgb(int r, int g, int b) => (uint)(r | (g << 8) | (b << 16));
 
     public static int LowWord(nint l) => (short)(l & 0xFFFF);

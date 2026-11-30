@@ -225,6 +225,14 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
             key.DeleteValue(exe);
     }
 
+    string FetihIniPath => SyncPlan.FullPath(root, FetihIni.RelativePath);
+
+    public int Fps
+    {
+        get => FetihIni.ReadFps(this.FetihIniPath);
+        set => FetihIni.WriteFps(this.FetihIniPath, value);
+    }
+
     public bool Busy => _work is { IsCompleted: false };
 
     void Set(Phase phase, string status)

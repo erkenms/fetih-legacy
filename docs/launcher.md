@@ -35,10 +35,12 @@ installs the game, keeps it in line with the server's manifest and starts it.
   mode, whatever `[ScreenMode]` says, and again on a new resolution or scale. The game isn't
   DPI-aware (its dialogs come apart above 96 DPI), so it sees the screen after Windows'
   scaling. The game's resolution buttons are moved out of its setup window (`client/ini.json`)
-  and Ayarlar only repairs files.
+  and Ayarlar has no size.
 - `Conquer.exe`'s own restart runs `Fetih.exe`, it opens no web page on exit and doesn't ask
   for small fonts (`client/patches.json`).
-- Ayarlar opens while syncing.
+- Ayarlar opens while syncing. Kare hızı writes `ini/Fetih.ini` (`FetihIni`, not in the manifest):
+  the display's refresh rate by default, or 30, 60 and the common rates up to it; the game
+  reads it on start.
 
 ## Testing from a Windows VM
 
