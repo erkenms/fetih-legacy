@@ -33,6 +33,10 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
     public long Total;
     public long Done => _sync?.DoneBytes ?? 0;
 
+    public static string NewExe(string root) => Path.Combine(root, "Fetih.new.exe");
+
+    public static string OldExe(string root) => Path.Combine(root, "Fetih.old.exe");
+
     string GameSetUpPath => SyncPlan.FullPath(root, GameSetUp.RelativePath);
 
     public void Start() => this.Begin(repair);
@@ -105,10 +109,27 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
             if (!SyncPlan.LauncherIsCurrent(selfPath, manifest, state, out var self))
             {
                 this.Set(Phase.Checking, "Başlatıcı güncelleniyor...");
-                var next = Path.Combine(root, "Fetih.new.exe");
+                var next = NewExe(root);
+                var old = OldExe(root);
                 await sync.DownloadFileAsync(manifest.Launcher!, next, ct);
-                var start = new ProcessStartInfo(next) { UseShellExecute = false, WorkingDirectory = root };
-                start.ArgumentList.Add("--replace");
+                // Windows lets a running exe be renamed, not overwritten: swap in place, so the
+                // new one starts right away and the old file goes on its next start
+                if (File.Exists(old))
+                    File.Delete(old);
+                File.Move(selfPath, old);
+                try
+                {
+                    File.Move(next, selfPath);
+                }
+                catch
+                {
+                    File.Move(old, selfPath);
+                    throw;
+                }
+                // Started while this window still shows; it waits for this one to close
+                this.Set(Phase.Checking, "Başlatıcı yeniden açılıyor...");
+                var start = new ProcessStartInfo(selfPath) { UseShellExecute = false, WorkingDirectory = root };
+                start.ArgumentList.Add("--after");
                 start.ArgumentList.Add(Environment.ProcessId.ToString());
                 foreach (var arg in args)
                     start.ArgumentList.Add(arg);

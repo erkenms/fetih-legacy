@@ -6,7 +6,7 @@ using static Fetih.Launcher.Native;
 
 [assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]
 
-// Fetih.exe [--repair] | --uninstall | --replace <pid> [args]
+// Fetih.exe [--after <pid>] [--repair] | --uninstall
 var self = Environment.ProcessPath!;
 var root = Path.GetDirectoryName(self)!;
 
@@ -18,32 +18,43 @@ try
         return 0;
     }
 
-    // Self-update: Fetih.new.exe waits for the old launcher, takes its place and starts it
-    if (args is ["--replace", var pidText, .. var rest])
+    // One launcher per user. Two at once fight over Fetih.exe and the game files, and players
+    // click again when nothing seems to happen. After a self-update (--after) the new one waits
+    // for the old one to close; any other start brings the open one forward.
+    using var single = new Mutex(false, @"Local\FetihLauncher");
+    int? previous = args is ["--after", var afterText, ..] ? int.Parse(afterText) : null;
+    if (previous != null)
+        args = args[2..];
+    bool owned;
+    try
+    {
+        owned = single.WaitOne(previous != null ? TimeSpan.FromSeconds(30) : TimeSpan.Zero);
+    }
+    catch (AbandonedMutexException)
+    {
+        owned = true;
+    }
+    if (owned && previous != null)
     {
         try
         {
-            using var old = Process.GetProcessById(int.Parse(pidText));
+            using var old = Process.GetProcessById(previous.Value);
             old.WaitForExit(10_000);
         }
         catch (ArgumentException)
         {
             // Already gone
         }
-        var target = Path.Combine(root, "Fetih.exe");
-        for (var attempt = 1; ; attempt++)
+    }
+    if (!owned)
+    {
+        var open = FindWindow("FetihLauncher", null);
+        if (open != 0)
         {
-            try
-            {
-                File.Copy(self, target, overwrite: true);
-                break;
-            }
-            catch (IOException) when (attempt < 40)
-            {
-                Thread.Sleep(250);
-            }
+            if (IsIconic(open) != 0)
+                ShowWindow(open, SW_RESTORE);
+            SetForegroundWindow(open);
         }
-        Restart(target, rest);
         return 0;
     }
 
@@ -53,20 +64,23 @@ try
     if (!Install.IsInstalledCopy(self))
     {
         Install.Run(self, embedded);
+        single.ReleaseMutex();
         Restart(Install.Exe, args);
         return 0;
     }
 
-    var leftover = Path.Combine(root, "Fetih.new.exe");
-    for (var attempt = 0; attempt < 20 && File.Exists(leftover); attempt++)
+    foreach (var leftover in new[] { Updater.OldExe(root), Updater.NewExe(root) })
     {
-        try
+        for (var attempt = 0; attempt < 20 && File.Exists(leftover); attempt++)
         {
-            File.Delete(leftover);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Thread.Sleep(250);
+            try
+            {
+                File.Delete(leftover);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(250);
+            }
         }
     }
 
@@ -88,7 +102,9 @@ try
 
     var repair = args.Contains("--repair");
 
-    return LauncherWindow.Run(new Updater(root, self, settings, repair, args));
+    var code = LauncherWindow.Run(new Updater(root, self, settings, repair, args));
+    single.ReleaseMutex();
+    return code;
 }
 catch (Exception ex)
 {
