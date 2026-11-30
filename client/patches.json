@@ -29,5 +29,12 @@
     "original": "25 73 2f 70 6c 61 79 2e 65 78 65 00",
     "patched": "46 65 74 69 68 2e 65 78 65 00 00 00",
     "reason": "Restart through the launcher: the client's own restart (message 85 with 4, VA 0x5d7e93) runs ShellExecute on '%s/play.exe' (VA 0x8b4d34) with the current folder; 'Fetih.exe' alone resolves in that folder."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x22974a",
+    "original": "8b 83 a0 00 00",
+    "patched": "e9 fa 01 00 00",
+    "reason": "No '[Battle Power Bonus: EXP +N%]' over monsters, since monsters give no EXP: when the hero's battle power is at least the monster's, the label's drawing (VA 0x62a34a, StrRes 100161/100162) jumps to the function's end. The red low battle power labels stay."
   }
 ]

@@ -137,6 +137,12 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   The Turkish fo_3105 ships `1254` and writes its ini files in Windows-1254; its DLLs that
   draw are the same as 5619's. The chat window's GDI font takes its charset from
   `ini/chatFont.ini` `[ChatDlg] CharSet` (default 1). Not tried in our client yet.
+- **Battle power label** (2026-11-30, Mac 1133 `CPlayer::ShowBattleLev`, Windows 5619 VA
+  0x62a2a2): `CPlayer::ShowInfo` draws it over every monster but guards, above the name, with no
+  packet. The gap is the hero's battle power minus the monster info's star (Windows +0x9c, Mac
+  +0x54). At 0 or more it's StrRes 100161 (no star) or 100162 with gap × the info's EXP factor
+  (+0xa0, +0x58) / 100 percent, so a 0 star still shows "+0%"; below 0, red 100163-100165 by gap
+  (up to 4, 9, more). `client/patches.json` skips the EXP one.
 - **Coach limit** (2026-11-30, Mac 1133 `CHero::GetCoachUpLevTimeLimit`, from
   `CMsgMentorPlayer::Process`): the 5th column of levexp.dat type 0; the step is a fifth of it.
   `ini/LevelExp.dat` (2005, 129 approximate values) is an unused leftover.
