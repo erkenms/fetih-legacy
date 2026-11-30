@@ -110,6 +110,21 @@ public sealed class DataEditService
             audit,
             ct);
 
+    public CharactersFileResponse ReadCharacters()
+    {
+        var dataDir = this.ResolveDataDirectory();
+        var set = this.CreateDataSet(dataDir);
+        var file = (DataFile<NpcCharacter>)set.File(DataFileKinds.Characters.FileName);
+        return new CharactersFileResponse(file.Hash, file.All().ToArray(),
+            ToDtos(set.Validate(DataFileKinds.Characters.FileName)));
+    }
+
+    public Task<SaveDataResponse> SaveCharactersAsync(string hash, IReadOnlyList<NpcCharacter> entries, AuditLog audit, CancellationToken ct) =>
+        this.SaveAsync(DataFileKinds.Characters, hash, entries, c => c.NpcID, CharacterSame, audit, ct);
+
+    private static bool CharacterSame(NpcCharacter a, NpcCharacter b) =>
+        System.Text.Json.JsonSerializer.Serialize(a) == System.Text.Json.JsonSerializer.Serialize(b);
+
     public TalkersFileResponse ReadTalkers()
     {
         var dataDir = this.ResolveDataDirectory();
@@ -349,6 +364,16 @@ public sealed class DataEditService
         catch
         {
             // Ignore if npcs.json is unreadable
+        }
+        try
+        {
+            if (File.Exists(Path.Combine(dataDir, DataFileKinds.Characters.FileName)))
+                foreach (var c in ((DataFile<NpcCharacter>)set.File(DataFileKinds.Characters.FileName)).All())
+                    map.TryAdd(c.NpcID, (true, c.MapID, c.X, c.Y));
+        }
+        catch
+        {
+            // Nor characters.json
         }
         return map;
     }

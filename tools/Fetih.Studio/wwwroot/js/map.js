@@ -409,23 +409,29 @@
     // 1. NPCs
     for (const npc of state.npcs || []) {
       const isSel = selected && selected.type === (npc.isGoal ? 'goal' : 'npc') && selected.id === npc.id
-      const color = npc.isGoal ? '#94a3b8' : npc.kind === 'teleporter' ? '#a855f7' : '#38bdf8'
+      // Characters (characters.json) are edited on their own page
+      const character = npc.kind === 'character'
+      const color = npc.isGoal ? '#94a3b8' : character ? '#f59e0b' : npc.kind === 'teleporter' ? '#a855f7' : '#38bdf8'
       const icon = lookIcon(npc.look, badgeHtml(npc.name, color, isSel), npc.name, isSel)
       const marker = L.marker(cellToLatLng(npc.x, npc.y), {
         icon,
-        draggable: Boolean(state.canEdit && !npc.isGoal),
+        draggable: Boolean(state.canEdit && !npc.isGoal && !character),
         zIndexOffset: isSel ? 500 : 100,
       })
 
       marker.on('click', (e) => {
         L.DomEvent.stopPropagation(e)
         if (placeMode) return
+        if (character) {
+          window.location.href = `/studio/characters#npc-${npc.id}`
+          return
+        }
         selected = { type: npc.isGoal ? 'goal' : 'npc', id: npc.id }
         renderEntities()
         loadPanel(selected.type, npc.id)
       })
 
-      if (state.canEdit && !npc.isGoal) {
+      if (state.canEdit && !npc.isGoal && !character) {
         marker.on('dragend', async () => {
           const oldX = npc.x, oldY = npc.y
           const ll = marker.getLatLng()

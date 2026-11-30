@@ -404,7 +404,7 @@ public class DetailModel(
         var npcs = this.Edit.Npcs.Select(n =>
         {
             npcLooksByFace.TryGetValue(n.Lookface, out var sprite);
-            var detailNpc = this.Map.Npcs.FirstOrDefault(x => !x.IsGoal && x.Id == n.Id);
+            var detailNpc = this.Map.Npcs.FirstOrDefault(x => !x.IsGoal && x.Kind != "character" && x.Id == n.Id);
             return new
             {
                 id = n.Id,
@@ -417,7 +417,7 @@ public class DetailModel(
                 kind = detailNpc?.Kind ?? "npc",
                 look = sprite == null ? null : new { image = sprite.Image, x = sprite.X, y = sprite.Y, zoom = 1.0 },
             };
-        }).Concat(this.Map.Npcs.Where(n => n.IsGoal).Select(g =>
+        }).Concat(this.Map.Npcs.Where(n => n.IsGoal || n.Kind == "character").Select(g =>
         {
             npcLooksByFace.TryGetValue(g.Lookface, out var sprite);
             return new
@@ -428,8 +428,8 @@ public class DetailModel(
                 role = (byte)g.Role,
                 x = g.X,
                 y = g.Y,
-                isGoal = true,
-                kind = "goal",
+                isGoal = g.IsGoal,
+                kind = g.Kind,
                 look = sprite == null ? null : new { image = sprite.Image, x = sprite.X, y = sprite.Y, zoom = 1.0 },
             };
         })).ToArray();

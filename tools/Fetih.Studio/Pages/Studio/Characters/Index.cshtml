@@ -1,0 +1,136 @@
+@page
+@model Fetih.Web.Pages.Studio.Characters.IndexModel
+@{
+    ViewData["Title"] = "Karakterler (characters.json)";
+}
+
+@if (Model.StudioReadOnly)
+{
+    <div class="alert inline">Stüdyo salt okunur modda; değişiklikler kaydedilemez.</div>
+}
+
+<panel title="Karakterler (characters.json)" icon="2000234">
+    <p class="muted">
+        Bizim adımızla duran NPC'ler: selamlar (her satır bir cümle, rastgele biri seçilir),
+        sohbet (her satır <code>soru | cevap | sonra | kadar</code>, son ikisi görev ID'si, isteğe bağlı).
+        İlk ve Boş her karakterde gerekir; Teklif görev verende, Açık görev veren ve bitirende.
+        Ad ve görünüş istemcinin npc.ini'sine yazılır: kaydettikten sonra istemciyi yeniden derle.
+    </p>
+    @if (Model.ConflictError != null)
+    {
+        <div class="alert inline">@Model.ConflictError</div>
+    }
+    @if (Model.InputErrors.Count > 0 || Model.Problems.Any(p => p.Level == "error"))
+    {
+        <div class="alert inline">
+            Kaydedilmedi:
+            <ul class="problem-list">
+                @foreach (var e in Model.InputErrors) { <li>@e</li> }
+                @foreach (var p in Model.Problems.Where(p => p.Level == "error")) { <li>@p.Message</li> }
+            </ul>
+        </div>
+    }
+    else if (Model.Problems.Length > 0)
+    {
+        <ul class="problem-list muted">
+            @foreach (var p in Model.Problems) { <li>@p.Message</li> }
+        </ul>
+    }
+
+    <form method="post" asp-page-handler="Save">
+        <input type="hidden" name="Hash" value="@Model.Hash">
+        <div class="buttons" style="margin: 0 0 6px; justify-content: flex-start;">
+            <button type="button" class="plain" data-add-row="character-row" disabled="@Model.StudioReadOnly">+ Karakter ekle</button>
+            <button disabled="@Model.StudioReadOnly">Kaydet</button>
+            <a class="button plain" href="/studio/changes">Değişiklikler »</a>
+            <span class="muted">@Model.Rows.Count karakter</span>
+        </div>
+
+        <div class="scroll">
+            <table class="grid edit-grid character-grid">
+                <thead>
+                <tr><th>Karakter</th><th>Selamlar</th><th>Sohbet</th><th>Sil</th></tr>
+                </thead>
+                <tbody data-rows="character-row" data-next-index="@Model.Rows.Count">
+                @for (int i = 0; i < Model.Rows.Count; i++)
+                {
+                    var r = Model.Rows[i];
+                    var bad = Model.ProblemsOf(r.Id).Any(p => p.Level == "error");
+                    var image = Model.LookImage(r.Look);
+                    <tr id="npc-@r.Id" class="@(bad ? "bad" : null)">
+                        <td>
+                            <div class="character-head">
+                                @if (image != null)
+                                {
+                                    <img class="sprite-lg" src="/assets/@image" alt="" loading="lazy" title="Görünüş @r.Look (@Model.LookName(r.Look))">
+                                }
+                                <div class="character-fields">
+                                    <label>ID <input type="number" name="Rows[@i].Id" value="@r.Id" min="1" disabled="@Model.StudioReadOnly"></label>
+                                    <label>Ad <input type="text" name="Rows[@i].Name" value="@r.Name" maxlength="15" disabled="@Model.StudioReadOnly"></label>
+                                    <label>Görünüş <input type="number" class="narrow" name="Rows[@i].Look" value="@r.Look" min="1" disabled="@Model.StudioReadOnly"></label>
+                                    <label>Harita <input type="number" class="narrow" name="Rows[@i].Map" value="@r.Map" min="1" disabled="@Model.StudioReadOnly"></label>
+                                    <label>X <input type="number" class="narrow" name="Rows[@i].X" value="@r.X" min="0" disabled="@Model.StudioReadOnly"></label>
+                                    <label>Y <input type="number" class="narrow" name="Rows[@i].Y" value="@r.Y" min="0" disabled="@Model.StudioReadOnly"></label>
+                                    <label>Yön <input type="number" class="narrow" name="Rows[@i].Facing" value="@r.Facing" min="0" max="9" disabled="@Model.StudioReadOnly"></label>
+                                    <label>Rol <input type="number" class="narrow" name="Rows[@i].Role" value="@r.Role" min="0" disabled="@Model.StudioReadOnly"></label>
+                                    <label>Yüz <input type="number" class="narrow" name="Rows[@i].Face" value="@r.Face" min="0" max="255" disabled="@Model.StudioReadOnly"></label>
+                                    <a href="/maps/@r.Map?x=@r.X&y=@r.Y">Haritada »</a>
+                                </div>
+                            </div>
+                            @foreach (var p in Model.ProblemsOf(r.Id))
+                            {
+                                <div class="@(p.Level == "error" ? "bad-text" : "muted")">@p.Message</div>
+                            }
+                        </td>
+                        <td class="greetings">
+                            <label>İlk <textarea name="Rows[@i].First" rows="2" disabled="@Model.StudioReadOnly">@r.First</textarea></label>
+                            <label>Teklif <textarea name="Rows[@i].Offer" rows="2" disabled="@Model.StudioReadOnly">@r.Offer</textarea></label>
+                            <label>Açık <textarea name="Rows[@i].Open" rows="2" disabled="@Model.StudioReadOnly">@r.Open</textarea></label>
+                            <label>Boş <textarea name="Rows[@i].Idle" rows="2" disabled="@Model.StudioReadOnly">@r.Idle</textarea></label>
+                        </td>
+                        <td>
+                            <textarea name="Rows[@i].Talk" rows="6" disabled="@Model.StudioReadOnly">@r.Talk</textarea>
+                        </td>
+                        <td>
+                            <input type="checkbox" name="Rows[@i].Delete" value="true" data-delete-row disabled="@Model.StudioReadOnly">
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="buttons">
+            <button type="button" class="plain" data-add-row="character-row" disabled="@Model.StudioReadOnly">+ Karakter ekle</button>
+            <button disabled="@Model.StudioReadOnly">Kaydet</button>
+        </div>
+    </form>
+</panel>
+
+<template id="character-row">
+    <tr>
+        <td>
+            <div class="character-fields">
+                <label>ID <input type="number" name="Rows[__INDEX__].Id" value="0" min="1"></label>
+                <label>Ad <input type="text" name="Rows[__INDEX__].Name" value="" maxlength="15"></label>
+                <label>Görünüş <input type="number" class="narrow" name="Rows[__INDEX__].Look" value="0" min="1"></label>
+                <label>Harita <input type="number" class="narrow" name="Rows[__INDEX__].Map" value="1002" min="1"></label>
+                <label>X <input type="number" class="narrow" name="Rows[__INDEX__].X" value="0" min="0"></label>
+                <label>Y <input type="number" class="narrow" name="Rows[__INDEX__].Y" value="0" min="0"></label>
+                <label>Yön <input type="number" class="narrow" name="Rows[__INDEX__].Facing" value="0" min="0" max="9"></label>
+                <label>Rol <input type="number" class="narrow" name="Rows[__INDEX__].Role" value="2" min="0"></label>
+                <label>Yüz <input type="number" class="narrow" name="Rows[__INDEX__].Face" value="0" min="0" max="255"></label>
+            </div>
+        </td>
+        <td class="greetings">
+            <label>İlk <textarea name="Rows[__INDEX__].First" rows="2"></textarea></label>
+            <label>Teklif <textarea name="Rows[__INDEX__].Offer" rows="2"></textarea></label>
+            <label>Açık <textarea name="Rows[__INDEX__].Open" rows="2"></textarea></label>
+            <label>Boş <textarea name="Rows[__INDEX__].Idle" rows="2"></textarea></label>
+        </td>
+        <td><textarea name="Rows[__INDEX__].Talk" rows="6"></textarea></td>
+        <td><input type="checkbox" name="Rows[__INDEX__].Delete" value="true" data-delete-row></td>
+    </tr>
+</template>
+
+<script src="~/js/studio.js" asp-append-version="true" defer></script>

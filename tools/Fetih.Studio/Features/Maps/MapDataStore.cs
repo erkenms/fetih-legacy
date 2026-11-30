@@ -98,6 +98,25 @@ public sealed class MapDataStore
                 npcs.Add(BuildNpcEntry(goal, isGoal: true, data, npcNames, facesById));
             }
         }
+        // Characters wear a client look under our name (characters.json); edited on their own page
+        if (data.CharactersByMap.TryGetValue(mapId, out var characters))
+        {
+            foreach (var c in characters)
+            {
+                npcs.Add(new MapNpcEntry(
+                    Id: c.NpcID,
+                    Name: c.Name,
+                    Lookface: (ushort)(c.Look * 10 + c.Facing),
+                    Direction: c.Facing,
+                    Role: c.Role,
+                    X: c.X,
+                    Y: c.Y,
+                    Life: 0,
+                    IsGoal: false,
+                    FacePath: c.Face > 0 && facesById.TryGetValue(c.Face, out var face) ? face : null,
+                    Kind: "character"));
+            }
+        }
 
         var spawns = new List<MapSpawnEntry>();
         if (data.SpawnsByMap.TryGetValue(mapId, out var mapSpawns))
@@ -211,7 +230,8 @@ public sealed class MapDataStore
     private MapSummary BuildSummary(uint id, MapCatalogEntry? catalog, MapType? mapType, DataSnapshot data)
     {
         int npcCount = (data.NpcsByMap.TryGetValue(id, out var n) ? n.Count : 0)
-            + (data.GoalsByMap.TryGetValue(id, out var g) ? g.Count : 0);
+            + (data.GoalsByMap.TryGetValue(id, out var g) ? g.Count : 0)
+            + (data.CharactersByMap.TryGetValue(id, out var c) ? c.Count : 0);
         int spawnCount = data.SpawnsByMap.TryGetValue(id, out var s) ? s.Count : 0;
         int portalCount = data.PortalsByMap.TryGetValue(id, out var p) ? p.Count : 0;
 
@@ -466,9 +486,10 @@ public sealed class MapDataStore
         var portalsByMap = new Dictionary<uint, List<Portal>>();
         var teleportersByNpc = new Dictionary<uint, Teleporter>();
         var talkersByNpc = new Dictionary<uint, Talker>();
+        var charactersByMap = new Dictionary<uint, List<NpcCharacter>>();
 
         if (string.IsNullOrEmpty(this.DataDir) || !Directory.Exists(this.DataDir))
-            return new DataSnapshot(mapTypes, npcsByMap, goalsByMap, spawnsByMap, portalsByMap, teleportersByNpc, talkersByNpc);
+            return new DataSnapshot(mapTypes, npcsByMap, goalsByMap, spawnsByMap, portalsByMap, teleportersByNpc, talkersByNpc, charactersByMap);
 
         foreach (var m in ReadEntries<MapType>(DataFileKinds.Maps))
             mapTypes.TryAdd(m.MapID, m);
@@ -491,7 +512,10 @@ public sealed class MapDataStore
         foreach (var t in ReadEntries<Talker>(DataFileKinds.Talkers))
             talkersByNpc.TryAdd(t.NpcID, t);
 
-        return new DataSnapshot(mapTypes, npcsByMap, goalsByMap, spawnsByMap, portalsByMap, teleportersByNpc, talkersByNpc);
+        foreach (var c in ReadEntries<NpcCharacter>(DataFileKinds.Characters))
+            AddTo(charactersByMap, c.MapID, c);
+
+        return new DataSnapshot(mapTypes, npcsByMap, goalsByMap, spawnsByMap, portalsByMap, teleportersByNpc, talkersByNpc, charactersByMap);
 
         IReadOnlyList<T> ReadEntries<T>(DataFileKind kind) where T : class
         {
@@ -523,5 +547,6 @@ public sealed class MapDataStore
         Dictionary<uint, List<Generator>> SpawnsByMap,
         Dictionary<uint, List<Portal>> PortalsByMap,
         Dictionary<uint, Teleporter> TeleportersByNpc,
-        Dictionary<uint, Talker> TalkersByNpc);
+        Dictionary<uint, Talker> TalkersByNpc,
+        Dictionary<uint, List<NpcCharacter>> CharactersByMap);
 }

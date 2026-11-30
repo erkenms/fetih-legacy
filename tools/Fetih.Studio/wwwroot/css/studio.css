@@ -239,3 +239,43 @@
 .fetih-look-selected .fetih-look-img {
   filter: drop-shadow(0 0 2px #facc15) drop-shadow(0 0 2px #facc15);
 }
+
+/* Characters: one row each, fields and greetings stacked */
+.character-head {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.character-fields {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 3px 8px;
+  align-items: center;
+}
+
+.character-fields label,
+.character-grid td.greetings label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.character-grid td.greetings label {
+  align-items: flex-start;
+  margin-bottom: 3px;
+}
+
+.character-grid td.greetings label textarea {
+  flex: 1;
+}
+
+.character-grid tr:target td {
+  background: #fff6d8;
+}
+
+.character-grid .bad-text {
+  color: #a01a10;
+}

@@ -62,8 +62,9 @@ Every field and step: [sample.json](../../data/quests/sample.json) (checked, nev
 - The quest window's Accept takes a quest anywhere; Abandon drops it.
 - `share`: experience as a share of a level at `level`, so the curve can change.
 - Load fails, with the file and quest, on an unknown NPC, monster, map, item or `after`.
+- Studio edits characters at `/studio/characters` and shows them on its maps.
 - Not yet: `handler` steps (a weapon trial, a dungeon); the Studio validator (bands'
-  shares, 4-5 open quests); Studio doesn't edit or draw `characters.json`.
+  shares, 4-5 open quests).
 
 ## Not tried in the real client
 

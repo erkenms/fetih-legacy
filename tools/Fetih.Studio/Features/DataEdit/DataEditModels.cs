@@ -72,6 +72,11 @@ public sealed record SaveTeleportersRequest(
     string Hash,
     TeleporterEntryInput[] Entries);
 
+public sealed record CharactersFileResponse(
+    string Hash,
+    Fetih.Game.Npcs.NpcCharacter[] Entries,
+    DataProblemDto[] Problems);
+
 public sealed record TalkerEntryDto(
     uint Id,
     byte Face,

@@ -111,6 +111,8 @@ namespace Fetih.Game.DataEditing
                 var kind = DataFileKinds.Find(this.Name);
                 if (kind == DataFileKinds.Npcs || kind == DataFileKinds.Goals)
                     this.Npcs(kind == DataFileKinds.Npcs ? DataFileKinds.Goals : DataFileKinds.Npcs);
+                else if (kind == DataFileKinds.Characters)
+                    this.Characters();
                 else if (kind == DataFileKinds.Maps)
                     this.Maps();
                 else if (kind == DataFileKinds.Portals)
@@ -133,16 +135,64 @@ namespace Fetih.Game.DataEditing
             {
                 var npcs = this.Set.Entries<Npc>(this.Name);
                 this.Unique(npcs, n => n.NpcID, "NPC ID");
-                if (System.IO.File.Exists(Path.Combine(this.Set.Directory, other.FileName)) || this.Set.Files.ContainsKey(other.FileName))
-                {
-                    var elsewhere = this.Set.Entries<Npc>(other.FileName).Select(n => n.NpcID).ToHashSet();
-                    for (int i = 0; i < npcs.Length; i++)
-                        if (elsewhere.Contains(npcs[i].NpcID))
-                            this.Add(i, $"NPC ID {npcs[i].NpcID} is also in {other.FileName}");
-                }
+                this.ElsewhereToo(npcs.Select(n => n.NpcID).ToArray(), other, DataFileKinds.Characters);
 
                 for (int i = 0; i < npcs.Length; i++)
                     this.Cell(i, "The NPC", npcs[i].MapID, npcs[i].X, npcs[i].Y, walkable: false);
+            }
+
+            // A character is an NPC of its own: an ID in npcs.json or goals.json can't be one
+            private void Characters()
+            {
+                var characters = this.Set.Entries<NpcCharacter>(this.Name);
+                this.Unique(characters, c => c.NpcID, "NPC ID");
+                this.ElsewhereToo(characters.Select(c => c.NpcID).ToArray(), DataFileKinds.Npcs, DataFileKinds.Goals);
+                if (characters.Length > NpcCharacters.MaxCount)
+                    this.Add(null, $"More than {NpcCharacters.MaxCount} characters, the client's looks end there");
+                var quests = this.Quests();
+                for (int i = 0; i < characters.Length; i++)
+                {
+                    var c = characters[i];
+                    if (NpcCharacters.Problem(c) is { } problem)
+                        this.Add(i, $"Character {c.NpcID}: {problem}");
+                    if (quests != null)
+                        foreach (var missing in NpcCharacters.Missing(c, quests))
+                            this.Add(i, $"Character {c.NpcID} {missing}");
+                    this.Cell(i, "The character", c.MapID, c.X, c.Y, walkable: false);
+                }
+            }
+
+            // data/quests, for what characters must say; null when it doesn't load (the server says why)
+            private IReadOnlyCollection<Quests.Quest> Quests()
+            {
+                try
+                {
+                    return Fetih.Game.Quests.QuestTable.Load(Path.Combine(this.Set.Directory, "quests"));
+                }
+                catch (Exception e) when (e is InvalidDataException or System.Text.Json.JsonException or IOException)
+                {
+                    this.Add(null, $"data/quests doesn't load, so quest lines aren't checked: {e.Message}", DataProblemLevel.Warning);
+                    return null;
+                }
+            }
+
+            private bool Exists(DataFileKind kind) =>
+                System.IO.File.Exists(Path.Combine(this.Set.Directory, kind.FileName)) || this.Set.Files.ContainsKey(kind.FileName);
+
+            private HashSet<uint> IDsIn(DataFileKind kind) => !this.Exists(kind) ? new HashSet<uint>()
+                : kind == DataFileKinds.Characters
+                    ? this.Set.Entries<NpcCharacter>(kind.FileName).Select(c => c.NpcID).ToHashSet()
+                    : this.Set.Entries<Npc>(kind.FileName).Select(n => n.NpcID).ToHashSet();
+
+            private void ElsewhereToo(uint[] ids, params DataFileKind[] others)
+            {
+                foreach (var other in others)
+                {
+                    var elsewhere = this.IDsIn(other);
+                    for (int i = 0; i < ids.Length; i++)
+                        if (elsewhere.Contains(ids[i]))
+                            this.Add(i, $"NPC ID {ids[i]} is also in {other.FileName}");
+                }
             }
 
             private void Maps()
@@ -327,14 +377,13 @@ namespace Fetih.Game.DataEditing
                     this.Add(entry, $"Monster {id} isn't in {DataFileKinds.Monsters.FileName}");
             }
 
-            // Talkers and teleporters answer clicks on an NPC from npcs.json or goals.json
+            // Talkers and teleporters answer clicks on an NPC from npcs.json, goals.json or characters.json
             private void NpcExists(int entry, uint id)
             {
-                this.NpcIDs ??= new[] { DataFileKinds.Npcs, DataFileKinds.Goals }
-                    .Where(k => System.IO.File.Exists(Path.Combine(this.Set.Directory, k.FileName)) || this.Set.Files.ContainsKey(k.FileName))
-                    .SelectMany(k => this.Set.Entries<Npc>(k.FileName)).Select(n => n.NpcID).ToHashSet();
+                this.NpcIDs ??= new[] { DataFileKinds.Npcs, DataFileKinds.Goals, DataFileKinds.Characters }
+                    .SelectMany(this.IDsIn).ToHashSet();
                 if (!this.NpcIDs.Contains(id))
-                    this.Add(entry, $"NPC {id} isn't in {DataFileKinds.Npcs.FileName} or {DataFileKinds.Goals.FileName}");
+                    this.Add(entry, $"NPC {id} isn't in {DataFileKinds.Npcs.FileName}, {DataFileKinds.Goals.FileName} or {DataFileKinds.Characters.FileName}");
             }
 
             private void Item(int entry, uint id, string what, DataProblemLevel level = DataProblemLevel.Error)
