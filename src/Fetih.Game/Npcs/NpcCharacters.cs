@@ -97,7 +97,7 @@ public sealed class NpcCharacters
             string problem =
                 c.NpcID == 0 ? "no id" :
                 string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > NpcCharacter.MaxName ? $"a name of 1 to {NpcCharacter.MaxName} letters" :
-                c.Name.Contains(',') || c.Name.Contains(']') ? "no comma or ] in the name" :
+                c.Name.IndexOfAny([',', ']', '~']) >= 0 ? "no comma, ] or ~ in the name" :
                 c.Look == 0 || c.MapID == 0 ? "a look and a map" :
                 c.Facing > 9 ? "facing 0-9" :
                 Empty(c.Greetings.First) ? "greetings.first" :

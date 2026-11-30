@@ -583,7 +583,8 @@ static class ClientBuild {
                     throw new InvalidDataException($"npc.ini already has NpcType{look}; move NpcCharacter.FirstLook");
                 if (!looks.TryGetValue(c.Look, out var from))
                     throw new InvalidDataException($"character {c.NpcID}: no NpcType{c.Look} in npc.ini");
-                added.Append($"\r\n\r\n[NpcType{look}]\r\nName={c.Name}");
+                // GameData.dll reads Name=%s, so a space ends it; it turns '~' back into a space
+                added.Append($"\r\n\r\n[NpcType{look}]\r\nName={c.Name.Replace(' ', '~')}");
                 foreach (var line in from.Lines)
                     added.Append("\r\n").Append(line);
             }

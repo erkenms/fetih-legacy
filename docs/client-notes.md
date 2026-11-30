@@ -249,3 +249,8 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   rest "enemy"), name at 24, score at 56. Team PK Manager 8158 (lookface 9736) at 1002 440,246,
   Skill Team PK Manager 8592 (11226) at 428,246, from Questinfo.ini and npc.ini. Packs: Team PK
   720794-720809 and per match 720793; Skill Team PK 721300-721315 and per match 720981.
+- **npc.ini** (2026-11-30, Windows 5619): `GameData.dll` reads `ini/Npc.ini` with its own
+  parser into a map by type: `[%s]`, then the Name line (fgets, 35 bytes) as `Name=%s`, so a
+  space ends it; outside a Chinese client `~` becomes a space. The other fields follow by
+  fscanf in the file's order. `Conquer.exe` takes type = lookface / 10, from npc.ini below
+  5000; a type it doesn't have isn't drawn as itself.
