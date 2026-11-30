@@ -36,5 +36,40 @@
     "original": "8b 83 a0 00 00",
     "patched": "e9 fa 01 00 00",
     "reason": "No '[Battle Power Bonus: EXP +N%]' over monsters, since monsters give no EXP: when the hero's battle power is at least the monster's, the label's drawing (VA 0x62a34a, StrRes 100161/100162) jumps to the function's end. The red low battle power labels stay."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x4b6fee",
+    "original": "31",
+    "patched": "32",
+    "reason": "Full shadows by default (1 of 2): the [Record] the client writes into a new Log/<server>/<account>/Setup.ini (VA 0x8b8fe1) says ShadowRecord=2, the settings' 'real' shadow (1 is 'simple')."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x221a9a",
+    "original": "6a ff",
+    "patched": "6a 02",
+    "reason": "Full shadows by default (2 of 2): reading ShadowRecord (VA 0x622698) falls back to 2 instead of -1, which it clamps to 1."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x221915",
+    "original": "6a 14",
+    "patched": "6a 32",
+    "reason": "Up to 50 3D models on screen by default: reading SimplifyNum from Setup.ini (VA 0x622515) falls back to 50 instead of 20. Past it the client lowers the graphics."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1f000c",
+    "original": "83 f8 12",
+    "patched": "83 f8 20",
+    "reason": "View range 32 (1 of 2): the client drops players, map items and terrain objects more than 18 cells away on x (Outof9Block, VA 0x5f0bfe); 32 covers a 1920x1080 screen's corners. GameMap.ViewRange matches."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1f0020",
+    "original": "83 f8 12",
+    "patched": "83 f8 20",
+    "reason": "View range 32 (2 of 2): the same on y (VA 0x5f0c20)."
   }
 ]

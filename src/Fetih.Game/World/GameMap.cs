@@ -9,7 +9,8 @@ public interface IMapObject
 // sectors around a cell. Positions change only through Move, which keeps sectors right.
 public sealed class GameMap<T> where T : class, IMapObject
 {
-    public const int ViewRange = 18;
+    // The client drops roles farther than this itself (client-notes, view range)
+    public const int ViewRange = 32;
     private const int SectorSize = ViewRange;
 
     private readonly object Lock = new object();

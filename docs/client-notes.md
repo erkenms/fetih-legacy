@@ -48,6 +48,14 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   `client/patches.json` makes that `Fetih.exe`. The old Play screen is `ini/PlayGui.ini`:
   `Play/Main.bmp` with `Main.rgn` (a u32 length, then RGNDATA), `Play/MainS.bmp` at 594,0, green
   (00ff00) cut away.
+- **Shadows, 3D models** (2026-11-30, Mac 1133 `CHeroConfigMgr`, Windows 5619): per account in
+  `Log/<server>/<account>/Setup.ini` `[Record]`, not GameSetUp.ini. `ShadowRecord` 2 is "real",
+  1 "simple"; `SimplifyNum` (default 20) is how many roles on screen before the client lowers
+  graphics. `client/patches.json` makes new accounts 2 and 50; files already written keep theirs.
+- **View range** (2026-11-30, Mac 1133 `CGameMap::Outof9Block`, Windows VA 0x5f0bfe): the
+  client drops players, map items and terrain objects more than 18 cells away on either axis,
+  on its own. `client/patches.json` makes it 32, as the server's `GameMap.ViewRange`, which
+  also bounds NPC dialogs, trades, teams and monster chases.
 - **Role camera** (2026-11-26, Mac 1133): roles are drawn in an orthographic camera one world
   unit to a pixel (`CMyBitmap::GameCameraCreate`: eye (w/2, -1000, h/2) looking along +y, up
   -z). `C3DRole::Draw` turns the model around z by its angle, then around x by
