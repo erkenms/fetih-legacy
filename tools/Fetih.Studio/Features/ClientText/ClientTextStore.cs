@@ -98,6 +98,7 @@ public sealed class ClientTextStore(WebConfiguration config)
                         break;
                     case "userhelpinfo.dat":
                     case "mapdestination.dat":
+                    case "mounttype.dat":
                         TqFileCipher.Decrypt(bytes);
                         Ini(Gbk.GetString(bytes), result);
                         break;
@@ -112,6 +113,15 @@ public sealed class ClientTextStore(WebConfiguration config)
                     case "tips.dat":
                         Tips(bytes, result);
                         break;
+                    case "showhandrule.ini":
+                        var lines = Gbk.GetString(bytes).Split('\n');
+                        for (int i = 0; i < lines.Length; i++)
+                            if (lines[i].Trim().Length > 0)
+                                result.TryAdd(("", (i + 1).ToString()), lines[i].TrimEnd('\r'));
+                        break;
+                    case var file when Tables.TryGetValue(file, out var table):
+                        Fields(Gbk.GetString(bytes), result, table);
+                        break;
                     default:
                         Ini(Gbk.GetString(bytes), result);
                         break;
@@ -119,6 +129,48 @@ public sealed class ClientTextStore(WebConfiguration config)
             }
             this.originals[name] = result;
             return result;
+        }
+    }
+
+    // As tools/build/ClientTexts.cs reads the files of one entry a line: [the first Keys fields]
+    // Name=field, the last field to the end of the line when Rest, only in Section if given
+    private sealed record Table(char Separator, int Keys, (string Name, int Column)[] Columns, bool Rest = false, string? Section = null);
+
+    private static readonly Dictionary<string, Table> Tables = new()
+    {
+        ["professionalname.ini"] = new(',', 1, [("Name", 1), ("Female", 2)]),
+        ["weaponskillname.ini"] = new(',', 1, [("Name", 1)]),
+        ["eventtypename.ini"] = new(',', 2, [("Name", 2)]),
+        ["emotionico.ini"] = new(' ', 1, [("Name", 1)]),
+        ["classdesc.ini"] = new(' ', 1, [("Name", 1)], Rest: true),
+        ["viptrans.ini"] = new(' ', 2, [("Name", 2)]),
+        ["synmembertitle.ini"] = new(' ', 1, [("Name", 1)], Rest: true),
+        ["region.ini"] = new(' ', 6, [("Name", 6), ("Name2", 7)]),
+        ["racepointshop.ini"] = new(' ', 1, [("Desc", 1)], Rest: true, Section: "recommend"),
+    };
+
+    private static void Fields(string text, Dictionary<(string, string), string> result, Table table)
+    {
+        var section = "";
+        foreach (var raw in text.Split('\n'))
+        {
+            var line = raw.TrimEnd('\r');
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith('[') && trimmed.Contains(']'))
+            {
+                section = trimmed[1..trimmed.IndexOf(']')];
+                continue;
+            }
+            if (trimmed.Length == 0 || trimmed.StartsWith("//") || trimmed.Contains('=')
+                || (table.Section != null && !section.Equals(table.Section, StringComparison.OrdinalIgnoreCase)))
+                continue;
+            var fields = table.Rest ? line.Split(table.Separator, table.Columns.Max(c => c.Column) + 1) : line.Split(table.Separator);
+            if (fields.Length <= table.Keys)
+                continue;
+            var key = string.Join(table.Separator, fields[..table.Keys]);
+            foreach (var (name, column) in table.Columns)
+                if (column < fields.Length)
+                    result.TryAdd((key, name), fields[column].Replace('~', ' '));
         }
     }
 

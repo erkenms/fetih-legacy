@@ -25,10 +25,12 @@ static class ClientTexts {
                 "itemtype.dat" => Dat(File.ReadAllBytes(source), texts, rel, 0, new() { ["Name"] = 1, ["Kind"] = 53, ["Desc"] = 54 }),
                 "magictype.dat" => Dat(File.ReadAllBytes(source), texts, rel, 1, new() { ["Name"] = 3 }),
                 "monster.dat" => Sections(File.ReadAllBytes(source), texts, rel),
-                "userhelpinfo.dat" or "mapdestination.dat" =>
+                "userhelpinfo.dat" or "mapdestination.dat" or "mounttype.dat" =>
                     ClientBuild.TqCipher.Encrypt(Ini(ClientBuild.TqCipher.Decrypt(File.ReadAllBytes(source)), texts, rel)),
                 "achievement.dat" => Achievements(File.ReadAllBytes(source), texts, rel),
                 "tips.dat" => Tips(File.ReadAllBytes(source), texts, rel),
+                "showhandrule.ini" => Lines(File.ReadAllBytes(source), texts, rel),
+                var name when Tables.TryGetValue(name, out var table) => Fields(File.ReadAllBytes(source), texts, rel, table),
                 _ when target.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) => Ini(File.ReadAllBytes(source), texts, rel),
                 _ => throw new InvalidDataException($"client/text/{rel}: can't write {target}"),
             };
@@ -37,6 +39,23 @@ static class ClientTexts {
     }
 
     sealed record Text(string Value, int Line) { public bool Used; }
+
+    // Files of one entry a line, fields split by Separator: [the first Keys fields] Name=field.
+    // Rest: the last field runs to the end of the line. Section: only lines in that [section].
+    // Keep in step with Studio's ClientTextStore.Tables.
+    sealed record Table(char Separator, int Keys, Dictionary<string, int> Columns, bool Rest = false, string? Section = null);
+
+    static readonly Dictionary<string, Table> Tables = new() {
+        ["professionalname.ini"] = new(',', 1, new() { ["Name"] = 1, ["Female"] = 2 }),
+        ["weaponskillname.ini"] = new(',', 1, new() { ["Name"] = 1 }),
+        ["eventtypename.ini"] = new(',', 2, new() { ["Name"] = 2 }),
+        ["emotionico.ini"] = new(' ', 1, new() { ["Name"] = 1 }),
+        ["classdesc.ini"] = new(' ', 1, new() { ["Name"] = 1 }, Rest: true),
+        ["viptrans.ini"] = new(' ', 2, new() { ["Name"] = 2 }),
+        ["synmembertitle.ini"] = new(' ', 1, new() { ["Name"] = 1 }, Rest: true),
+        ["region.ini"] = new(' ', 6, new() { ["Name"] = 6, ["Name2"] = 7 }),
+        ["racepointshop.ini"] = new(' ', 1, new() { ["Desc"] = 1 }, Rest: true, Section: "recommend"),
+    };
 
     static Dictionary<(string Section, string Key), Text> Read(string path, string rel) {
         var texts = new Dictionary<(string, string), Text>();
@@ -118,6 +137,58 @@ static class ClientTexts {
         }
         Unused(texts, rel);
         return output.ToArray();
+    }
+
+    static byte[] Fields(byte[] original, Dictionary<(string, string), Text> texts, string rel, Table table) {
+        var output = new MemoryStream();
+        var section = "";
+        var start = 0;
+        while (start < original.Length) {
+            var end = Array.IndexOf(original, (byte)'\n', start);
+            end = end < 0 ? original.Length : end + 1;
+            var line = Encoding.Latin1.GetString(original, start, end - start);
+            var body = line.TrimEnd('\r', '\n');
+            var trimmed = body.Trim();
+            if (trimmed.StartsWith('[') && trimmed.Contains(']'))
+                section = trimmed[1..trimmed.IndexOf(']')];
+            else if (trimmed.Length > 0 && !trimmed.StartsWith("//") && !trimmed.Contains('=')
+                     && (table.Section == null || section.Equals(table.Section, StringComparison.OrdinalIgnoreCase))) {
+                var fields = table.Rest ? body.Split(table.Separator, table.Columns.Values.Max() + 1) : body.Split(table.Separator);
+                if (fields.Length > table.Keys) {
+                    var key = string.Join(table.Separator, fields[..table.Keys]);
+                    foreach (var (name, column) in table.Columns)
+                        if (column < fields.Length && texts.TryGetValue((key, name), out var text)) {
+                            text.Used = true;
+                            fields[column] = Encoding.Latin1.GetString(Turkish.GetBytes(Field(fields[column], text, rel, table)));
+                        }
+                    line = string.Join(table.Separator, fields) + line[body.Length..];
+                }
+            }
+            output.Write(Encoding.Latin1.GetBytes(line));
+            start = end;
+        }
+        Unused(texts, rel);
+        return output.ToArray();
+    }
+
+    static string Field(string original, Text text, string rel, Table table) {
+        var value = original.Contains('~') ? text.Value.Replace(' ', '~') : text.Value;
+        if (value.Contains(table.Separator) && !(table.Rest && table.Separator == ' '))
+            throw new InvalidDataException($"client/text/{rel}:{text.Line}: no '{table.Separator}' in this field");
+        return value;
+    }
+
+    // ShowHandRule.ini: plain text; key n is line n
+    static byte[] Lines(byte[] original, Dictionary<(string, string), Text> texts, string rel) {
+        var lines = Encoding.Latin1.GetString(original).Split('\n');
+        for (var i = 0; i < lines.Length; i++)
+            if (texts.TryGetValue(("", (i + 1).ToString()), out var text)) {
+                text.Used = true;
+                var body = lines[i].TrimEnd('\r');
+                lines[i] = Encoding.Latin1.GetString(Turkish.GetBytes(text.Value)) + lines[i][body.Length..];
+            }
+        Unused(texts, rel);
+        return Encoding.Latin1.GetBytes(string.Join('\n', lines));
     }
 
     // Achievement.dat: TQ-ciphered lines "ID type name description points icon null", '~' for spaces

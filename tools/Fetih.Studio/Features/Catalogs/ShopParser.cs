@@ -333,8 +333,12 @@ internal static class ShopParser
             var entry = GetOrAdd(itemMap, itemId);
             if (TryUInt(parts[1], out var price))
                 entry.Price ??= price;
+            // [recommend] lines end in the shop's text, translated with the client's
             if (currentSection == "recommend")
+            {
                 entry.AddTag("recommend");
+                continue;
+            }
             if (parts.Length > 2 && !parts[2].Equals("null", StringComparison.OrdinalIgnoreCase))
                 entry.Category ??= parts[2];
             for (int i = 3; i < parts.Length; i++)
