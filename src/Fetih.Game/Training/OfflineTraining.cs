@@ -16,7 +16,7 @@ public static class OfflineTraining
 
     // Level-up time a minute's training is worth: an EXP ball for five hours, so 15 hours
     // make three
-    public const double TimePerMinute = 2;
+    public const double TimePerMinute = States.ExperienceTable.BallTime / 300;
 
     public static int MaxMinutes(DbCharacter character) =>
         HoursByVip[Math.Min((int)character.VIPLevel, HoursByVip.Length - 1)] * 60;

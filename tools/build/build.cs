@@ -28,7 +28,7 @@
 //
 // Client build: mirrors the base client, minus client/delete.txt, plus client/files/,
 // generates Server.dat from client/servers.json with the given IP, edits ini/itemtype.dat
-// from client/itemtype.json, swaps Flash bitmaps listed in client/flash.json, applies byte
+// from client/itemtype.json, writes the level curve into ini/levexp.dat, swaps Flash bitmaps listed in client/flash.json, applies byte
 // patches from client/patches.json, swaps the RSA modulus in Conquer.exe for client/rsa.pem
 // (committed in git so every build signs with the same key), and re-signs the RSA-signed .dat
 // files. Adds Fetih.exe (src/Fetih.Launcher) and launcher.json. Unchanged files are skipped.

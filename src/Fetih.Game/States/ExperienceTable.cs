@@ -1,22 +1,25 @@
 namespace Fetih.Game.States;
 
+// Character levels, by formula: a level takes 5 + level minutes (its up-level time, so
+// rewards can be a share of a level) and 100 x level x (level + 5) experience. Levels stop at
+// 140. The client build writes the same numbers into ini/levexp.dat for the EXP bar.
 public sealed class ExperienceTable
 {
+    public const byte Cap = 140;
+
+    public static IEnumerable<LevelExp> Curve() =>
+        Enumerable.Range(1, Cap - 1).Select(l => new LevelExp
+        {
+            Level = (byte)l,
+            Experience = 100UL * (ulong)l * (ulong)(l + 5),
+            UpLevTime = (uint)(l + 5),
+        });
+
     private readonly Dictionary<byte, ulong> Required;
     private readonly Dictionary<byte, uint> UpLevTime;
 
-    public const double BallTime = 600;
-
-    private sealed record LevelFile(List<LevelExp> Levels);
-
-    public static List<LevelExp> Load(string path)
-    {
-        var levels = DataFiles.Read<LevelFile>(path).Levels ?? new List<LevelExp>();
-        var repeated = levels.GroupBy(l => l.Level).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
-        if (repeated.Count > 0)
-            throw new InvalidDataException($"{path} lists these levels more than once: {string.Join(", ", repeated)}");
-        return levels;
-    }
+    // Minutes of a level an EXP ball is worth: about what TQ's table made it at level 100
+    public const double BallTime = 20;
 
     public ExperienceTable(IEnumerable<LevelExp> rows)
     {

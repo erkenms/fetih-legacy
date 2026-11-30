@@ -129,6 +129,10 @@ static class ClientBuild {
         if (itemTypeEdits.Count > 0 && !files.ContainsKey(itemTypeName))
             return Fail($"itemtype.json: {itemTypeName} isn't in the client");
 
+        const string levExpName = "ini/levexp.dat";
+        if (!files.ContainsKey(levExpName))
+            return Fail($"No {levExpName} in the client");
+
         const string exeName = "Conquer.exe";
         if (!files.ContainsKey(exeName))
             return Fail($"No {exeName} in the client");
@@ -164,6 +168,12 @@ static class ClientBuild {
                 if (error != null)
                     return Fail($"itemtype.json: {error}");
                 bytes = edited;
+            }
+            if (Comparer.Equals(key, levExpName)) {
+                var (levExp, error) = LevExp.Apply(bytes ?? File.ReadAllBytes(from));
+                if (error != null)
+                    return Fail($"{levExpName}: {error}");
+                bytes = levExp;
             }
             if (flashByFile.TryGetValue(key, out var fileBitmaps)) {
                 var (swapped, error) = FlashBitmap.ApplyAll(bytes ?? File.ReadAllBytes(from), fileBitmaps, clientInputsDir);
@@ -412,9 +422,41 @@ static class ClientBuild {
         }
     }
 
+    // The server's level curve into ini/levexp.dat's character levels (type 0: type, level,
+    // experience, up-level time, coach limit). The coach limit and the other types (sub-class
+    // study points) stay as the client has them. The cap's row is all zeros.
+    static class LevExp {
+        public static (byte[]? Bytes, string? Error) Apply(byte[] encrypted) {
+            var byLevel = Fetih.Game.States.ExperienceTable.Curve().ToDictionary(l => (int)l.Level);
+            int cap = Fetih.Game.States.ExperienceTable.Cap;
+            var seen = new HashSet<int>();
+            var lines = new List<string>();
+            foreach (var line in Encoding.Latin1.GetString(TqCipher.Decrypt(encrypted, TqCipher.LevExpSeed)).Split("\r\n")) {
+                var f = line.Split(' ');
+                if (f.Length != 5 || f[0] != "0" || !int.TryParse(f[1], out var level)) {
+                    lines.Add(line);
+                    continue;
+                }
+                if (byLevel.TryGetValue(level, out var row)) {
+                    (f[2], f[3]) = (row.Experience.ToString(), row.UpLevTime.ToString());
+                    seen.Add(level);
+                } else if (level == cap) {
+                    (f[2], f[3], f[4]) = ("0", "0", "0");
+                    seen.Add(level);
+                } else
+                    continue;
+                lines.Add(string.Join(' ', f));
+            }
+            var missing = Enumerable.Range(1, cap).Where(l => !seen.Contains(l)).ToList();
+            if (missing.Count > 0)
+                return (null, $"no type 0 row for levels {string.Join(", ", missing)}");
+            return (TqCipher.Encrypt(Encoding.Latin1.GetBytes(string.Join("\r\n", lines)), TqCipher.LevExpSeed), null);
+        }
+    }
+
     sealed record ItemTypeEdit(uint Id, int Field, string Original, string Patched, string Reason) {
         public static (byte[]? Bytes, string? Error) ApplyAll(byte[] encrypted, List<ItemTypeEdit> edits) {
-            var plain = ItemTypeCipher.Decrypt(encrypted);
+            var plain = TqCipher.Decrypt(encrypted);
             var lines = Encoding.Latin1.GetString(plain).Split("\r\n");
             var byId = new Dictionary<uint, int>();
             for (var i = 0; i < lines.Length; i++) {
@@ -435,7 +477,7 @@ static class ClientBuild {
                 lines[index] = string.Join("@@", fields);
             }
 
-            return (ItemTypeCipher.Encrypt(Encoding.Latin1.GetBytes(string.Join("\r\n", lines))), null);
+            return (TqCipher.Encrypt(Encoding.Latin1.GetBytes(string.Join("\r\n", lines))), null);
         }
     }
 
@@ -530,25 +572,28 @@ static class ClientBuild {
         }
     }
 
-    static class ItemTypeCipher {
-        static readonly byte[] Key = CreateKey(0x2537);
+    // ini/*.dat files: itemtype.dat and magictype.dat use seed 0x2537, levexp.dat 0x4D2
+    static class TqCipher {
+        public const uint ItemTypeSeed = 0x2537, LevExpSeed = 0x4D2;
 
-        public static byte[] Decrypt(byte[] data) {
+        public static byte[] Decrypt(byte[] data, uint seed = ItemTypeSeed) {
+            var key = CreateKey(seed);
             var result = new byte[data.Length];
             for (var i = 0; i < data.Length; i++) {
-                var b = data[i] ^ Key[i % Key.Length];
+                var b = data[i] ^ key[i % key.Length];
                 var shift = i % 8;
                 result[i] = (byte)((b >> shift) | (b << (8 - shift)));
             }
             return result;
         }
 
-        public static byte[] Encrypt(byte[] data) {
+        public static byte[] Encrypt(byte[] data, uint seed = ItemTypeSeed) {
+            var key = CreateKey(seed);
             var result = new byte[data.Length];
             for (var i = 0; i < data.Length; i++) {
                 var shift = i % 8;
                 int b = data[i];
-                result[i] = (byte)(((b << shift) | (b >> (8 - shift))) ^ Key[i % Key.Length]);
+                result[i] = (byte)(((b << shift) | (b >> (8 - shift))) ^ key[i % key.Length]);
             }
             return result;
         }

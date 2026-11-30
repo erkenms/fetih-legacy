@@ -9,7 +9,7 @@ using Fetih.Game.Pk;
 public static class Using
 {
     // EXP balls: each level has an upLevTime, how long it is meant to take, and a ball is
-    // worth 600 of it, carried through level-ups. So a ball is a fixed slice of levelling,
+    // worth BallTime of it, carried through level-ups. So a ball is a fixed slice of levelling,
     // not a fixed amount of experience.
     public static readonly uint[] ExpBalls = { 723700, 723834, 723911 };
     public const byte ExpBallMaxLevel = 130;

@@ -115,16 +115,14 @@ internal static class Program
         Step($"Can't read magic tables from {dir}", () =>
         {
             Kernel.Magics = Magic.MagicTypeTable.Load(dir);
-            Kernel.Proficiencies = Magic.ProficiencyTable.Load(dir);
             Kernel.MagicOps = Magic.MagicTypeOpTable.Load(dir);
             Kernel.MagicEffects = Magic.MagicEffectTable.Load(dir);
             LogEvents.For(typeof(Program), LogEvents.MagicTypesLoaded).Information(
-                "Loaded {MagicTypeCount} spell levels, {ProficiencyLevelCount} proficiency levels",
-                Kernel.Magics.Count, Kernel.Proficiencies.MaxLevel);
+                "Loaded {MagicTypeCount} spell levels", Kernel.Magics.Count);
         });
 
     private static bool LoadGameData(ServerConfiguration config) =>
-        Step("Can't read Data JSON files (portals, maps, npcs, teleporters, talkers, levels)", () =>
+        Step("Can't read Data JSON files (portals, maps, npcs, teleporters, talkers)", () =>
         {
             Kernel.Portals = new PortalTable(PortalTable.Load(DataFiles.PathOf("portals.json")));
             Kernel.MapTypes = new MapTypes(MapTypes.Load(DataFiles.PathOf("maps.json")));
@@ -135,7 +133,6 @@ internal static class Program
                 Log.Warning("Teleporter {NpcId} leads to missing map {MapId}", npcID, dest.MapID);
             Kernel.Teleporters = new Teleporters(teleporters);
             Kernel.Talkers = new Talkers(Talkers.Load(DataFiles.PathOf("talkers.json")));
-            Kernel.Experience = new ExperienceTable(ExperienceTable.Load(DataFiles.PathOf("levels.json")));
         }) &&
         Step("Can't read Data/monsters.json, spawns, drops or bosses files", () =>
         {

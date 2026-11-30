@@ -128,6 +128,12 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   `EffectProportion` per phase, `ini/levexp.dat` (seed 0x4D2) the study points per level. The
   attribute window reads only the active sub-class (`CPlayer::GetCurrentSubProfession`).
   `AccessionMapID` says 6072, which 5619's GameMap.dat lacks; the masters stand in 1004.
+- **EXP balls** (2026-11-30, Mac 1133 `CHero::CalcExpBallEffect`): the preview adds 600 of
+  the level's up-level time per ball, 300 once more than 3 are used that day, nothing from 9.
+  Not confirmed in the Windows client.
+- **Coach limit** (2026-11-30, Mac 1133 `CHero::GetCoachUpLevTimeLimit`, from
+  `CMsgMentorPlayer::Process`): the 5th column of levexp.dat type 0; the step is a fifth of it.
+  `ini/LevelExp.dat` (2005, 129 approximate values) is an unused leftover.
 - **Guild donation ranking** is MsgFactionRankInfo 2101 (`CDlgFactionContriRank`), not
   MsgContribute 2067, which is the mentor contribution (`CEducationMgr`).
 - **Detained items** (2026-11-24): MsgDetainItemInfo 1034, MsgDetainItemUpdate 1035. MsgAction

@@ -24,7 +24,7 @@ public static class Kernel
 
     public static MapTypes MapTypes = new MapTypes(new MapType[0]);
 
-    public static ExperienceTable Experience = new ExperienceTable(new LevelExp[0]);
+    public static ExperienceTable Experience = new ExperienceTable(ExperienceTable.Curve());
 
     public static ItemTypeTable ItemTypes = new ItemTypeTable(new ItemType[0]);
 
@@ -33,7 +33,7 @@ public static class Kernel
 
     public static Magic.MagicTypeTable Magics = new Magic.MagicTypeTable(new Magic.MagicType[0]);
     public static Magic.MagicEffectTable MagicEffects = new Magic.MagicEffectTable(new());
-    public static Magic.ProficiencyTable Proficiencies = new Magic.ProficiencyTable(new (ushort, uint)[0]);
+    public static Magic.ProficiencyTable Proficiencies = new Magic.ProficiencyTable(Magic.ProficiencyTable.Curve());
     public static Magic.MagicTypeOpTable MagicOps =
         new Magic.MagicTypeOpTable(new (byte, byte, byte, Magic.MagicTypeOpTable.Operation, ushort[])[0]);
 
