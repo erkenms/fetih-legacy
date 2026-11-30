@@ -85,7 +85,7 @@ public sealed class ClientTextStore(WebConfiguration config)
                 switch (Path.GetFileName(target).ToLowerInvariant())
                 {
                     case "itemtype.dat":
-                        Dat(bytes, result, 0, ("Name", 1), ("Desc", 53));
+                        Dat(bytes, result, 0, ("Name", 1), ("Kind", 53), ("Desc", 54));
                         break;
                     case "magictype.dat":
                         Dat(bytes, result, 1, ("Name", 3));

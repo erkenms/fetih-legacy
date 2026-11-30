@@ -2,7 +2,7 @@ using System.Text;
 
 // client/text/: the client's Turkish text, UTF-8. ini/X.ini holds the [Section] and key=value
 // lines of the client's ini/X.ini that are text; ini/X.dat.ini the item (itemtype.dat: [ID]
-// Name, Desc) or skill (magictype.dat: [type] Name) names; monster.dat's [English] Name renames
+// Name, Kind, Desc) or skill (magictype.dat: [type] Name) names; monster.dat's [English] Name renames
 // that section, which the client finds by the name the server sends (monsters.json). " ;; note" ends a line's value and
 // isn't written ("Claude": not reviewed yet); a line noted "EN" isn't translated yet and the
 // client keeps its own. Where the client's value uses '~' for spaces,
@@ -22,7 +22,7 @@ static class ClientTexts {
                 throw new InvalidDataException($"client/text/{rel}: no {target} in the client");
             var texts = Read(path, rel);
             built[target] = Path.GetFileName(target).ToLowerInvariant() switch {
-                "itemtype.dat" => Dat(File.ReadAllBytes(source), texts, rel, 0, new() { ["Name"] = 1, ["Desc"] = 53 }),
+                "itemtype.dat" => Dat(File.ReadAllBytes(source), texts, rel, 0, new() { ["Name"] = 1, ["Kind"] = 53, ["Desc"] = 54 }),
                 "magictype.dat" => Dat(File.ReadAllBytes(source), texts, rel, 1, new() { ["Name"] = 3 }),
                 "monster.dat" => Sections(File.ReadAllBytes(source), texts, rel),
                 "userhelpinfo.dat" or "mapdestination.dat" =>

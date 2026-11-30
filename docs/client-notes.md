@@ -144,7 +144,7 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   size only, and its `Help/` pages. Its item icons and textures under the same IDs are other items.
 - **Turkish text** (2026-11-30): `client/text/` holds only our Turkish, UTF-8, as the text keys
   of the client's ini files (`ini/X.ini`) and of its TQ-ciphered or binary ones (`ini/X.dat.ini`:
-  item, skill and monster names, `UserHelpInfo`, `MapDestination`, `Achievement`, `Tips`); the build writes them into 5619's files in 1254 (`ClientTexts`). Seeded
+  item names, kinds and descriptions, skill and monster names, `UserHelpInfo`, `MapDestination`, `Achievement`, `Tips`); the build writes them into 5619's files in 1254 (`ClientTexts`). Seeded
   from fo_3105, minus what it changed besides text (effect names, shop items). ` ;; Claude`
   marks lines not reviewed yet, ` ;; EN` lines not translated (the client keeps its own).
   fo_3105 starts percents with `%` ("%10"); in strings the client may printf, write "yüzde 10".
