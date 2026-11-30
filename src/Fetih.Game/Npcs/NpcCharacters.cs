@@ -93,26 +93,42 @@ public sealed class NpcCharacters
         if (repeated.Count > 0)
             throw new InvalidDataException($"{path} lists these NPC IDs more than once: {string.Join(", ", repeated)}");
         foreach (var c in characters)
-        {
-            string problem =
-                c.NpcID == 0 ? "no id" :
-                string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > NpcCharacter.MaxName ? $"a name of 1 to {NpcCharacter.MaxName} letters" :
-                c.Name.IndexOfAny([',', ']', '~']) >= 0 ? "no comma, ] or ~ in the name" :
-                c.Look == 0 || c.MapID == 0 ? "a look and a map" :
-                c.Facing > 9 ? "facing 0-9" :
-                Empty(c.Greetings.First) ? "greetings.first" :
-                Empty(c.Greetings.Idle) ? "greetings.idle" :
-                c.Talk.Any(t => string.IsNullOrWhiteSpace(t.Ask) || string.IsNullOrWhiteSpace(t.Answer)) ? "an ask and an answer in each talk" :
-                null;
-            if (problem != null)
-                throw new InvalidDataException($"{Path.GetFileName(path)}: character {c.NpcID}: needs {problem}");
-        }
-        if (characters.Count > ushort.MaxValue / 10 - NpcCharacter.FirstLook)
-            throw new InvalidDataException($"{path}: too many characters for the client's looks");
+            if (Problem(c) is { } problem)
+                throw new InvalidDataException($"{Path.GetFileName(path)}: character {c.NpcID}: {problem}");
+        if (characters.Count > MaxCount)
+            throw new InvalidDataException($"{path}: more than {MaxCount} characters, the client's looks end there");
         return characters;
     }
 
+    // npc.ini types from 5000 on aren't read from npc.ini (Conquer.exe)
+    public const int MaxCount = 5000 - NpcCharacter.FirstLook;
+
+    // What one character lacks on its own; null when it's fine
+    public static string Problem(NpcCharacter c) =>
+        c.NpcID == 0 ? "needs an id" :
+        string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > NpcCharacter.MaxName ? $"needs a name of 1 to {NpcCharacter.MaxName} letters" :
+        c.Name.IndexOfAny([',', ']', '~']) >= 0 ? "no comma, ] or ~ in the name" :
+        c.Look == 0 || c.MapID == 0 ? "needs a look and a map" :
+        c.Facing > 9 ? "facing is 0-9" :
+        Empty(c.Greetings?.First) ? "needs greetings.first" :
+        Empty(c.Greetings?.Idle) ? "needs greetings.idle" :
+        (c.Talk ?? new()).Any(t => string.IsNullOrWhiteSpace(t.Ask) || string.IsNullOrWhiteSpace(t.Answer)) ? "needs an ask and an answer in each talk" :
+        null;
+
     private static bool Empty(List<string> lines) => lines == null || lines.Count == 0 || lines.Any(string.IsNullOrWhiteSpace);
+
+    // What a character lacks for the quests that name it
+    public static IEnumerable<string> Missing(NpcCharacter c, IReadOnlyCollection<Quests.Quest> quests)
+    {
+        if (quests.FirstOrDefault(q => q.Giver == c.NpcID) is { } given && Empty(c.Greetings?.Offer))
+            yield return $"gives quest {given.ID} but has no greetings.offer";
+        if (quests.FirstOrDefault(q => q.Giver == c.NpcID || q.Finisher == c.NpcID) is { } open && Empty(c.Greetings?.Open))
+            yield return $"gives or finishes quest {open.ID} but has no greetings.open";
+        var ids = quests.Select(q => q.ID).ToHashSet();
+        foreach (var t in c.Talk ?? new())
+            foreach (var id in new[] { t.After, t.Until }.Where(id => id != 0 && !ids.Contains(id)))
+                yield return $"talk names quest {id}, which doesn't exist";
+    }
 
     // Every NPC a quest names is a character with lines for each situation it can be in,
     // and small talk names quests that exist
@@ -123,15 +139,9 @@ public sealed class NpcCharacters
             var named = new[] { q.Giver, q.Finisher }.Concat(q.Steps.Where(s => s.Talk != null).Select(s => s.Talk.Value));
             if (named.FirstOrDefault(id => this.Find(id) == null) is var id && id != 0)
                 throw new InvalidDataException($"quest {q.ID}: NPC {id} isn't in characters.json, so it has nothing to say");
-            if (Empty(this.Find(q.Giver).Greetings.Offer))
-                throw new InvalidDataException($"characters.json: character {q.Giver} gives quest {q.ID} but has no greetings.offer");
-            foreach (var npc in new[] { q.Giver, q.Finisher }.Where(n => Empty(this.Find(n).Greetings.Open)))
-                throw new InvalidDataException($"characters.json: character {npc} gives or finishes quest {q.ID} but has no greetings.open");
         }
-        var ids = quests.Select(q => q.ID).ToHashSet();
-        foreach (var c in this.ByNpc.Values)
-            foreach (var t in c.Talk)
-                foreach (var id in new[] { t.After, t.Until }.Where(id => id != 0 && !ids.Contains(id)))
-                    throw new InvalidDataException($"characters.json: character {c.NpcID}: talk names quest {id}, which doesn't exist");
+        foreach (var c in this.All)
+            if (Missing(c, quests).FirstOrDefault() is { } problem)
+                throw new InvalidDataException($"characters.json: character {c.NpcID} {problem}");
     }
 }
