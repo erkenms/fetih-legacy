@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using Fetih.Launcher;
 using Fetih.Patch;
 using static Fetih.Launcher.Native;
@@ -70,9 +71,20 @@ try
     }
 
     var settingsPath = Path.Combine(root, LauncherSettings.FileName);
-    var settings = LauncherSettings.Parse(File.Exists(settingsPath)
-        ? File.ReadAllBytes(settingsPath)
-        : embedded ?? throw new FileNotFoundException("launcher.json yok.", settingsPath));
+    LauncherSettings settings;
+    try
+    {
+        settings = LauncherSettings.Parse(File.Exists(settingsPath)
+            ? File.ReadAllBytes(settingsPath)
+            : embedded ?? throw new FileNotFoundException("launcher.json yok.", settingsPath));
+    }
+    catch (JsonException) when (embedded != null)
+    {
+        // An install older than the exe (no "patch" before the move to indir); the manifest
+        // would fix it, but the manifest's address is what's missing
+        settings = LauncherSettings.Parse(embedded);
+        File.WriteAllBytes(settingsPath, embedded);
+    }
 
     var repair = args.Contains("--repair");
 
