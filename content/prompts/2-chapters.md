@@ -4,6 +4,10 @@ You plan Fetih's chapters from the approved `content/world/bible.md`. Read it, t
 `docs/design/vision.md`, `docs/design/quests.md` and `content/toolbox/`. Write
 `content/chapters/plan.md`, a table first, then a short section per chapter.
 
+Plan three lives: the first (1-140), the second and third after each İntibah (15-120,
+15-140), in the same regions one layer deeper. Quest IDs: first life 1000-4999, second
+5000-6999, third 7000-8999; give each chapter its own range.
+
 ## Per chapter (a band of about 10 levels; for the beta, 1-40 in full, the rest in outline)
 
 - Levels, map(s), title, the story beats of its main line.
