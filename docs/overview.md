@@ -6,6 +6,7 @@ Conquer Online server for the 5619 client.
 |---|---|
 | `src/` | Servers: `Fetih.Account` (login, `:9960`), `Fetih.Game` (world, `:5816`, RPC `:5817`), `Fetih.Web` (site and admin, `:5820`). Plus libraries and launcher. |
 | `data/` | Game content (items, monsters, NPCs, shops, drops, quests) |
+| `content/` | World, story and quest design by agents in stages ([README](../content/README.md)), and the generated toolbox |
 | `tests/` | .NET tests |
 | `client/`, `tools/build/` | Build the playable client with the launcher (`Fetih.Launcher`), web assets, patches |
 | `tools/Fetih.Studio/` | Local visual editor for `data/` (`:5830`, not deployed) |
