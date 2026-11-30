@@ -30,8 +30,8 @@ Data: [data/quests/ilk-dikis.json](../../data/quests/ilk-dikis.json). New NPCs o
 | 1043 | Pazartesiyi Sakla | Tan Dede | Leyla | 0.4 |
 | 1008 | Uyanık | Demir | Leyla | 0.5 |
 
-Shares: 11.4 of 11.25. A play-through taking the lowest-level open quest first has 3-5 open
-from level 1 to 9; at 10 the chapter runs out and chapter 2 opens.
+Shares: 11.4 of 11.25. A play-through taking the lowest-level open quest first, at 80% of the
+shares (doing everything ends at the band's end), has 3-5 open from 1 to 10, 2 once at 4.
 
 ## Assumptions
 
