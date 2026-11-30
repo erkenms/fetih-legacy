@@ -244,7 +244,7 @@ static class ClientBuild {
                     Directory.Delete(dir);
         }
 
-        Console.WriteLine($"{output}: {files.Count} files ({turkishImages} Turkish images, {added} added, {replaced} replaced, {deleted} deleted, " +
+        Console.WriteLine($"{output}: {files.Count} files ({turkishImages} from fo_3105, {added} added, {replaced} replaced, {deleted} deleted, " +
             $"{generated.Count} built, {patches.Count} byte patches, {itemTypeEdits.Count} itemtype edits, {flashBitmaps.Count} flash bitmaps, {texts.Count} Turkish text files, {signed.Count} signed again); {written} written, {stale} stale removed");
         return 0;
     }
@@ -252,6 +252,7 @@ static class ClientBuild {
     // fo_3105 draws the same images with Turkish text. Its item icons, textures and map tiles
     // stand for other items and places, so only these folders, and only images 5619 has
     // (loose or packed) at the same size. The client reads loose files before its .wdf packages.
+    // Its Help/ pages are the same pages in Turkish.
     static readonly string[] TurkishImageFolders = ["data/interface/", "data2/interface/", "data/main", "data/pic/", "c3/effect/"];
 
     static int TurkishImages(string source, string turkishClient, Dictionary<string, string> files) {
@@ -259,12 +260,14 @@ static class ClientBuild {
         var count = 0;
         foreach (var path in Directory.EnumerateFiles(turkishClient, "*", SearchOption.AllDirectories)) {
             var key = Relative(turkishClient, path);
-            if (!TurkishImageFolders.Any(f => key.StartsWith(f, StringComparison.OrdinalIgnoreCase))
-                || Path.GetExtension(key).ToLowerInvariant() is not (".dds" or ".bmp"))
+            var help = key.StartsWith("Help/", StringComparison.OrdinalIgnoreCase) && Path.GetExtension(key).ToLowerInvariant() is ".htm" or ".html";
+            if (!help && (!TurkishImageFolders.Any(f => key.StartsWith(f, StringComparison.OrdinalIgnoreCase))
+                || Path.GetExtension(key).ToLowerInvariant() is not (".dds" or ".bmp")))
                 continue;
             var turkish = File.ReadAllBytes(path);
             var old = original.Read(key);
-            if (old == null || old.AsSpan().SequenceEqual(turkish) || ImageSize(old) is not { } size || ImageSize(turkish) != size)
+            if (old == null || old.AsSpan().SequenceEqual(turkish)
+                || !help && (ImageSize(old) is not { } size || ImageSize(turkish) != size))
                 continue;
             files[key] = path;
             count++;

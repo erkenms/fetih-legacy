@@ -96,6 +96,22 @@ public sealed class ClientTextStore(WebConfiguration config)
                             if (line.StartsWith('[') && line.EndsWith(']'))
                                 result.TryAdd((line[1..^1], "Name"), line[1..^1]);
                         break;
+                    case "userhelpinfo.dat":
+                    case "mapdestination.dat":
+                        TqFileCipher.Decrypt(bytes);
+                        Ini(Gbk.GetString(bytes), result);
+                        break;
+                    case "achievement.dat":
+                        TqFileCipher.Decrypt(bytes);
+                        foreach (var fields in Gbk.GetString(bytes).Split("\r\n").Select(l => l.Split(' ')).Where(f => f.Length == 7))
+                        {
+                            result.TryAdd((fields[0], "Name"), fields[2].Replace('~', ' '));
+                            result.TryAdd((fields[0], "Desc"), fields[3].Replace('~', ' '));
+                        }
+                        break;
+                    case "tips.dat":
+                        Tips(bytes, result);
+                        break;
                     default:
                         Ini(Gbk.GetString(bytes), result);
                         break;
@@ -185,6 +201,23 @@ public sealed class ClientTextStore(WebConfiguration config)
             int eq = line.IndexOf('=');
             if (eq > 0)
                 result.TryAdd((section, line[..eq].Trim()), Spaces(line[(eq + 1)..].Trim()));
+        }
+    }
+
+    // Tips.dat as tools/build/ClientTexts.cs reads it: [group] Tip<n>
+    private static void Tips(byte[] data, Dictionary<(string, string), string> result)
+    {
+        int at = 40, groups = BitConverter.ToInt32(data, 36);
+        for (int g = 0; g < groups; g++)
+        {
+            int count = BitConverter.ToInt32(data, at);
+            at += 4;
+            for (int i = 0; i < count; i++)
+            {
+                int length = BitConverter.ToInt32(data, at);
+                result.TryAdd((g.ToString(), $"Tip{i}"), Gbk.GetString(data, at + 4, length).TrimEnd('\0'));
+                at += 4 + length;
+            }
         }
     }
 
