@@ -12,8 +12,9 @@ Write:
 
 ## Rules
 
-- Turkish player text in the bible's voice. Name at most 24 characters, summary one
-  sentence, text at most 600 characters. Tell the player where to go and why.
+- Turkish player text, plain and short, in the bible's writing guide. Name at most 24
+  characters, summary one sentence that says what to do and where, text at most 300
+  characters. A player who reads only the summary must still know where to go.
 - One-time quests. Up to 7 kill counters a quest; kill counts that take minutes, not hours.
 - Shares add up to the plan's budget (± 5%). At every point 4-5 quests are open.
 - Quest IDs from the plan's range for this chapter; new NPC and monster IDs likewise.

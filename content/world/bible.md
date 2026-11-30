@@ -7,11 +7,14 @@ user's notes.
 
 - The cities and their order stay: İkizşehir (start), Anka Kalesi, Maymunşehir, Çöl Şehri,
   Kuşadası, then Gizemli Kale. Players remember them; the story gives them new meaning.
-- Some classic NPCs stay where players expect them (list below, to confirm).
+- Classic NPCs stay where players expect them (list below).
 - Not dark. Conquer is bright and colourful; the mood is wonder with a little unease.
 - Reincarnation is called İntibah in the game. Two of them, at 120, back to level 15, so
   every life needs its own quests.
-- A two-sided faction war like Arz and Lodos may come later; the story leaves room for it.
+- No player factions: the game has clans and guilds already. The two groups below are
+  story only.
+- Simple first. Most players won't read lore: the main line must make sense in one line
+  per quest, and depth is there for those who look, never required.
 
 ## The world
 
@@ -35,12 +38,12 @@ Open mysteries the story pays off slowly: what the Dreamer is; whether waking it
 world or frees it; who the Kayıp Çocuk (lost child) seen in everyone's dreams is; why the
 apes never dream; what lies past the edge the Kuşadası sailors reach.
 
-## Factions
+## Groups
 
-- **Ninni Ocağı** (the Lullaby Hearth): keeps the Dreamer asleep with songs, rituals and
-  sometimes people who never come back. Kind, tired, certain they're right.
-- **Şafak Yolu** (the Dawn Path): wants the Dreamer awake, believing the world will be truer
-  and its people free. Young, brave, careless. These two are the future player sides.
+- **Ninni Ocağı** (the Lullaby Hearth): keeps the Dreamer asleep with songs and rituals.
+  Kind, tired, sure they're right.
+- **Şafak Yolu** (the Dawn Path): wants the Dreamer awake, believing the world will be truer.
+  Young, brave, careless. They disagree; the player helps both and judges for themselves.
 - **Kâtipler Meclisi** (the Scribes' Council) in İkizşehir: wants to understand before
   anyone decides anything. The player's first employer.
 - **Maymun boyları** (the ape clans) of Maymunşehir: they don't dream, so the Kıpırtı
@@ -102,7 +105,7 @@ Look: from `content/toolbox/npc-looks.md`. Names are Turkish; translations come 
 | Hayalet Usta | 7 | 1001 | Ghost who has been awake for a thousand years; the deep lore |
 | Kapı Bekçisi | 611 | 1001 | The Dreamer's door guardian; the last test of the first life |
 
-Classic NPCs to keep, to confirm: the Conductresses (travel), Warehousemen, Artisan Wind
+Classic NPCs that stay: the Conductresses (travel), Warehousemen, Artisan Wind
 (upgrades), the class masters (Trojan Star, Warrior God, Archer God, Taoist Star/Moon),
 Celestine (İntibah), each city's Pharmacist, Blacksmith and Armorer, the Market. They keep
 their jobs and places; the story can give them a line or two.
@@ -112,7 +115,7 @@ their jobs and places; the story can give them a line or two.
 **First life (1-140).** *Uyanmak.*
 - 1-10: İkizşehir. The repeating farm day; Kaptan Demir and Kâtibe Leyla; the player sees
   their first seam. Ends with the player recognised as uyanık.
-- 10-20: the plains' ghosts; both factions court the player; Tan Dede's lost day.
+- 10-20: the plains' ghosts; Ninni Ocağı and Şafak Yolu both ask for help; Tan Dede's lost day.
 - 20-30: the road to Anka Kalesi; the first real kâbus; the Kayıp Çocuk appears.
 - 30-40: the forest that remembers; Prenses Ayla; ends with a nightmare pocket (first
   dungeon) and the first hint that someone is tearing the dream on purpose.
@@ -127,23 +130,25 @@ their jobs and places; the story can give them a line or two.
 
 **Second life (15-120).** *Derinde.* After the first İntibah the player sees the same
 cities one layer deeper: the same people with different dreams, what the first layer hid.
-The factions' war turns open here.
 
 **Third life (15-140).** *Dipte.* The deepest layer, close to the Dreamer itself. Ends
-with the answer to what the Dreamer is, and a choice that the two factions will fight over.
+with the answer to what the Dreamer is.
 
 ## Writing guide
 
+- Plain words, short sentences. An NPC says one to three sentences, then the task. No
+  poetry, no long speeches, no lore dumps.
+- Each quest's first sentence says what to do and where; the story is the second sentence.
+  A player who reads nothing else still knows where to go.
 - Voice: warm, curious, a little playful. Wonder first, unease second, never despair.
 - NPCs speak like people from their city: İkizşehir busy and friendly, Anka Kalesi
   formal, Maymunşehir boastful, Çöl Şehri dry, Kuşadası salty.
 - Every quest tells the player where to go and why in its first lines.
-- Strange things are shown, not explained: one odd detail beats a paragraph of lore.
+- Strange things are shown, not explained: one odd detail beats a paragraph of lore. Deeper
+  lore lives in optional side quests and item text, never in the main line's way.
 - Names: Turkish, any letters. No real religions, no copied places or characters.
 - Avoid: gore, cruelty, cynicism, long lore dumps, "kill 100" without a reason.
 
 ## Open
 
-- Confirm the classic NPC list.
 - Lives two and three: shorter than the first? (A suggestion: about half its quest time.)
-- When the faction choice happens (suggestion: at 70, Çöl Şehri) and what it changes.
