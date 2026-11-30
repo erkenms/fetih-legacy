@@ -696,8 +696,13 @@ details > .scroll {
   font: bold 13px 'Trebuchet MS', Tahoma, sans-serif;
   color: #f5dfa3;
   text-shadow: 1px 1px 0 #000;
-  border-left: 1px solid rgb(255 200 150 / 16%);
-  border-right: 1px solid rgb(0 0 0 / 55%);
+  border-left: 1px solid rgb(255 200 150 / 35%);
+  border-right: 2px solid #000;
+  box-shadow: inset 1px 0 0 rgb(0 0 0 / 45%);
+}
+
+.site-menu a:last-child {
+  border-right: 0;
 }
 
 .site-menu a:hover {
