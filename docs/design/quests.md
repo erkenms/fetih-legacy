@@ -1,70 +1,71 @@
 # Quests
 
-Steps 1 and 2 of the order are built (`src/Fetih.Game/Quests/`). How the client's quest window and its packets work: the study in
-[issue 106](https://github.com/erkenms/fetih/issues/106). This page replaces its model: there,
-quest text came from the client's ini and behaviour from C# dialogs. Here both come from
-our data, so agents can write quests without code.
+Quests and the people who give them are data, so agents write them without code. The
+server plays them (`src/Fetih.Game/Quests/`, `Npcs/Conversation.cs`); the client build
+writes `ini/Questinfo.ini` (quest window, tracker, "!"/"?", auto-walk) and our looks in
+`ini/npc.ini` from the same files. Packets: [issue 106](https://github.com/erkenms/fetih/issues/106).
+Fixed engine lines are in `Quests/Lines.cs`. Every quest is one-time.
 
-## Shape
-
-- Quests are data: `data/quests/<chapter>.json` as `{"quests": [...]}`, written by people or agents, checked by a
-  validator in Studio.
-- The server plays the data. The client build writes `ini/Questinfo.ini` from the same data
-  (plain text), like `levexp.dat`, so the quest window, tracker, "!"/"?" over NPCs and
-  auto-walk show our quests. The client's 486 quests go.
-- No C# per quest. A step can name a handler for what data can't say (a weapon trial, an
-  instance); those stay few.
-
-## A quest
+## Characters: `data/characters.json`
 
 ```json
-{ "id": 1001, "chapter": "twin-city", "name": "Rats in the Granary",
-  "level": 8, "levels": [6, 14], "after": [1000], "classes": [],
-  "giver": 2001, "finisher": 4,
-  "summary": "The Captain wants the granary cleared.", "text": "...",
-  "steps": [
-    { "talk": 4 },
-    { "kill": { "monsters": [1, 2], "map": 1002, "count": 20 } },
-    { "collect": { "item": 711000, "count": 5, "from": [1], "chance": 30 } },
-    { "reach": { "map": 1002, "x": 300, "y": 280 } },
-    { "handler": "WeaponTrial" } ],
-  "reward": { "share": 0.35, "items": [], "silver": 0 } }
+{ "id": 1010, "name": "Kaptan Demir", "look": 39, "map": 1002, "x": 440, "y": 372,
+  "facing": 0, "role": 2, "face": 0,
+  "greetings": {
+    "first": ["Yeni misin? İyi. Burada işe yarayan birine hep ihtiyaç var."],
+    "offer": ["Tam seni arıyordum. İş var.", "Nöbet uzun, iş çok. Bir el atar mısın?"],
+    "open":  ["Hâlâ burada mısın? İş bekliyor.", "Ne oldu, bitti mi?"],
+    "idle":  ["Şehir sakin. Şimdilik.", "Yine sen! Bugünlük bir işim yok."] },
+  "talk": [ { "ask": "Ne yapıyorsun burada?", "answer": "Kapıyı tutuyorum.", "after": 1000, "until": 1008 } ] }
 ```
 
-- Step n keeps its progress in counter n; steps can be done in any order. Collect, reach
-  and handler steps fail the load until they're built.
-- `kill` is a server counter: `[chk_quest id,n,1,count]` in the ini, MsgTaskDetailInfo
-  counter n (at most 7). It counts only while the quest is accepted.
-- `collect` drops a quest item only while the quest is accepted; the client counts it
-  (`[chk_item]`). Abandoning takes the items.
-- `talk` is a plain `[npc ...]` link, done when that NPC is spoken to.
-- An NPC lists the quests it gives and finishes before its own dialog ("Something else"
-  goes on to it). The quest window's Accept takes a quest anywhere; Abandon drops it.
-- `share` is experience as a share of a level at the quest's `level`, so the curve can
-  change without touching quests.
-- Every quest is one-time. No dailies.
+- Every NPC line is data; the engine only words the player's options (`Quests/Lines.cs`).
+  A missing line is a load error, never a generic sentence.
+- Greeting, one line at random for the situation: `first` meeting (remembered per
+  player), else `open` (a quest it gave or finishes is open or ready), `offer` (a quest
+  to take), `idle` (nothing to give). `first` and `idle` always; `offer` for givers,
+  `open` for givers and finishers. Then its quests ("(sürüyor)", "(bitti)"), the small
+  talk that fits (after quest `after` is done, until `until` is), and a classic NPC's
+  shop, warehouse (`role` 3) or teleport, which stay by ID. A classic NPC with nothing
+  to say after the first meeting goes straight to its service.
+- Name at most 15 letters, over its head and in the quest window: the build copies
+  npc.ini's `NpcType<look>` as `NpcType2000+` (in ID order) under the name; rebuild the
+  client after adding one. Every NPC a quest names is here, not in `npcs.json`.
 
-## Validator
+## A quest: `data/quests/<chapter>.json`
 
-- NPCs, maps, monsters and items exist; monsters are within the band.
-- Each band's shares add up to its levels ÷ 0.8.
-- 4-5 quests are open at once at every point of a band, not one line.
-- At most 7 counters; names and text fit the window.
+Every field and step: [sample.json](../../data/quests/sample.json) (checked, never played).
 
-## State
+```json
+{ "id": 1001, "chapter": "ilk-dikis", "line": "main", "name": "Kâtibe Leyla",
+  "level": 2, "levels": [1, 15], "after": [1000], "classes": [],
+  "giver": 1010, "finisher": 1011,
+  "summary": "Kaptan'ın yanındaki Kâtibe Leyla ile konuş.", "text": "...",
+  "accept": "Leyla hemen yanımda.", "progress": "Leyla şurada, iki adım ötede.",
+  "done": "Seni Kaptan mı gönderdi? Gel, otur.",
+  "steps": [ { "talk": 1011 } ],
+  "reward": { "share": 0.3, "items": [], "silver": 0 } }
+```
 
-The `task` table from the study: status, counters 1-7, accepted and end times, per
-character. No row is "not accepted".
+- `line`: `main` or `side`, the window's tabs "Ana Hikâye" and "Yan Görevler".
+- The giver tells `text` once and says `accept` on accepting; the window carries
+  `summary` and the steps. `progress`: giver or finisher while it's open; `done`: the
+  finisher on turn-in. All four are required.
+- Steps, any order, at most 7. Step n is counter n (MsgTaskDetailInfo, `[chk_quest id,n,1,target]`):
+  - `talk`: done when that NPC is spoken to; it says `say` (required). A talk to the
+    finisher is the turn-in itself: it starts done and needs no `say`.
+  - `kill`: `{monsters, map (0 any), count}`, counted only while accepted.
+  - `collect`: `{item, name, count, from, map, chance}`: drops from `from` (chance % a
+    kill) only while accepted and short. The client counts it (`[chk_item]`); turn-in
+    takes the items, abandoning takes them all.
+  - `reach`: `{map, x, y, name, range}`: done within `range` cells (3).
+- The quest window's Accept takes a quest anywhere; Abandon drops it.
+- `share`: experience as a share of a level at `level`, so the curve can change.
+- Load fails, with the file and quest, on an unknown NPC, monster, map, item or `after`.
+- Not yet: `handler` steps (a weapon trial, a dungeon); the Studio validator (bands'
+  shares, 4-5 open quests); Studio doesn't edit or draw `characters.json`.
 
-## Order
+## Not tried in the real client
 
-1. Packets, `task` table, engine with `talk` and `kill`.
-2. `Questinfo.ini` from the data in the client build.
-3. `collect`, `reach`, handlers; the validator.
-4. The toolbox export for agents, then the first chapter (1-40).
-
-## Open
-
-- Tab names (`[TaskType]`): one tab per chapter, named by its slug for now.
-- Not tried in the real client: the window, tracker, "!"/"?" marks and counters with our
-  Questinfo.ini, and whether the client reads BeginNpcId's name and city fields.
+Names from our npc.ini looks; "?" from talk counters; `[item_t]`, `[map]` links;
+`Prequest` with several IDs meaning all of them; whether BeginNpcId's city field shows.

@@ -6,7 +6,8 @@ bible, the plan's section for this chapter, `docs/design/quests.md` (the data fo
 
 Write:
 - `data/quests/<chapter>.json`: every quest of the chapter, in the format of quests.md.
-- The NPCs, spawns and monster types the plan says this chapter needs, in `data/`.
+- The chapter's characters in `data/characters.json` (name, look, place, greetings for
+  each situation, small talk), and the spawns and monster types the plan says it needs.
 - `content/chapters/<chapter>.md`: the quest list in play order (ID, name, giver, steps
   in one line, share), the budget sum, and every assumption you made.
 
@@ -15,7 +16,9 @@ Write:
 - Turkish player text, plain and short, in the bible's writing guide. Name at most 24
   characters, summary one sentence that says what to do and where, text at most 300
   characters. A player who reads only the summary must still know where to go.
-- One-time quests. Up to 7 kill counters a quest; kill counts that take minutes, not hours.
+- One-time quests, up to 7 steps: talk, kill, collect, reach. Counts that take minutes,
+  not hours. Every NPC line is yours: each quest's `accept`, `progress`, `done`, each
+  talk step's `say`, in the speaker's voice. The engine has none to fall back on.
 - Shares add up to the plan's budget (± 5%). At every point 4-5 quests are open.
 - Quest IDs from the plan's range for this chapter; new NPC and monster IDs likewise.
 - Only toolbox maps, looks and items, or new types on existing looks.
