@@ -10,6 +10,7 @@
 //   all [--maps all|ids]           Build client, assets, and patch
 //   decrypt <file>                 Decrypt an RSA-signed client .dat file to stdout
 //   extract <client> <path> [dest] Copy one client file (loose or .wdf), or convert to .png
+//   toolbox                        Write content/toolbox/ from the assets and data/
 //
 // Paths:
 //   --base <dir>       Base 5619 client (default: _CLIENT/co_5619)
@@ -40,6 +41,7 @@
 #:property PublishAot=false
 #:property Nullable=enable
 #:include ClientBuild.cs
+#:include ToolboxBuild.cs
 #:include AssetsBuild.cs
 #:include PatchBuild.cs
 #:include LauncherBuild.cs
@@ -184,6 +186,9 @@ switch (command)
             return assetsExit;
         return PatchBuild.Run(root, outDir, patchDir, keepVersions);
 
+    case "toolbox":
+        return ToolboxBuild.Run(assetsDir, dataDir, outDir, Path.Combine(root, "content", "toolbox"));
+
     default:
         return Fail($"Unknown command '{command}'. Run with --help for usage.");
 }
@@ -206,6 +211,7 @@ static void PrintUsage()
           all [--maps all|ids]           Build client, assets, and patch
           decrypt <file>                 Decrypt an RSA-signed client .dat file to stdout
           extract <client> <path> [dest] Copy one client file, or convert to .png
+          toolbox                        Write content/toolbox/ from the assets and data/
 
         Options:
           --base <dir>                   Base 5619 client (default: .local/client/co_5619)
