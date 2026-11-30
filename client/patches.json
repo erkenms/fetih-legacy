@@ -105,27 +105,62 @@
     "offset": "0x240",
     "original": "2a a3 45 00",
     "patched": "00 a4 45 00",
-    "reason": "Follow the screen (1 of 4): .text's virtual size grows over the rest of its raw bytes, zeros from VA 0x85b32a, for 2 of 4."
+    "reason": "Full screen (1 of 9): room for code, .text's virtual size grows over the rest of its raw bytes, zeros from VA 0x85b32a."
   },
   {
     "file": "Conquer.exe",
     "offset": "0x45a730",
-    "original": "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
-    "patched": "2d 21 01 00 00 0f 84 29 cb cb ff 83 7d 08 7e 0f 85 32 cb cb ff 6a 14 6a 01 ff 15 48 98 86 00 50 6a 00 ff 15 48 98 86 00 50 6a 00 6a 00 6a 00 ff 76 20 ff 15 30 99 86 00 8b ce e9 f5 ca cb ff",
-    "reason": "Follow the screen (2 of 4): at VA 0x85b330, WM_EXITSIZEMOVE goes on as before; WM_DISPLAYCHANGE (a new resolution or scale) first sets the main window to 0,0 at GetSystemMetrics' screen, then takes the same path, which in a window on the desktop (FullScrType 1) applies the mode at the window's size."
+    "original": "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+    "patched": "33 ff 6a 04 8d 85 54 ff ff ff e9 4c e4 d5 ff 6a 00 ff 15 48 98 86 00 89 45 08 6a 01 ff 15 48 98 86 00 89 45 0c ff 75 10 ff 75 0c ff 75 08 e8 1e 78 bc ff 8b c8 e8 f1 2f e0 ff 8b 75 08 6a 01 ff 75 0c 8b cb e9 23 e4 d5 ff 51 81 ec 9c 00 00 00 c7 44 24 24 9c 00 00 00 54 6a ff 6a 00 ff 15 8c 99 86 00 8b 54 24 6c 8b 44 24 70 81 c4 9c 00 00 00 59 ff 74 24 04 6a 00 50 52 e8 4e e2 d5 ff c2 04 00 2d 21 01 00 00 0f 84 a7 ca cb ff 83 7d 08 7e 0f 85 b0 ca cb ff 8b 0d 78 df 97 00 85 c9 74 22 ff b1 0c a8 25 00 83 a1 0c a8 25 00 00 6a 00 83 c1 58 e8 91 ff ff ff a1 78 df 97 00 8f 80 0c a8 25 00 e9 7f ca cb ff",
+    "reason": "Full screen (2 of 9): code at VA 0x85b330 (3), 0x85b33f (4), 0x85b379 (the display's current mode from EnumDisplaySettings, applied full screen: 5, 6) and 0x85b3b2 (6)."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1b8b82",
+    "original": "33 ff 57 8d 85 54 ff ff ff",
+    "patched": "e9 a9 1b 2a 00 90 90 90 90",
+    "reason": "Full screen (3 of 9): the full screen ChangeDisplaySettings (VA 0x5b978f) gets CDS_FULLSCREEN instead of 0, so Windows puts the desktop's own mode back when the game exits. It's always the display's current mode, so nothing visibly changes."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1b8b95",
+    "original": "6a 01 ff 75 0c 8b cb",
+    "patched": "e9 a5 1b 2a 00 90 90",
+    "reason": "Full screen (4 of 9): right after it (VA 0x5b9795), the size becomes the screen as the game sees it (GetSystemMetrics) for the window, the drawing and the layout, and goes into the setup object again (VA 0x65e35b, which the UI is placed by; SetMode stored the mode's size there before the change): the game isn't DPI-aware, so a scaled desktop's mode is bigger than its screen."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1bc910",
+    "original": "83 bd d0 fe ff ff 00 7c 1c 83 bd d0 fe ff ff 04 7f 13 6a 01 ff b5 d0 fe ff ff 8b 8d 9c fc ff ff e8 a7 c3 ff ff",
+    "patched": "8b 8d 9c fc ff ff 6a 01 e8 5c de 29 00 e9 13 00 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90",
+    "reason": "Full screen (5 of 9): on start (VA 0x5bd510) the client applies full screen at the display's current mode instead of ini/GameSetUp.ini's [ScreenMode], so no edit there (or play.exe's) gets in the way. The ini still gets the result written back."
   },
   {
     "file": "Conquer.exe",
     "offset": "0x11725d",
     "original": "2d 21 01 00 00 75 13",
-    "patched": "e9 ce 34 34 00 90 90",
-    "reason": "Follow the screen (3 of 4): the main window's procedure (VA 0x517e31), where it tells WM_EXITSIZEMOVE (VA 0x517e5d), jumps to 2 of 4."
+    "patched": "e9 50 35 34 00 90 90",
+    "reason": "Full screen (6 of 9): the main window's procedure (VA 0x517e31), where it tells WM_EXITSIZEMOVE, goes on to the code for WM_DISPLAYCHANGE (a new resolution or scale): full screen again at the current mode, with the login frame (SetMode's [ebx+0x25a7b4]) hidden from it for the call so the login's title strip stays away."
   },
   {
     "file": "Conquer.exe",
-    "offset": "0x1b8a9d",
-    "original": "77",
-    "patched": "eb",
-    "reason": "Follow the screen (4 of 4): applying a window on the desktop (VA 0x5b969d) sets the display's current mode instead of the one the client started on, which on a new monitor would be the old one's."
+    "offset": "0x1b8a19",
+    "original": "75 20",
+    "patched": "eb 20",
+    "reason": "Full screen (7 of 9): applying a mode (VA 0x5b9619) no longer stops when the game's size and type already match: from 100% to 150% the mode stays the same while the game's screen shrinks."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1b1f47",
+    "original": "ff 15 54 98 86 00",
+    "patched": "83 c4 08 90 90 90",
+    "reason": "Full screen (8 of 9): on exit (VA 0x5b2b47) the game doesn't set the mode it started on, which after a resolution change would be the old one; CDS_FULLSCREEN has Windows put the desktop back."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1b31ed",
+    "original": "ff 15 54 98 86 00",
+    "patched": "83 c4 08 90 90 90",
+    "reason": "Full screen (9 of 9): the same on the other exit path (VA 0x5b3ded)."
   }
 ]

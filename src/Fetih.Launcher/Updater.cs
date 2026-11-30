@@ -202,11 +202,6 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
         var exe = SyncPlan.FullPath(root, _manifest.Start);
         try
         {
-            // The whole screen as the game sees it, on the desktop's own mode: no display mode
-            // change, and Windows scales it like any app that isn't DPI-aware. Every start, so a
-            // new monitor or scale is picked up.
-            var (width, height) = GameScreen();
-            GameSetUp.WriteScreen(this.GameSetUpPath, new ScreenMode(width, height, FullScreen: false));
             UnmarkDpiAware(exe);
             Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = root });
             return true;

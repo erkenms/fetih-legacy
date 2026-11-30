@@ -17,39 +17,6 @@ public static class GameSetUp
         ini.Set("GameMode", "GameModeRecord", "1");
         ini.Save(iniPath);
     }
-
-    public static ScreenMode ReadScreen(string iniPath)
-    {
-        var ini = IniText.Load(iniPath);
-        int Int(string key, int fallback) => int.TryParse(ini.Get("ScreenMode", key), out var v) ? v : fallback;
-        var fullType = Int("FullScrType", 1);
-        return Int("ScreenModeRecord", 2) switch
-        {
-            0 => new(800, 600, false),
-            1 => new(800, 600, true),
-            2 => new(1024, 768, false),
-            3 => new(1024, 768, true),
-            _ => new(Int("ScrWidth", 1024), Int("ScrHeight", 768), fullType == ScreenMode.FullScreenType),
-        };
-    }
-
-    // Record 4 is the client's own "custom": it takes ScrWidth, ScrHeight and FullScrType as written
-    public static void WriteScreen(string iniPath, ScreenMode mode)
-    {
-        var ini = IniText.Load(iniPath);
-        ini.Set("ScreenMode", "ScreenModeRecord", "4");
-        ini.Set("ScreenMode", "ScrWidth", mode.Width.ToString());
-        ini.Set("ScreenMode", "ScrHeight", mode.Height.ToString());
-        ini.Set("ScreenMode", "FullScrType", (mode.FullScreen ? ScreenMode.FullScreenType : 1 - ScreenMode.FullScreenType).ToString());
-        ini.Save(iniPath);
-    }
-}
-
-public readonly record struct ScreenMode(int Width, int Height, bool FullScreen)
-{
-    // FullScrType that means full screen (the client changes the display mode); 1 is a window
-    // on the desktop's mode. Records 0 and 2 set 1, 1 and 3 set 0.
-    public const int FullScreenType = 0;
 }
 
 // Lines kept as they are, CRLF and all; values matched by section and key, ignoring case

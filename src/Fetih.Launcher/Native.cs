@@ -237,27 +237,6 @@ static unsafe partial class Native
     [LibraryImport("ole32.dll")]
     public static partial int CoCreateInstance(Guid* clsid, nint outer, uint context, Guid* iid, nint* obj);
 
-    [LibraryImport("user32.dll")]
-    public static partial nint SetThreadDpiAwarenessContext(nint context);
-
-    const nint DPI_AWARENESS_CONTEXT_UNAWARE = -1;
-
-    // The screen as Conquer.exe sees it: it isn't DPI-aware, so Windows hands it the size
-    // divided by the scale (2560 at 150% → 1707). Asked as an unaware thread, since the system
-    // DPI stays the one from sign-in when the scale changes.
-    public static (int Width, int Height) GameScreen()
-    {
-        var old = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_UNAWARE);
-        try
-        {
-            return (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
-        }
-        finally
-        {
-            SetThreadDpiAwarenessContext(old);
-        }
-    }
-
     public static uint Rgb(int r, int g, int b) => (uint)(r | (g << 8) | (b << 16));
 
     public static int LowWord(nint l) => (short)(l & 0xFFFF);

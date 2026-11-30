@@ -42,13 +42,17 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   `FullScrType` as written. Applying (VA 0x5b95fd): `FullScrType` 0 changes the display mode
   to the size, 1 puts back the desktop's mode from the client's start and moves the window to
   0,0 at the size. Missing keys default to 2 (0 when the desktop is under 1024×768). In a
-  window, `WM_EXITSIZEMOVE` (VA 0x517dbe) applies the mode again at the window's size;
-  `patches.json` sends `WM_DISPLAYCHANGE` there too, after sizing the window to the screen.
+  window, `WM_EXITSIZEMOVE` (VA 0x517dbe) applies the mode again at the window's size, and
+  that also puts back the login's title strip and the game below it (VA 0x5b96f4). A window
+  over the desktop never looks full screen; `FullScrType` 0 does, the login included.
+  `patches.json` replaces the start's record with full screen at the current mode.
   The login and the game are one window: on start (VA 0x5bd530) the client applies the record
   and lays it out as 800×600 or 1024×768 by whether the mode is at least 1024×768 (VA 0x5ac200);
   nothing re-applies it after login. Applying a record, at start or from the setup window
   (VA 0x5d8d10), writes it back to the ini (VA 0x65e0f9). `Conquer.exe` isn't DPI-aware: at
-  150% a 2560 screen is 1707 to it. Marked DPI-aware it draws tiny and asks for small fonts.
+  150% a 2560 screen is 1707 to it. It needs 96 DPI: its windows are dialogs laid out by
+  the system DPI over pixel art, so marked DPI-aware the controls slide off the art (hence
+  StrRes 10407, "use small fonts").
 - **play.exe** (2026-11-27): its high quality button writes `[GameMode] HighTimes` + 1 and
   `GameModeRecord=1` (normal 0, low 2); `Conquer.exe` reads only `GameModeRecord`. The client
   restarts itself (message 85 with 4, VA 0x5d7e93) by `ShellExecute` of `%s/play.exe`;

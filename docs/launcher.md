@@ -30,11 +30,12 @@ installs the game, keeps it in line with the server's manifest and starts it.
   Player-owned files (`PlayerOwnedFiles`) are fetched only when missing; files go only when the
   previous manifest had them. Then Oyna starts the manifest's `start` (`Conquer.exe`).
 - Every start asks for the manifest quietly for about 30 s before the "Sunucuya ulaşılamadı" box.
-- First sync: `ini/GameSetUp.ini` gets high quality, as `play.exe` set it. Every Oyna writes
-  `[ScreenMode]` record 4 at the whole screen as the game sees it, on the desktop's mode
-  (`FullScrType` 1: [client-notes.md](client-notes.md)), so no display mode change and Windows
-  scales it. A new resolution or scale while it runs resizes it (`client/patches.json`). There's no size to choose: the game's resolution buttons are moved out of its
-  setup window (`client/ini.json`) and Ayarlar only repairs files.
+- First sync: `ini/GameSetUp.ini` gets high quality, as `play.exe` set it. The screen is the
+  client's own business (`client/patches.json`): always full screen at the display's current
+  mode, whatever `[ScreenMode]` says, and again on a new resolution or scale. The game isn't
+  DPI-aware (its dialogs come apart above 96 DPI), so it sees the screen after Windows'
+  scaling. The game's resolution buttons are moved out of its setup window (`client/ini.json`)
+  and Ayarlar only repairs files.
 - `Conquer.exe`'s own restart runs `Fetih.exe`, it opens no web page on exit and doesn't ask
   for small fonts (`client/patches.json`).
 - Ayarlar opens while syncing.

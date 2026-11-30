@@ -241,30 +241,10 @@ public sealed class GameSetUpTests : IDisposable
     }
 
     [Fact]
-    public void ScreenTouchesOnlyItsKeys()
-    {
-        File.WriteAllText(_path, Base5619);
-        GameSetUp.WriteScreen(_path, new ScreenMode(1707, 960, FullScreen: true));
-        Assert.Equal(
-            Base5619.Replace("ScreenModeRecord=2", "ScreenModeRecord=4").Replace("ScrWidth=1024", "ScrWidth=1707").Replace("ScrHeight=768", "ScrHeight=960").Replace("FullScrType=1", "FullScrType=0"),
-            File.ReadAllText(_path));
-        Assert.Equal(new ScreenMode(1707, 960, true), GameSetUp.ReadScreen(_path));
-    }
-
-    [Fact]
     public void MissingKeysGoIntoTheirSection()
     {
-        File.WriteAllText(_path, "[ScreenMode]\nScrWidth=800\n\n[Group]\nGroupRecord=3\n");
-        GameSetUp.WriteScreen(_path, new ScreenMode(1280, 720, FullScreen: false));
-        Assert.Equal(
-            "[ScreenMode]\nScrWidth=1280\nScreenModeRecord=4\nScrHeight=720\nFullScrType=1\n\n[Group]\nGroupRecord=3\n",
-            File.ReadAllText(_path));
-    }
-
-    [Fact]
-    public void ReadsTheClientsOwnRecords()
-    {
-        File.WriteAllText(_path, "[ScreenMode]\r\nScreenModeRecord=1\r\n");
-        Assert.Equal(new ScreenMode(800, 600, true), GameSetUp.ReadScreen(_path));
+        File.WriteAllText(_path, "[GameMode]\nLowTimes=0\n\n[Group]\nGroupRecord=3\n");
+        GameSetUp.SetHighQuality(_path);
+        Assert.Equal("[GameMode]\nLowTimes=0\nHighTimes=1\nGameModeRecord=1\n\n[Group]\nGroupRecord=3\n", File.ReadAllText(_path));
     }
 }
