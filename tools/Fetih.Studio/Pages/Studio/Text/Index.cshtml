@@ -1,0 +1,94 @@
+@page
+@model Fetih.Web.Pages.Studio.Text.IndexModel
+@using Fetih.Web.Features.ClientText
+@{
+    ViewData["Title"] = "İstemci yazıları (client/text)";
+}
+
+@if (Model.StudioReadOnly)
+{
+    <div class="alert inline">Stüdyo salt okunur modda; değişiklikler kaydedilemez.</div>
+}
+
+<panel title="İstemci yazıları (client/text)" icon="2000234">
+    @if (Model.Error != null)
+    {
+        <div class="alert inline">@Model.Error</div>
+    }
+    <form method="get" class="form-row">
+        <div>
+            <label for="dosya">Dosya</label>
+            <select id="dosya" name="dosya" onchange="this.form.submit()">
+                @foreach (var f in Model.FileList)
+                {
+                    <option value="@f.Name" selected="@(f.Name == Model.File)">@f.Name@(f.Claude > 0 ? $" · {f.Claude} Claude" : "")@(f.English > 0 ? $" · {f.English} EN" : "")</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label for="goster">Göster</label>
+            <select id="goster" name="goster" onchange="this.form.submit()">
+                <option value="" selected="@(Model.Show == "")">Hepsi</option>
+                <option value="Claude" selected="@(Model.Show == "Claude")">Claude çevirdi, bakılmadı</option>
+                <option value="EN" selected="@(Model.Show == "EN")">Çevrilmedi</option>
+                <option value="fo" selected="@(Model.Show == "fo")">Diğerleri</option>
+            </select>
+        </div>
+        <div><label for="q">Ara</label><input id="q" type="search" name="q" value="@Model.Query"></div>
+        <button>Ara</button>
+    </form>
+
+    <form method="post" asp-page-handler="Save" asp-route-dosya="@Model.File" asp-route-goster="@Model.Show" asp-route-q="@Model.Query" asp-route-sayfa="@Model.PageNo">
+        <input type="hidden" name="Hash" value="@Model.Hash">
+        <div class="buttons" style="margin: 6px 0; justify-content: flex-start;">
+            <button disabled="@Model.StudioReadOnly">Kaydet</button>
+            <span class="muted">@Model.Total satır. Değiştirdiğin ya da "Tamam" dediğin satırın işareti kalkar.</span>
+        </div>
+        <div class="scroll">
+            <table class="grid edit-grid">
+                <thead>
+                <tr><th>Anahtar</th><th>İngilizce (5619)</th><th>Türkçe</th><th>Durum</th><th>Tamam</th></tr>
+                </thead>
+                <tbody>
+                @for (int i = 0; i < Model.Rows.Count; i++)
+                {
+                    var r = Model.Rows[i];
+                    Model.Originals.TryGetValue((r.Section ?? "", r.Key), out var english);
+                    <tr>
+                        <td>
+                            <input type="hidden" name="Rows[@i].Section" value="@r.Section">
+                            <input type="hidden" name="Rows[@i].Key" value="@r.Key">
+                            <input type="hidden" name="Rows[@i].Was" value="@r.Was">
+                            @if (!string.IsNullOrEmpty(r.Section)) { <span class="muted">[@r.Section]</span><br> }
+                            @r.Key
+                        </td>
+                        <td style="max-width: 32em;">@english</td>
+                        <td style="min-width: 24em;">
+                            <textarea name="Rows[@i].Value" rows="@(Math.Clamp((r.Value?.Length ?? 0) / 60 + 1, 1, 6))" disabled="@Model.StudioReadOnly">@r.Value</textarea>
+                        </td>
+                        <td>
+                            @switch (r.Note)
+                            {
+                                case ClientTextStore.Claude: <span class="tag info">Claude</span> break;
+                                case ClientTextStore.English: <span class="tag bad">EN</span> break;
+                                case null: break;
+                                default: <span class="tag">@r.Note</span> break;
+                            }
+                        </td>
+                        <td>
+                            @if (r.Note != null)
+                            {
+                                <input type="checkbox" name="Rows[@i].Reviewed" value="true" disabled="@Model.StudioReadOnly">
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="buttons">
+            <button disabled="@Model.StudioReadOnly">Kaydet</button>
+        </div>
+    </form>
+    <pager page="@Model.PageNo" pages="@Model.Pages" />
+</panel>

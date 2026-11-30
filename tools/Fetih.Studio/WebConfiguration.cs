@@ -23,6 +23,7 @@ public class WebConfiguration
         public string? DataDirectory { get; set; }
         public string? AssetsDirectory { get; set; }
         public string? ClientDirectory { get; set; }
+        public string? BaseClientDirectory { get; set; }
         public string? TileCacheDirectory { get; set; }
         public long TileCacheMaxBytes { get; set; } = 1024L * 1024 * 1024;
 

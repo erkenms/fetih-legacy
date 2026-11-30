@@ -2,6 +2,7 @@ using Fetih.Web;
 using Fetih.Web.Audit;
 using Fetih.Web.Features.Catalogs;
 using Fetih.Web.Features.Changes;
+using Fetih.Web.Features.ClientText;
 using Fetih.Web.Features.DataEdit;
 using Fetih.Web.Features.Items;
 using Fetih.Web.Features.Looks;
@@ -42,6 +43,7 @@ builder.Services.AddSingleton<MapEditService>();
 builder.Services.AddSingleton<MonsterDataService>();
 builder.Services.AddSingleton<DataEditService>();
 builder.Services.AddSingleton<GitDataService>();
+builder.Services.AddSingleton<ClientTextStore>();
 
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(options =>
     options.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(
