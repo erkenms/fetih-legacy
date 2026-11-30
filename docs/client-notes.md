@@ -148,6 +148,8 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   from fo_3105, minus what it changed besides text (effect names, shop items). ` ;; Claude`
   marks lines not reviewed yet, ` ;; EN` lines not translated (the client keeps its own).
   fo_3105 starts percents with `%` ("%10"); in strings the client may printf, write "yüzde 10".
+  The client finds a monster's `monster.dat` section by the name the server sends, so a
+  name in `data/monsters.json` and `client/text/ini/monster.dat.ini` change together.
   Studio's İstemci yazıları page (`/studio/text`) edits them next to 5619's English. The
   server, assets and Studio read these files in 1254 too.
 - **Battle power label** (2026-11-30, Mac 1133 `CPlayer::ShowBattleLev`, Windows 5619 VA

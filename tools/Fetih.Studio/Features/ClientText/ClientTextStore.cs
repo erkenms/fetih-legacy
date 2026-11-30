@@ -90,6 +90,12 @@ public sealed class ClientTextStore(WebConfiguration config)
                     case "magictype.dat":
                         Dat(bytes, result, 1, ("Name", 3));
                         break;
+                    case "monster.dat":
+                        TqFileCipher.Decrypt(bytes);
+                        foreach (var line in Gbk.GetString(bytes).Split('\n').Select(l => l.Trim()))
+                            if (line.StartsWith('[') && line.EndsWith(']'))
+                                result.TryAdd((line[1..^1], "Name"), line[1..^1]);
+                        break;
                     default:
                         Ini(Gbk.GetString(bytes), result);
                         break;
