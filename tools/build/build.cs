@@ -44,6 +44,8 @@
 #:property Nullable=enable
 #:include ClientBuild.cs
 #:include ClientTexts.cs
+#:include ChannelButtons.cs
+#:include SetupDialog.cs
 #:include ToolboxBuild.cs
 #:include AssetsBuild.cs
 #:include PatchBuild.cs

@@ -36,7 +36,7 @@ sealed unsafe class LauncherWindow
     readonly List<(RECT Rect, Action Click)> _hot = [];
     nint _hwnd, _region;
     nint _main, _character;
-    readonly nint[] _play = new nint[3], _radio = new nint[2];
+    readonly nint[] _play = new nint[3];
     readonly Picture?[] _frame = new Picture?[3];
     readonly Dictionary<int, nint[]> _frames = [];
     // Normal, hot, shadow
@@ -47,7 +47,6 @@ sealed unsafe class LauncherWindow
 
     // Ayarlar, while open
     bool _settingsOpen;
-    ScreenMode _editing;
 
     LauncherWindow(Updater updater)
     {
@@ -119,8 +118,6 @@ sealed unsafe class LauncherWindow
             _play[i] = Art.Button($"high0{i + 1}.bmp")?.Scale(_scale).ToBitmap() ?? 0;
             _frame[i] = Art.Button($"Exit0{i + 1}.bmp");
         }
-        _radio[0] = Art.Alpha("RadioOff.bmp")?.ScaleTo(this.S(16), this.S(16)).ToBitmap() ?? 0;
-        _radio[1] = Art.Alpha("RadioOn.bmp")?.ScaleTo(this.S(16), this.S(16)).ToBitmap() ?? 0;
         uint[] glyphColors = [0xCDB65C, 0xEFCF63, 0x000000];
         for (var i = 0; i < 3; i++)
         {
@@ -290,7 +287,7 @@ sealed unsafe class LauncherWindow
         this.ImageButton(dc, art, PlayButton, _play, ready, _updater.Phase == Phase.Failed ? _updater.Retry : this.PlayClicked);
         this.TitleButton(dc, art, MinimizeButton, _minimize, () => ShowWindow(_hwnd, SW_MINIMIZE));
         this.TitleButton(dc, art, CloseButton, _close, () => DestroyWindow(_hwnd));
-        if (_updater.Phase == Phase.Ready)
+        if (_updater.Phase != Phase.Closing)
             this.FrameButton(dc, art, SettingsButton, "Ayarlar", this.OpenSettings);
 
         // The hot list changed under the mouse: hover again on the next move
@@ -305,37 +302,18 @@ sealed unsafe class LauncherWindow
         this.Title(dc, "Ayarlar", left, area.Top);
         var y = area.Top + 30;
 
-        y = this.Section(dc, "Ekran", y);
-        this.Choice(dc, art, left + 8, y, 150, "Tam ekran", _editing.FullScreen, () => _editing = _editing with { FullScreen = true });
-        this.Choice(dc, art, left + 238, y, 150, "Pencere", !_editing.FullScreen, () => _editing = _editing with { FullScreen = false });
-        y += 32;
-
-        y = this.Section(dc, "Boyut", y);
-        var (screenW, screenH) = GameScreen();
-        var sizes = GameSetUp.Sizes(screenW, screenH);
-        if (!sizes.Contains((_editing.Width, _editing.Height)))
-            sizes = [.. sizes, (_editing.Width, _editing.Height)];
-        for (var i = 0; i < sizes.Count; i++)
-        {
-            var (w, h) = sizes[i];
-            var label = i == 0 ? $"{w} × {h} (ekranın)" : $"{w} × {h}";
-            this.Choice(dc, art, left + 8 + i % 2 * 230, y + i / 2 * 22, 220, label, w == _editing.Width && h == _editing.Height,
-                () => _editing = _editing with { Width = w, Height = h });
-        }
-        y += (sizes.Count + 1) / 2 * 22 + 10;
-
         y = this.Section(dc, "Dosyalar", y);
         this.Text(dc, _bodyFont, Muted, "Eksik ya da bozuk dosya varsa\nhepsini denetleyip yeniden indirir.",
             new RECT(left + 8, y, area.Right - 150, y + 32), DT_LEFT | DT_WORDBREAK);
-        this.FrameButton(dc, art, new RECT(area.Right - 136, y, area.Right, y + 30), "Dosyaları onar", () =>
-        {
-            _settingsOpen = false;
-            _updater.Repair();
-        });
+        if (!_updater.Busy)
+            this.FrameButton(dc, art, new RECT(area.Right - 136, y, area.Right, y + 30), "Dosyaları onar", () =>
+            {
+                _settingsOpen = false;
+                _updater.Repair();
+            });
 
         var bottom = area.Bottom - 30;
-        this.FrameButton(dc, art, new RECT(area.Right - 196, bottom, area.Right - 104, bottom + 30), "Vazgeç", () => _settingsOpen = false);
-        this.FrameButton(dc, art, new RECT(area.Right - 92, bottom, area.Right, bottom + 30), "Kaydet", this.SaveSettings);
+        this.FrameButton(dc, art, new RECT(area.Right - 92, bottom, area.Right, bottom + 30), "Kapat", () => _settingsOpen = false);
     }
 
     // A Georgia title with a light shadow, as on the site
@@ -363,17 +341,6 @@ sealed unsafe class LauncherWindow
             FillRect(dc, &dot, brush);
         }
         DeleteObject(brush);
-    }
-
-    // The game's radio button and a label
-    void Choice(nint dc, nint art, int x, int y, int width, string label, bool selected, Action click)
-    {
-        var rect = new RECT(x, y, x + width, y + 18);
-        var index = this.Hot(rect, click);
-        var radio = this.S(new RECT(x, y + 1, x + 16, y + 17));
-        this.Image(dc, art, _radio[selected ? 1 : 0], radio.Left, radio.Top, this.S(16), this.S(16));
-        this.Text(dc, selected ? _boldFont : _bodyFont, index == _hover ? LinkInk : Ink, label,
-            new RECT(x + 22, y, x + width, y + 18), DT_LEFT | DT_SINGLELINE | DT_VCENTER);
     }
 
     void Link(nint dc, RECT rect, string label, Action click, uint align = DT_LEFT)
@@ -499,15 +466,7 @@ sealed unsafe class LauncherWindow
     void OpenSettings()
     {
         _settingsOpen = !_settingsOpen;
-        if (_settingsOpen)
-            _editing = _updater.ReadScreen();
         InvalidateRect(_hwnd, 0, 0);
-    }
-
-    void SaveSettings()
-    {
-        _updater.WriteScreen(_editing);
-        _settingsOpen = false;
     }
 
     void PlayClicked()

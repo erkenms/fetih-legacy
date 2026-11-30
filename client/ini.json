@@ -1,0 +1,11 @@
+// Key edits to the client's ini files, after client/text/. Every file must have every section
+// with the key, or the build fails.
+[
+  {
+    "files": ["ini/GUI.ini", "ini/GUI800X600.ini"],
+    "sections": ["138-1076", "138-1078", "138-1079", "138-1080", "138-1533", "138-1534", "138-1088", "138-3039"],
+    "key": "x",
+    "value": "9000",
+    "reason": "Out of the setup window and off any screen: the 800x600 and 1024x768 window and full screen buttons, their lamps, 'lock resolution' and the 'set' button TQ had moved to 1272, still on a wide screen. The launcher sets the screen on every start."
+  }
+]

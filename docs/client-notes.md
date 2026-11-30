@@ -36,12 +36,19 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   `ScreenShot/%u.jpg`, `ChatLog.log`, `debug.log`, `leavewordsystem.log`, root `p2p*.log`.
   `GraphicData.dll` also rewrites `ini/c3.wdb` (a cache built from the ini files, through
   `c3.wdb.tmp`). The patch manifest flags these player-owned (`PlayerOwnedFiles`).
-- **Screen mode** (2026-11-27, Windows 5619 `Conquer.exe` VA 0x65e2c7, 0x65e37a): `[ScreenMode]`
-  of `ini/GameSetUp.ini`. `ScreenModeRecord` 0 is 800×600 with `FullScrType` 1, 1 800×600 with 0,
-  2 1024×768 with 1, 3 1024×768 with 0; 4 takes `ScrWidth`, `ScrHeight` and `FullScrType` as
-  written, unclamped. Missing keys default to 2 (0 when the desktop is under 1024×768) and
-  `FullScrType` 1. Which `FullScrType` is full screen, and whether odd sizes work, not yet
-  checked in Windows. `Conquer.exe` isn't DPI-aware: at 150% a 2560 screen is 1707 to it.
+- **Screen mode** (2026-11-30, Windows 5619 `Conquer.exe` VA 0x65e2c7, 0x5b95fd): `[ScreenMode]`
+  of `ini/GameSetUp.ini`. `ScreenModeRecord` 0 is a 800×600 window, 1 800×600 full screen, 2 and
+  3 the same at 1024×768, as the setup window's buttons; 4 takes `ScrWidth`, `ScrHeight` and
+  `FullScrType` as written. Applying (VA 0x5b95fd): `FullScrType` 0 changes the display mode
+  to the size, 1 puts back the desktop's mode from the client's start and moves the window to
+  0,0 at the size. Missing keys default to 2 (0 when the desktop is under 1024×768). In a
+  window, `WM_EXITSIZEMOVE` (VA 0x517dbe) applies the mode again at the window's size;
+  `patches.json` sends `WM_DISPLAYCHANGE` there too, after sizing the window to the screen.
+  The login and the game are one window: on start (VA 0x5bd530) the client applies the record
+  and lays it out as 800×600 or 1024×768 by whether the mode is at least 1024×768 (VA 0x5ac200);
+  nothing re-applies it after login. Applying a record, at start or from the setup window
+  (VA 0x5d8d10), writes it back to the ini (VA 0x65e0f9). `Conquer.exe` isn't DPI-aware: at
+  150% a 2560 screen is 1707 to it. Marked DPI-aware it draws tiny and asks for small fonts.
 - **play.exe** (2026-11-27): its high quality button writes `[GameMode] HighTimes` + 1 and
   `GameModeRecord=1` (normal 0, low 2); `Conquer.exe` reads only `GameModeRecord`. The client
   restarts itself (message 85 with 4, VA 0x5d7e93) by `ShellExecute` of `%s/play.exe`;
@@ -97,6 +104,10 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   is action 510, 40 frames. Steed speed (`GetRideFrameInterval`) skips jump actions 130, 295
   and 527. Swings are 2/3 in Superman (18), Cyclone or flag 21. The move-speed field
   (`CRole::ChangeMoveSpd`) is only set by speed-change effects, unused in 5619.
+- **Jump range** (2026-11-30, Mac 1133 `CHero::Jump`, `CMsgAction::Process` case 137): the
+  hero refuses a jump of 17+ cells (StrRes 100032) measured from its align cell, not where it's
+  drawn. Only the server's echo of a jump moves the align cell (to Command), so with lag the
+  next hop is measured from an older landing; nothing reaches the server.
 - **Others' jumps** (2026-11-25, Mac 1133 `CMsgAction::Process` case 137): a jump for the
   hero or its pet only realigns them; any other role, a monster included, gets a jump
   command to the cell in Command. That's how guards jump at players. Not yet seen in 5619.
@@ -145,11 +156,19 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   The Turkish fo_3105 ships `1254` and writes its ini files in Windows-1254; its DLLs that
   draw are the same as 5619's. The chat window's GDI font takes its charset from
   `ini/chatFont.ini` `[ChatDlg] CharSet` (default 1). We ship both (`client/files/ini/`: 1254
-  and 162) and send packet text in 1254 (`ClientText`).
+  and 162) and send packet text in 1254 (`ClientText`). Text for the Flash login goes through
+  `SetVariable("VCTOFLASH", ...)` (VA 0x5eb4d2), which mfc90 turns into Unicode with the
+  Windows code page instead, as do its message boxes and window titles (A functions), so
+  ı ş ğ İ break on non-Turkish Windows. fo_3105 does nothing about it: same manifest, made for
+  Turkish Windows. The build sets `activeCodePage` tr-TR in Conquer.exe's manifest
+  (`ClientBuild.TurkishCodePage`), which Windows 11 honours; Windows 10 takes only UTF-8 there,
+  untested what it does with tr-TR. So the loading bar's StrRes 11237-11240 (`LOADING_TRACE`)
+  and the login's `ERROR`/`CRITICAL` texts (VA 0x51d14b) stay without those letters.
 - **Turkish images** (2026-11-30): fo_3105 keeps 5619's `data.wdf` and `c3.wdf` and puts its
   Turkish UI images loose next to them, so the client reads loose files first. The build takes
   those (`ClientBuild.TurkishImages`): interface, `data/main*`, `data/pic`, `c3/effect`, same
   size only, and its `Help/` pages. Its item icons and textures under the same IDs are other items.
+  It left the chat channel buttons English; the build redraws those (`ChannelButtons`).
 - **Turkish text** (2026-11-30): `client/text/` holds only our Turkish, UTF-8, as the text keys
   of the client's ini files (`ini/X.ini`) and of its TQ-ciphered or binary ones (`ini/X.dat.ini`:
   item names, kinds and descriptions, skill and monster names, `UserHelpInfo`, `MapDestination`,

@@ -246,7 +246,7 @@ public sealed class GameSetUpTests : IDisposable
         File.WriteAllText(_path, Base5619);
         GameSetUp.WriteScreen(_path, new ScreenMode(1707, 960, FullScreen: true));
         Assert.Equal(
-            Base5619.Replace("ScreenModeRecord=2", "ScreenModeRecord=4").Replace("ScrWidth=1024", "ScrWidth=1707").Replace("ScrHeight=768", "ScrHeight=960"),
+            Base5619.Replace("ScreenModeRecord=2", "ScreenModeRecord=4").Replace("ScrWidth=1024", "ScrWidth=1707").Replace("ScrHeight=768", "ScrHeight=960").Replace("FullScrType=1", "FullScrType=0"),
             File.ReadAllText(_path));
         Assert.Equal(new ScreenMode(1707, 960, true), GameSetUp.ReadScreen(_path));
     }
@@ -257,7 +257,7 @@ public sealed class GameSetUpTests : IDisposable
         File.WriteAllText(_path, "[ScreenMode]\nScrWidth=800\n\n[Group]\nGroupRecord=3\n");
         GameSetUp.WriteScreen(_path, new ScreenMode(1280, 720, FullScreen: false));
         Assert.Equal(
-            "[ScreenMode]\nScrWidth=1280\nScreenModeRecord=4\nScrHeight=720\nFullScrType=0\n\n[Group]\nGroupRecord=3\n",
+            "[ScreenMode]\nScrWidth=1280\nScreenModeRecord=4\nScrHeight=720\nFullScrType=1\n\n[Group]\nGroupRecord=3\n",
             File.ReadAllText(_path));
     }
 
@@ -265,17 +265,6 @@ public sealed class GameSetUpTests : IDisposable
     public void ReadsTheClientsOwnRecords()
     {
         File.WriteAllText(_path, "[ScreenMode]\r\nScreenModeRecord=1\r\n");
-        Assert.Equal(new ScreenMode(800, 600, false), GameSetUp.ReadScreen(_path));
-    }
-
-    [Fact]
-    public void SizesStartWithTheScreen()
-    {
-        Assert.Equal((1707, 960), GameSetUp.Sizes(1707, 960)[0]);
-        var sizes = GameSetUp.Sizes(1366, 768);
-        Assert.Equal((1366, 768), sizes[0]);
-        Assert.Equal(1, sizes.Count(s => s == (1366, 768)));
-        Assert.DoesNotContain((1920, 1080), sizes);
-        Assert.Contains((800, 600), sizes);
+        Assert.Equal(new ScreenMode(800, 600, true), GameSetUp.ReadScreen(_path));
     }
 }

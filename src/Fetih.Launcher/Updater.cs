@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Text;
+using Microsoft.Win32;
 using Fetih.Patch;
 using static Fetih.Launcher.Native;
 
@@ -67,7 +68,9 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
         {
             var patchBase = settings.PatchBase;
             PatchManifest manifest;
-            while (true)
+            // A fresh network often fails its first lookups ("No such host is known"): try
+            // quietly for about half a minute before asking
+            for (var attempt = 1; ; attempt++)
             {
                 try
                 {
@@ -76,6 +79,13 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
                 }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException && !ct.IsCancellationRequested)
                 {
+                    if (attempt < 6)
+                    {
+                        this.Set(Phase.Checking, $"Sunucuya bağlanılıyor... ({attempt + 1}. deneme)");
+                        await Task.Delay(TimeSpan.FromSeconds(attempt * 2), ct);
+                        continue;
+                    }
+                    attempt = 0;
                     var answer = MessageBox(this.Owner, $"Sunucuya ulaşılamadı.\n\n{patchBase}\n{ex.Message}", Install.Name, MB_RETRYCANCEL | MB_ICONWARNING);
                     if (answer != IDRETRY)
                     {
@@ -131,8 +141,6 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
             if (!state.GameSetUp && File.Exists(this.GameSetUpPath))
             {
                 GameSetUp.SetHighQuality(this.GameSetUpPath);
-                var (width, height) = GameScreen();
-                GameSetUp.WriteScreen(this.GameSetUpPath, new ScreenMode(width, height, FullScreen: true));
                 state = state with { GameSetUp = true };
                 state.Save(root);
             }
@@ -173,6 +181,12 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
         var exe = SyncPlan.FullPath(root, _manifest.Start);
         try
         {
+            // The whole screen as the game sees it, on the desktop's own mode: no display mode
+            // change, and Windows scales it like any app that isn't DPI-aware. Every start, so a
+            // new monitor or scale is picked up.
+            var (width, height) = GameScreen();
+            GameSetUp.WriteScreen(this.GameSetUpPath, new ScreenMode(width, height, FullScreen: false));
+            UnmarkDpiAware(exe);
             Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = root });
             return true;
         }
@@ -183,9 +197,16 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
         }
     }
 
-    public ScreenMode ReadScreen() => GameSetUp.ReadScreen(this.GameSetUpPath);
+    // Earlier launchers set Windows' "high DPI scaling: application" for the game, which left it
+    // drawing tiny at the screen's real size
+    static void UnmarkDpiAware(string exe)
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers", writable: true);
+        if (key?.GetValue(exe) is "~ HIGHDPIAWARE")
+            key.DeleteValue(exe);
+    }
 
-    public void WriteScreen(ScreenMode mode) => GameSetUp.WriteScreen(this.GameSetUpPath, mode);
+    public bool Busy => _work is { IsCompleted: false };
 
     void Set(Phase phase, string status)
     {

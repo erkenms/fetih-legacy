@@ -27,7 +27,12 @@ and Caddy (`80`, `443`). Open ports: `22`, `80`, `443` (TCP+UDP), `9960`, `5816`
    `deploy.sh` ships; env vars still override them.
    - `FETIH_ACCOUNT_Realm__GameIPAddress=<ip>`
    - `FETIH_WEB_Web__SecureCookies=true`, `FETIH_WEB_Web__ForwardedHeaders=true`
-5. Create 3 systemd units (`fetih-account`, `fetih-game`, `fetih-web`) running as `fetih` with
+5. Lost game packets resent every RTO instead of doubling (a lost jump echo stalls jumps for
+   seconds otherwise):
+   ```bash
+   echo "net.ipv4.tcp_thin_linear_timeouts = 1" > /etc/sysctl.d/90-fetih.conf && sysctl -p /etc/sysctl.d/90-fetih.conf
+   ```
+6. Create 3 systemd units (`fetih-account`, `fetih-game`, `fetih-web`) running as `fetih` with
    `EnvironmentFile=/etc/fetih/env` and `ExecStart=/opt/fetih/<svc>/Fetih.<Svc>`. For
    `fetih-game`, use `ExecStop` to call `/opt/fetih/web/Fetih.Web shutdown-game 127.0.0.1 5817 60 "Sunucu güncelleniyor"` before exiting.
 

@@ -25,10 +25,10 @@ public static class GameSetUp
         var fullType = Int("FullScrType", 1);
         return Int("ScreenModeRecord", 2) switch
         {
-            0 => new(800, 600, true),
-            1 => new(800, 600, false),
-            2 => new(1024, 768, true),
-            3 => new(1024, 768, false),
+            0 => new(800, 600, false),
+            1 => new(800, 600, true),
+            2 => new(1024, 768, false),
+            3 => new(1024, 768, true),
             _ => new(Int("ScrWidth", 1024), Int("ScrHeight", 768), fullType == ScreenMode.FullScreenType),
         };
     }
@@ -43,22 +43,13 @@ public static class GameSetUp
         ini.Set("ScreenMode", "FullScrType", (mode.FullScreen ? ScreenMode.FullScreenType : 1 - ScreenMode.FullScreenType).ToString());
         ini.Save(iniPath);
     }
-
-    static readonly (int W, int H)[] CommonSizes =
-        [(1920, 1080), (1680, 1050), (1600, 900), (1440, 900), (1366, 768), (1280, 1024), (1280, 800), (1280, 720), (1024, 768), (800, 600)];
-
-    // The screen's size first, then common ones that fit on it
-    public static IReadOnlyList<(int W, int H)> Sizes(int screenWidth, int screenHeight) =>
-        CommonSizes.Where(s => s.W <= screenWidth && s.H <= screenHeight)
-            .Prepend((screenWidth, screenHeight))
-            .Distinct()
-            .ToList();
 }
 
 public readonly record struct ScreenMode(int Width, int Height, bool FullScreen)
 {
-    // FullScrType that means full screen: records 0 and 2 set 1, 1 and 3 set 0
-    public const int FullScreenType = 1;
+    // FullScrType that means full screen (the client changes the display mode); 1 is a window
+    // on the desktop's mode. Records 0 and 2 set 1, 1 and 3 set 0.
+    public const int FullScreenType = 0;
 }
 
 // Lines kept as they are, CRLF and all; values matched by section and key, ignoring case

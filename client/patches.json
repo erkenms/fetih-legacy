@@ -71,5 +71,61 @@
     "original": "83 f8 12",
     "patched": "83 f8 20",
     "reason": "View range 32 (2 of 2): the same on y (VA 0x5f0c20)."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1bcfb4",
+    "original": "0f 8e 88 00 00 00",
+    "patched": "e9 89 00 00 00 90",
+    "reason": "No 'Lütfen küçük font kullan' (StrRes 10407) at start: when the screen's DPI is over 96 (VA 0x5bdbb4), as when the game is set DPI-aware in Windows' compatibility settings, the check jumps past the message box."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1b2bab",
+    "original": "ff 15 dc 97 86 00",
+    "patched": "83 c4 18 90 90 90",
+    "reason": "No web page on exit (1 of 3): for language 'Turkey' the exit runs ShellExecute on ini/oem.ini [ExitPopUp] url (VA 0x5b37ab), or on http://fetih.91.com/signout/ without one; the call drops its 6 arguments instead."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1b2bc9",
+    "original": "ff 15 dc 97 86 00",
+    "patched": "83 c4 18 90 90 90",
+    "reason": "No web page on exit (2 of 3): the same with the fetih.91.com default (VA 0x5b37c9)."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1b3a7b",
+    "original": "ff 15 dc 97 86 00",
+    "patched": "83 c4 18 90 90 90",
+    "reason": "No web page on exit (3 of 3): the other exit path's ShellExecute, shared by every language (VA 0x5b467b)."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x240",
+    "original": "2a a3 45 00",
+    "patched": "00 a4 45 00",
+    "reason": "Follow the screen (1 of 4): .text's virtual size grows over the rest of its raw bytes, zeros from VA 0x85b32a, for 2 of 4."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x45a730",
+    "original": "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+    "patched": "2d 21 01 00 00 0f 84 29 cb cb ff 83 7d 08 7e 0f 85 32 cb cb ff 6a 14 6a 01 ff 15 48 98 86 00 50 6a 00 ff 15 48 98 86 00 50 6a 00 6a 00 6a 00 ff 76 20 ff 15 30 99 86 00 8b ce e9 f5 ca cb ff",
+    "reason": "Follow the screen (2 of 4): at VA 0x85b330, WM_EXITSIZEMOVE goes on as before; WM_DISPLAYCHANGE (a new resolution or scale) first sets the main window to 0,0 at GetSystemMetrics' screen, then takes the same path, which in a window on the desktop (FullScrType 1) applies the mode at the window's size."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x11725d",
+    "original": "2d 21 01 00 00 75 13",
+    "patched": "e9 ce 34 34 00 90 90",
+    "reason": "Follow the screen (3 of 4): the main window's procedure (VA 0x517e31), where it tells WM_EXITSIZEMOVE (VA 0x517e5d), jumps to 2 of 4."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x1b8a9d",
+    "original": "77",
+    "patched": "eb",
+    "reason": "Follow the screen (4 of 4): applying a window on the desktop (VA 0x5b969d) sets the display's current mode instead of the one the client started on, which on a new monitor would be the old one's."
   }
 ]

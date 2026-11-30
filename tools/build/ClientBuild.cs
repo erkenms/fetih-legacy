@@ -81,6 +81,23 @@ static class ClientBuild {
         }
 
         var turkishImages = TurkishImages(source, turkishClient, files);
+        Dictionary<string, byte[]> images;
+        try {
+            using var client = new ClientFiles(source);
+            images = ChannelButtons.Build(client);
+        } catch (InvalidDataException e) {
+            return Fail(e.Message);
+        }
+        foreach (var key in images.Keys)
+            files[key] = key;
+        if (!files.TryGetValue(SetupDialog.Path, out var setupPath))
+            return Fail($"No {SetupDialog.Path} in the client");
+        try {
+            images[SetupDialog.Path] = SetupDialog.Build(File.ReadAllBytes(setupPath));
+        } catch (InvalidDataException e) {
+            return Fail(e.Message);
+        }
+        files[SetupDialog.Path] = SetupDialog.Path;
 
         const string serverDatName = "Server.dat";
         var replaced = 0;
@@ -146,6 +163,16 @@ static class ClientBuild {
                     return Fail($"client/text/ini/itemtype.dat.ini: refinery item {id}'s kind \"{refinery.Kind}\" isn't one Refinery.Fits knows");
         }
 
+        var iniEdits = JsonSerializer.Deserialize<List<IniEdit>>(File.ReadAllText(Path.Combine(clientInputsDir, "ini.json")), jsonOptions)!;
+        foreach (var file in iniEdits.SelectMany(e => e.Files).Distinct(Comparer)) {
+            if (!files.TryGetValue(file, out var iniPath))
+                return Fail($"ini.json: {file} isn't in the client");
+            var (edited, error) = IniEdit.ApplyAll(texts.GetValueOrDefault(file) ?? File.ReadAllBytes(iniPath), file, iniEdits);
+            if (error != null)
+                return Fail($"ini.json: {error}");
+            texts[file] = edited!;
+        }
+
         const string levExpName = "ini/levexp.dat";
         if (!files.ContainsKey(levExpName))
             return Fail($"No {levExpName} in the client");
@@ -180,10 +207,12 @@ static class ClientBuild {
         foreach (var (key, from) in files) {
             var to = Path.Combine(output, key);
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            byte[]? bytes = generated.GetValueOrDefault(key) ?? texts.GetValueOrDefault(key);
+            byte[]? bytes = generated.GetValueOrDefault(key) ?? texts.GetValueOrDefault(key) ?? images.GetValueOrDefault(key);
             if (Comparer.Equals(key, exeName)) {
                 bytes = File.ReadAllBytes(from);
                 Rsa.WriteModulus(bytes, ourKey.N);
+                if (TurkishCodePage(bytes) is { } manifestError)
+                    return Fail($"{exeName}: {manifestError}");
             }
             if (Comparer.Equals(key, serverDatName))
                 bytes = Rsa.Encrypt(serverDatPlain, ourKey);
@@ -250,7 +279,7 @@ static class ClientBuild {
                     Directory.Delete(dir);
         }
 
-        Console.WriteLine($"{output}: {files.Count} files ({turkishImages} from fo_3105, {added} added, {replaced} replaced, {deleted} deleted, " +
+        Console.WriteLine($"{output}: {files.Count} files ({turkishImages} from fo_3105, {images.Count} redrawn images, {added} added, {replaced} replaced, {deleted} deleted, " +
             $"{generated.Count} built, {patches.Count} byte patches, {itemTypeEdits.Count} itemtype edits, {flashBitmaps.Count} flash bitmaps, {texts.Count} Turkish text files, {signed.Count} signed again); {written} written, {stale} stale removed");
         return 0;
     }
@@ -467,6 +496,29 @@ static class ClientBuild {
         public sealed record Key(BigInteger N, BigInteger D);
     }
 
+    // Conquer.exe's own manifest with activeCodePage tr-TR, so its ANSI windows and message
+    // boxes (and mfc90's text for the Flash login) read 1254 on Windows 11. Rewritten in place,
+    // the resource keeps its 850 bytes: that leaves no room for trustInfo's asInvoker, which
+    // only stops UAC virtualizing writes outside the game's own folder.
+    static string? TurkishCodePage(byte[] exe) {
+        const string manifest = """<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">""" +
+            """<dependency><dependentAssembly><assemblyIdentity type="win32" name="Microsoft.VC90.CRT" version="9.0.30729.1" processorArchitecture="x86" publicKeyToken="1fc8b3b9a1e18e3b"/></dependentAssembly></dependency>""" +
+            """<dependency><dependentAssembly><assemblyIdentity type="win32" name="Microsoft.VC90.MFC" version="9.0.30729.1" processorArchitecture="x86" publicKeyToken="1fc8b3b9a1e18e3b"/></dependentAssembly></dependency>""" +
+            """<application xmlns="urn:schemas-microsoft-com:asm.v3"><windowsSettings><activeCodePage xmlns="http://schemas.microsoft.com/SMI/2019/WindowsSettings">tr-TR</activeCodePage></windowsSettings></application></assembly>""";
+        var start = exe.AsSpan().IndexOf("<assembly "u8);
+        var end = start < 0 ? -1 : exe.AsSpan(start).IndexOf("</assembly>"u8);
+        if (end < 0)
+            return "no manifest";
+        end += start + "</assembly>".Length;
+        var old = Encoding.ASCII.GetString(exe, start, end - start);
+        if (!old.Contains("Microsoft.VC90.MFC") || !old.Contains("asInvoker"))
+            return "its manifest isn't the one TurkishCodePage expects";
+        if (manifest.Length > end - start)
+            return $"the tr-TR manifest is {manifest.Length} bytes, the old one {end - start}";
+        Encoding.ASCII.GetBytes(manifest.PadRight(end - start)).CopyTo(exe, start);
+        return null;
+    }
+
     // Bytes as hex, spaces allowed: "ff 75 10"
     sealed record Patch(string File, string Offset, string Original, string Patched, string Reason) {
         public string? Apply(byte[] bytes) {
@@ -660,6 +712,30 @@ static class ClientBuild {
                     current.Lines.Add(line);
             }
             return looks;
+        }
+    }
+
+    sealed record IniEdit(string[] Files, string[] Sections, string Key, string Value, string Reason) {
+        public static (byte[]? Bytes, string? Error) ApplyAll(byte[] ini, string file, List<IniEdit> edits) {
+            // Latin-1 keeps the GBK bytes as they are; sections and keys are ASCII
+            var lines = Encoding.Latin1.GetString(ini).Split('\n');
+            foreach (var edit in edits.Where(e => e.Files.Contains(file, Comparer)))
+                foreach (var section in edit.Sections) {
+                    var found = false;
+                    var inSection = false;
+                    for (var i = 0; i < lines.Length && !found; i++) {
+                        var line = lines[i].TrimEnd('\r');
+                        if (line.StartsWith('['))
+                            inSection = Comparer.Equals(line.Trim(), $"[{section}]");
+                        else if (inSection && line.Split('=')[0].Trim() is var key && Comparer.Equals(key, edit.Key)) {
+                            lines[i] = $"{edit.Key}={edit.Value}" + (lines[i].EndsWith('\r') ? "\r" : "");
+                            found = true;
+                        }
+                    }
+                    if (!found)
+                        return (null, $"{file} [{section}] has no {edit.Key} ({edit.Reason})");
+                }
+            return (Encoding.Latin1.GetBytes(string.Join('\n', lines)), null);
         }
     }
 
