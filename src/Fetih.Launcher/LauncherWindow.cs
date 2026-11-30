@@ -19,7 +19,8 @@ sealed unsafe class LauncherWindow
     // The 15x20 glyphs at 1.3x
     static readonly RECT MinimizeButton = new(734, 11, 734 + 20, 11 + 26);
     static readonly RECT CloseButton = new(756, 11, 756 + 20, 11 + 26);
-    static readonly RECT StatusArea = new(608, 360, 778, 400);
+    // Status lines sit on the bar, or on the amount's line when there's no bar
+    const int StatusLeft = 608, StatusRight = 778, StatusAboveBar = 400;
     static readonly RECT Bar = new(618, 404, 768, 409);
     static readonly RECT Amount = new(608, 413, 778, 431);
 
@@ -360,11 +361,11 @@ sealed unsafe class LauncherWindow
         return _hot.Count - 1;
     }
 
-    int Measure(nint dc, nint font, string text, RECT rect)
+    int Measure(nint dc, nint font, string text, RECT rect, uint format = DT_LEFT | DT_WORDBREAK)
     {
         var pixels = this.S(rect);
         SelectObject(dc, font);
-        DrawText(dc, text, -1, &pixels, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT);
+        DrawText(dc, text, -1, &pixels, format | DT_NOPREFIX | DT_CALCRECT);
         return (int)Math.Ceiling((pixels.Bottom - pixels.Top) / _scale);
     }
 
@@ -399,8 +400,21 @@ sealed unsafe class LauncherWindow
 
     void DrawStatus(nint dc)
     {
-        this.Shadowed(dc, _statusFont, Gold, _updater.Status, StatusArea, DT_CENTER | DT_WORDBREAK);
-        if (_updater.Phase != Phase.Updating || _updater.Total <= 0)
+        var hasBar = _updater.Phase == Phase.Updating && _updater.Total > 0;
+        var bottom = hasBar ? StatusAboveBar : Amount.Bottom;
+        // DT_EDITCONTROL breaks a word longer than the line, like an exception's resource key
+        const uint Wrap = DT_CENTER | DT_WORDBREAK | DT_EDITCONTROL;
+        var detail = _updater.Detail;
+        if (detail.Length > 0)
+        {
+            var height = this.Measure(dc, _smallFont, detail, new RECT(StatusLeft, 0, StatusRight, 0), Wrap);
+            this.Shadowed(dc, _smallFont, Gold, detail, new RECT(StatusLeft, bottom - height, StatusRight, bottom), Wrap);
+            bottom -= height + 4;
+        }
+        var status = _updater.Status;
+        var statusHeight = this.Measure(dc, _statusFont, status, new RECT(StatusLeft, 0, StatusRight, 0), Wrap);
+        this.Shadowed(dc, _statusFont, Gold, status, new RECT(StatusLeft, bottom - statusHeight, StatusRight, bottom), Wrap);
+        if (!hasBar)
             return;
 
         var done = Math.Clamp((double)_updater.Done / _updater.Total, 0, 1);

@@ -30,6 +30,8 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
     public nint Owner { get; set; }
     public volatile Phase Phase = Phase.Checking;
     public volatile string Status = "Sunucuya bağlanılıyor...";
+    // Why it failed, under the status in small type
+    public volatile string Detail = "";
     public long Total;
     public long Done => _sync?.DoneBytes ?? 0;
 
@@ -173,7 +175,8 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
         }
         catch (Exception ex)
         {
-            this.Set(Phase.Failed, $"Güncelleme yarıda kaldı: {ex.Message}\nTekrar denemek için Oyna'ya bas.");
+            this.Detail = ex.Message;
+            this.Set(Phase.Failed, "Güncelleme yarıda kaldı. Tekrar denemek için Oyna'ya bas.");
         }
     }
 
@@ -226,6 +229,8 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
 
     void Set(Phase phase, string status)
     {
+        if (phase != Phase.Failed)
+            this.Detail = "";
         this.Status = status;
         this.Phase = phase;
         this.Changed?.Invoke();
