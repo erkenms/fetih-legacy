@@ -52,6 +52,7 @@ public static class PacketHandlers
             [PacketType.MsgAura] = () => new MsgAura(),
             [PacketType.MsgData] = () => new MsgData(),
             [PacketType.MsgTaskStatus] = () => new MsgTaskStatus(),
+            [PacketType.MsgTaskDetailInfo] = () => new MsgTaskDetailInfo(),
             [PacketType.MsgFlower] = () => new MsgFlower(),
             [PacketType.MsgRank] = () => new MsgRank(),
             [PacketType.MsgPigeon] = () => new MsgPigeon(),

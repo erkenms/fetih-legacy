@@ -29,7 +29,8 @@
 //
 // Client build: mirrors the base client, minus client/delete.txt, plus client/files/,
 // generates Server.dat from client/servers.json with the given IP, edits ini/itemtype.dat
-// from client/itemtype.json, writes the level curve into ini/levexp.dat, swaps Flash bitmaps listed in client/flash.json, applies byte
+// from client/itemtype.json, writes the level curve into ini/levexp.dat and data/quests into
+// ini/Questinfo.ini, swaps Flash bitmaps listed in client/flash.json, applies byte
 // patches from client/patches.json, swaps the RSA modulus in Conquer.exe for client/rsa.pem
 // (committed in git so every build signs with the same key), and re-signs the RSA-signed .dat
 // files. Adds Fetih.exe (src/Fetih.Launcher) and launcher.json. Unchanged files are skipped.
@@ -196,7 +197,7 @@ switch (command)
 int BuildClient()
 {
     var launcher = LauncherBuild.Run(root, artDir, url, patchUrl);
-    return launcher == null ? 1 : ClientBuild.Run(clientInputsDir, baseDir, outDir, ip, launcher);
+    return launcher == null ? 1 : ClientBuild.Run(clientInputsDir, dataDir, baseDir, outDir, ip, launcher);
 }
 
 static void PrintUsage()

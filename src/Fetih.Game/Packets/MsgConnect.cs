@@ -131,6 +131,7 @@ public sealed class MsgConnect : MsgBase<Client>
             client.Inventory = new Inventory(items.Where(i => i.Position == (byte)ItemPosition.Inventory));
             client.Equipment = new Equipment(items.Where(i => Equipment.IsEquipped(i.Position)));
             await SubClasses.LoadAsync(client);
+            await Quests.Questing.LoadAsync(client);
             // Logging out dead revives the character; nothing is above its maximum
             ushort maxHealth = Attributes.MaxHealth(client), maxMana = Attributes.MaxMana(client);
             if (client.Character.HealthPoints == 0 || client.Character.HealthPoints > maxHealth)

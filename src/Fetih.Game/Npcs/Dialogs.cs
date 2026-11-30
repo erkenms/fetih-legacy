@@ -76,7 +76,7 @@ public static class Dialogs
     {
         client.ActiveNpc = 0;
         client.DialogAnswered = false;
-        return RunAsync(client, npcID, 0, null);
+        return RunAsync(client, npcID, 0, null, opening: true);
     }
 
     // The client sends 255 right after every answer, as its window closes; only a 255
@@ -111,7 +111,7 @@ public static class Dialogs
         return null;
     }
 
-    private static async Task RunAsync(Client client, uint npcID, byte option, string input)
+    private static async Task RunAsync(Client client, uint npcID, byte option, string input, bool opening = false)
     {
         var npc = Reach(client, npcID, "talk");
         if (npc == null)
@@ -121,6 +121,14 @@ public static class Dialogs
         LogEvents.For(typeof(Dialogs), LogEvents.NpcTalk).Debug(
             "{Name} talked to NPC {NpcId} (option {Option})", client.Character.Name, npcID, option);
         var talk = new NpcTalk(client, npc, option, input);
+        if (opening && await Quests.QuestDialog.OpenAsync(talk))
+            return;
+        if (!opening && client.Quests.InDialog)
+        {
+            if (await Quests.QuestDialog.AnswerAsync(talk))
+                return;
+            talk = new NpcTalk(client, npc, 0, null);
+        }
         if (Scripts.TryGetValue(npcID, out var script))
             await script(talk);
         else if (Kernel.Teleporters.Find(npcID) is Teleporter teleporter)
@@ -134,6 +142,12 @@ public static class Dialogs
         else
             await DefaultAsync(talk);
     }
+
+    // Whether the NPC says more than the default answer
+    public static bool HasOwn(Npc npc) =>
+        Scripts.ContainsKey(npc.NpcID) || Kernel.Teleporters.Find(npc.NpcID) != null ||
+        Kernel.Talkers.Find(npc.NpcID) != null || Kernel.Shops.Find(npc.NpcID) != null ||
+        npc.Role == Npc.StorageRole;
 
     public static Task DefaultAsync(NpcTalk talk) => talk
         .Text("I have nothing to say to you yet.")

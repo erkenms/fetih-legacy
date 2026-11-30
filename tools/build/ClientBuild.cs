@@ -33,7 +33,7 @@ static class ClientBuild {
         return 0;
     }
 
-    public static int Run(string clientInputsDir, string source, string output, string? accountIp, IReadOnlyDictionary<string, byte[]> generated) {
+    public static int Run(string clientInputsDir, string dataDir, string source, string output, string? accountIp, IReadOnlyDictionary<string, byte[]> generated) {
         if (string.IsNullOrWhiteSpace(accountIp))
             return Fail("Account server IP is required: pass --ip <ipv4> or set FETIH_ACCOUNT_IP");
         if (!IPAddress.TryParse(accountIp, out var parsedIp) || parsedIp.AddressFamily != AddressFamily.InterNetwork || accountIp.Length > 15)
@@ -133,6 +133,16 @@ static class ClientBuild {
         if (!files.ContainsKey(levExpName))
             return Fail($"No {levExpName} in the client");
 
+        const string questInfoName = "ini/Questinfo.ini";
+        if (!files.TryGetValue("ini/npc.ini", out var npcIniPath))
+            return Fail("No ini/npc.ini in the client");
+        byte[] questInfo;
+        try {
+            questInfo = QuestInfo.Write(dataDir, File.ReadAllText(npcIniPath, Encoding.Latin1));
+        } catch (Exception e) when (e is InvalidDataException or IOException or JsonException) {
+            return Fail($"{questInfoName}: {e.Message}");
+        }
+
         const string exeName = "Conquer.exe";
         if (!files.ContainsKey(exeName))
             return Fail($"No {exeName} in the client");
@@ -169,6 +179,8 @@ static class ClientBuild {
                     return Fail($"itemtype.json: {error}");
                 bytes = edited;
             }
+            if (Comparer.Equals(key, questInfoName))
+                bytes = questInfo;
             if (Comparer.Equals(key, levExpName)) {
                 var (levExp, error) = LevExp.Apply(bytes ?? File.ReadAllBytes(from));
                 if (error != null)
@@ -451,6 +463,107 @@ static class ClientBuild {
             if (missing.Count > 0)
                 return (null, $"no type 0 row for levels {string.Join(", ", missing)}");
             return (TqCipher.Encrypt(Encoding.Latin1.GetBytes(string.Join("\r\n", lines)), TqCipher.LevExpSeed), null);
+        }
+    }
+
+    // data/quests/*.json into ini/Questinfo.ini, in place of the client's quests: one tab
+    // ([TaskType]) per chapter, each step an objective line. Step n's kill is counter n.
+    // Windows-1254, for Turkish text.
+    static class QuestInfo {
+        public static byte[] Write(string dataDir, string npcIni) {
+            var quests = Fetih.Game.Quests.QuestTable.Load(Path.Combine(dataDir, "quests"));
+            var npcs = Fetih.Game.World.NpcTable.Load(Path.Combine(dataDir, "npcs.json")).ToDictionary(n => n.NpcID);
+            var maps = Fetih.Game.World.MapTypes.Load(Path.Combine(dataDir, "maps.json")).ToDictionary(m => m.MapID);
+            var monsterTypes = Fetih.Game.World.MonsterTypeTable.Load(Path.Combine(dataDir, "monsters.json"));
+            var monsters = monsterTypes.ToDictionary(m => m.ID);
+            var spawns = Fetih.Game.World.Generator.Load(Path.Combine(dataDir, "spawns.json"),
+                new Fetih.Game.World.MonsterTypeTable(monsterTypes));
+            var looks = NpcNames(npcIni);
+
+            string City(uint map) => maps.TryGetValue(map, out var m) && m.Name != null
+                ? string.Concat(m.Name.Split('_').Select(w => w.Length == 0 ? w : char.ToUpperInvariant(w[0]) + w[1..]))
+                : map.ToString();
+            Fetih.Game.World.Npc Npc(Fetih.Game.Quests.Quest q, uint id) => npcs.TryGetValue(id, out var n) ? n
+                : throw new InvalidDataException($"quest {q.ID}: no NPC {id} in npcs.json");
+            string NpcName(Fetih.Game.World.Npc n) => looks.GetValueOrDefault(n.Lookface / 10u) ?? $"NPC{n.NpcID}";
+            string NpcField(Fetih.Game.World.Npc n) => $"{n.NpcID:0000},{n.MapID},{n.X:0000},{n.Y:0000},{NpcName(n)},{City(n.MapID)}";
+            string OneLine(string? text) => (text ?? "").ReplaceLineEndings(" ");
+
+            var chapters = quests.Select(q => q.Chapter ?? "").Distinct().ToList();
+            var ini = new StringBuilder();
+            void Line(string text) => ini.Append(text).Append("\r\n");
+            Line("[TaskType]");
+            Line($"Num={chapters.Count}");
+            for (int i = 0; i < chapters.Count; i++) {
+                Line($"TypeId{i + 1}={i + 1}");
+                Line($"TypeName{i + 1}={chapters[i]}");
+                Line("TaskNameColor=0xFFCFC058");
+            }
+            Line("[ActionBase]");
+            Line($"ActionBase={Fetih.Game.Packets.MsgTaskDialog.QuestActionBase}");
+            Line("[Option]");
+            Line("RecommendInterval=300");
+            Line("[TotalMission]");
+            Line($"TotalMission={quests.Count}");
+            int section = 0;
+            foreach (var q in quests.OrderBy(q => q.ID)) {
+                Line($"[{++section}]");
+                Line($"TypeId={chapters.IndexOf(q.Chapter ?? "") + 1}");
+                Line("TaskNameColor=0xFFFFFFFF");
+                Line("CompleteFlag=2");
+                Line("ActivityType=0");
+                Line($"MissionId={q.ID}");
+                Line($"Name={q.Name}");
+                Line($"Lv_min={q.MinLevel}");
+                Line($"Lv_max={q.MaxLevel}");
+                Line("Auto=0");
+                Line("First=1");
+                Line($"Prequest={(q.After.Count == 0 ? "0" : string.Join('|', q.After))}");
+                Line("Map=0");
+                Line($"Profession={(q.Classes.Count == 0 ? "0" : string.Join(',', q.Classes))}");
+                Line("Sex=0");
+                Line("FinishTime=0");
+                Line("ActivityBeginTime=0");
+                Line("ActivityEndTime=0");
+                Line($"BeginNpcId={NpcField(Npc(q, q.Giver))}");
+                Line($"FinishNpcId={NpcField(Npc(q, q.Finisher))}");
+                var prize = $"EXP: {Math.Round(q.Reward.Share * 100)}%";
+                if (q.Reward.Silver > 0)
+                    prize += $"  Silver: {q.Reward.Silver}";
+                Line($"Prize={prize}{string.Concat(q.Reward.Items.Select(i => $"[item {i},0,0,0,3,0,0]"))}");
+                Line($"IntentionDesp={OneLine(q.Summary)}");
+                Line($"IntentAmount={q.Steps.Count}");
+                for (int n = 1; n <= q.Steps.Count; n++) {
+                    var step = q.Steps[n - 1];
+                    if (step.Talk is { } talk) {
+                        var npc = Npc(q, talk);
+                        Line($"Intention{n}=Talk to [npc {NpcName(npc)},{npc.NpcID:0000},{npc.MapID},{npc.X:0000},{npc.Y:0000}]");
+                    } else if (step.Kill is { } kill) {
+                        var names = string.Join(", ", kill.Monsters.Select(m => monsters.TryGetValue(m, out var t) ? t.Name
+                            : throw new InvalidDataException($"quest {q.ID}: no monster {m} in monsters.json")));
+                        var at = spawns.FirstOrDefault(g => kill.Monsters.Contains(g.MonsterID) && (kill.Map == 0 || g.MapID == kill.Map));
+                        var mob = at == null ? names : $"[mob {names},{at.MapID},{at.X},{at.Y}]";
+                        Line($"Intention{n}=Slay {mob}[chk_quest {q.ID},{n},1,{kill.Count}]");
+                    }
+                }
+                Line($"Content={OneLine(q.Text)}");
+            }
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            return Encoding.GetEncoding(1254).GetBytes(ini.ToString());
+        }
+
+        // [NpcType<look>] Name=..., where an NPC's look is its lookface / 10
+        static Dictionary<uint, string> NpcNames(string npcIni) {
+            var names = new Dictionary<uint, string>();
+            uint? look = null;
+            foreach (var raw in npcIni.Split('\n')) {
+                var line = raw.Trim();
+                if (line.StartsWith("[NpcType", StringComparison.Ordinal) && line.EndsWith(']'))
+                    look = uint.TryParse(line[8..^1], out var l) ? l : null;
+                else if (look is { } l2 && line.StartsWith("Name=", StringComparison.Ordinal))
+                    names.TryAdd(l2, line[5..]);
+            }
+            return names;
         }
     }
 

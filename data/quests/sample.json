@@ -1,0 +1,29 @@
+// Sample quests on Twin City's Captain, Armorer and Storekeeper, to exercise the engine.
+// Format: docs/design/quests.md.
+{
+  "quests": [
+    { "id": 9001, "chapter": "sample", "name": "Pheasant Trouble",
+      "level": 3, "levels": [1, 15], "after": [], "classes": [],
+      "giver": 2001, "finisher": 2001,
+      "summary": "The TC Captain wants five Pheasants gone.",
+      "text": "Pheasants have been pecking at the carts outside the south gate. Slay five of them and come back to me.",
+      "steps": [ { "kill": { "monsters": [1], "map": 1002, "count": 5 } } ],
+      "reward": { "share": 0.5, "items": [], "silver": 0 } },
+    { "id": 9002, "chapter": "sample", "name": "A Word with the Armorer",
+      "level": 4, "levels": [1, 15], "after": [9001], "classes": [],
+      "giver": 2001, "finisher": 4,
+      "summary": "The TC Captain sends you to the Armorer.",
+      "text": "You'll need better gear than that. The Armorer by the market knows what fits a new hand. Go and speak to him.",
+      "steps": [ { "talk": 4 } ],
+      "reward": { "share": 0.3, "items": [], "silver": 0 } },
+    { "id": 9003, "chapter": "sample", "name": "Birds of the Plain",
+      "level": 6, "levels": [1, 20], "after": [9002], "classes": [],
+      "giver": 4, "finisher": 1,
+      "summary": "The Armorer needs feathers; the Storekeeper pays for them.",
+      "text": "Feathers stuff the padding of my armor. Slay three Turtledoves and two Robins on the plain, then tell the Storekeeper. He settles my accounts.",
+      "steps": [
+        { "kill": { "monsters": [2], "map": 1002, "count": 3 } },
+        { "kill": { "monsters": [3], "map": 1002, "count": 2 } } ],
+      "reward": { "share": 0.4, "items": [], "silver": 100 } }
+  ]
+}
