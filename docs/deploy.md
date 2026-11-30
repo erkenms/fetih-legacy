@@ -40,10 +40,10 @@ and Caddy (`80`, `443`). Open ports: `22`, `80`, `443` (TCP+UDP), `9960`, `5816`
    `EnvironmentFile=/etc/fetih/env` and `ExecStart=/opt/fetih/<svc>/Fetih.<Svc>`. For
    `fetih-game`, use `ExecStop` to call `/opt/fetih/web/Fetih.Web shutdown-game 127.0.0.1 5817 60 "Sunucu güncelleniyor"` before exiting.
 
-First admin account (once):
+First admin account (once). Run it with the unit's env, or it uses the dev paths in the config:
 
 ```bash
-sudo -u fetih /opt/fetih/account/Fetih.Account create-account <email> <password>
+systemd-run --pipe --wait -p User=fetih -p EnvironmentFile=/etc/fetih/env /opt/fetih/account/Fetih.Account create-account <email> <password>
 sudo -u fetih sqlite3 /var/lib/fetih/account.db "UPDATE account SET AuthorityID = 5 WHERE Email = '<email>'"
 ```
 
