@@ -10,7 +10,7 @@ public static class Conversation
 {
     private const int Line = 200;
 
-    private enum State { Offered, Open, Ready }
+    private enum State { Open, Offered, Ready }
 
     // Opening the dialog; false when the NPC goes straight to its own dialog
     public static async Task<bool> OpenAsync(NpcTalk talk)
@@ -35,8 +35,9 @@ public static class Conversation
         else
             Say(talk, Lines.Pick(
                 first ? character.Greetings.First :
-                quests.Any(q => q.State != State.Offered) ? character.Greetings.Open :
-                quests.Count > 0 ? character.Greetings.Offer :
+                quests.Any(q => q.State == State.Ready) ? character.Greetings.Open :
+                quests.Any(q => q.State == State.Offered) ? character.Greetings.Offer :
+                quests.Any(q => q.State == State.Open) ? character.Greetings.Open :
                 character.Greetings.Idle));
 
         var options = new Dictionary<byte, Func<NpcTalk, Task>>();
@@ -47,17 +48,7 @@ public static class Conversation
             talk.Choice(text, number);
         }
         foreach (var (quest, state) in quests)
-            Option(state switch
-            {
-                State.Ready => Lines.Ready(quest),
-                State.Open => Lines.Open(quest),
-                _ => Lines.Offered(quest),
-            }, state switch
-            {
-                State.Ready => t => FinishAsync(t, quest),
-                State.Open => t => ShowAsync(t, quest.Progress, back: true),
-                _ => t => OfferAsync(t, quest),
-            });
+            Option(Label(quest, state), ActionFor(quest, state));
         foreach (var t in smallTalk)
             Option(t.Ask, next => ShowAsync(next, t.Answer, back: true));
         if (service)
@@ -67,6 +58,20 @@ public static class Conversation
         client.Conversation = options;
         return true;
     }
+
+    private static string Label(Quest quest, State state) => state switch
+    {
+        State.Ready => Lines.Ready(quest),
+        State.Open => Lines.Open(quest),
+        _ => Lines.Offered(quest),
+    };
+
+    private static Func<NpcTalk, Task> ActionFor(Quest quest, State state) => state switch
+    {
+        State.Ready => t => FinishAsync(t, quest),
+        State.Open => t => ShowAsync(t, quest.Progress, back: true),
+        _ => t => OfferAsync(t, quest),
+    };
 
     // An answer to a Conversation page; false hands it to the NPC's own dialog
     public static async Task<bool> AnswerAsync(NpcTalk talk)
@@ -91,7 +96,7 @@ public static class Conversation
             [1] = async t =>
             {
                 if (await Questing.AcceptAsync(t.Client, quest.ID))
-                    await ShowAsync(t, quest.Accept, back: false);
+                    await AfterQuestAsync(t, quest.Accept, justFinished: 0, closing: Lines.Pick(Lines.OnMyWay));
             },
         };
     }
@@ -99,7 +104,44 @@ public static class Conversation
     private static async Task FinishAsync(NpcTalk talk, Quest quest)
     {
         if (await Questing.CompleteAsync(talk.Client, quest.ID))
-            await ShowAsync(talk, quest.Done, back: true);
+            await AfterQuestAsync(talk, quest.Done, justFinished: quest.ID, closing: Lines.Pick(Lines.Goodbye));
+    }
+
+    // After accepting or turning in a quest: chain straight into any ready or newly offered
+    // quest on this NPC, and skip "Back" when the NPC has nothing else left to say or do
+    private static async Task AfterQuestAsync(NpcTalk talk, string text, uint justFinished, string closing)
+    {
+        var client = talk.Client;
+        var npc = talk.Npc;
+        var character = Kernel.Characters.Find(npc.NpcID);
+        Say(talk, text);
+
+        var remaining = Listed(client, npc.NpcID);
+        var actionable = remaining
+            .Where(q => q.State is State.Ready or State.Offered)
+            .OrderByDescending(q => justFinished != 0 && q.Quest.After.Contains(justFinished))
+            .ThenByDescending(q => q.State)
+            .ToList();
+
+        var options = new Dictionary<byte, Func<NpcTalk, Task>>();
+        void Option(string label, Func<NpcTalk, Task> act)
+        {
+            byte number = (byte)(options.Count + 1);
+            options[number] = act;
+            talk.Choice(label, number);
+        }
+        foreach (var (q, state) in actionable)
+            Option(Label(q, state), ActionFor(q, state));
+
+        bool hasMore = remaining.Any(q => q.State == State.Open) ||
+            (character?.Talk.Any(t => Fits(client, t)) ?? false) ||
+            Dialogs.HasOwn(npc);
+        if (hasMore && justFinished != 0)
+            Option(Lines.Pick(Lines.Back), t => Dialogs.ReopenAsync(t.Client, t.Npc.NpcID));
+
+        talk.Choice(closing, MsgTaskDialog.NoOption);
+        await End(talk, goodbye: false).ShowAsync();
+        client.Conversation = options.Count > 0 ? options : null;
     }
 
     // A few lines, then back to the NPC's first page or goodbye
@@ -130,7 +172,8 @@ public static class Conversation
         (t.After == 0 || client.Quests.Status(t.After) == QuestStatus.Completed) &&
         (t.Until == 0 || client.Quests.Status(t.Until) != QuestStatus.Completed);
 
-    // The NPC's quests: ready to finish, open, then offered
+    // The NPC's quests: ready to turn in, newly offered, then open reminders (never cluttering
+    // the old giver once the quest is already met and waiting at a different finisher)
     private static List<(Quest Quest, State State)> Listed(Client client, uint npcID)
     {
         var listed = new List<(Quest, State)>();
@@ -139,15 +182,16 @@ public static class Conversation
             var quest = Kernel.Quests.Find(row.TaskID);
             if (quest == null)
                 continue;
-            if (quest.Finisher == npcID && Questing.IsMet(client, quest, row))
+            bool met = Questing.IsMet(client, quest, row);
+            if (quest.Finisher == npcID && met)
                 listed.Add((quest, State.Ready));
-            else if (quest.Finisher == npcID || quest.Giver == npcID)
+            else if (quest.Finisher == npcID || (quest.Giver == npcID && !met))
                 listed.Add((quest, State.Open));
         }
-        listed.Sort((a, b) => b.Item2.CompareTo(a.Item2));
         listed.AddRange(Kernel.Quests.All
             .Where(q => q.Giver == npcID && Questing.CannotAccept(client, q) == null)
             .Select(q => (q, State.Offered)));
+        listed.Sort((a, b) => b.Item2.CompareTo(a.Item2));
         return listed;
     }
 

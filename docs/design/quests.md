@@ -55,10 +55,11 @@ Every field and step: [sample.json](../../data/quests/sample.json) (checked, nev
   - `talk`: done when that NPC is spoken to; it says `say` (required). A talk to the
     finisher is the turn-in itself: it starts done and needs no `say`.
   - `kill`: `{monsters, map (0 any), count}`, counted only while accepted.
-  - `collect`: `{item, name, count, from, map, chance}`: drops from `from` (chance % a
-    kill) only while accepted and short. The client counts it (`[chk_item]`); turn-in
-    takes the items, abandoning takes them all.
-  - `reach`: `{map, x, y, name, range}`: done within `range` cells (3).
+  - `collect`: `{item, name, count, from, map, chance}`: goes straight into the bag on
+    kill (falls back to ground if full) only while accepted and short. The client counts it
+    (`[chk_item]`); turn-in takes the items, abandoning takes them all.
+  - `reach`: `{map, x, y, name, range, note?}`: done within `range` cells (3); `note` is
+    an optional one-line discovery notice shown on arrival.
 - The quest window's Accept takes a quest anywhere; Abandon drops it.
 - `share`: experience as a share of a level at `level`, so the curve can change.
 - Load fails, with the file and quest, on an unknown NPC, monster, map, item or `after`.

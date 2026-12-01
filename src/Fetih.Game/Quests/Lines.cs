@@ -10,12 +10,13 @@ public static class Lines
     public static readonly string[] Later = { "Sonra.", "Şimdi olmaz." };
     public static readonly string[] Back = { "Bir şey daha soracağım.", "Başka bir şey var." };
     public static readonly string[] Goodbye = { "Hoşça kal.", "Görüşürüz.", "Kolay gelsin." };
+    public static readonly string[] OnMyWay = { "Yola çıkayım.", "Tamam, gidiyorum.", "Hemen bakıyorum." };
     public const string Shop = "Neler satıyorsun?";
     public const string Storage = "Eşyalarıma bakayım.";
     public const string Service = "Başka bir işim var.";
 
     public static string Offered(Quest q) => q.Name;
-    public static string Ready(Quest q) => $"{q.Name} (bitti)";
+    public static string Ready(Quest q) => $"{q.Name} (teslim et)";
     public static string Open(Quest q) => $"{q.Name} (sürüyor)";
 
     public static string Pick(string[] variants) => variants[Random.Shared.Next(variants.Length)];
@@ -33,6 +34,22 @@ public static class Lines
     public static string WrongLevel(Quest q) => $"Bu görev {q.MinLevel}-{q.MaxLevel}. seviyeler için.";
     public static string MakeRoom(int items) => $"Önce çantanda {items} yer aç.";
     public static string Reached(Quest q) => $"{q.Name}: hedefe vardın.";
+    public static string KillProgress(string monster, int have, int need) => $"{monster}: {have}/{need}";
+    public static string Collected(string item, int have, int need) => $"{item} alındı ({have}/{need})";
+    public static string BagFullDropped(string item) => $"Çantan dolu — {item} yere düştü.";
+    public static string QuestReady(Quest q, string finisher) =>
+        string.IsNullOrEmpty(finisher) ? $"{q.Name} tamamlandı!" : $"{q.Name} tamamlandı! {finisher} ile konuş.";
+    public static string Rewarded(Quest q, uint silver, IReadOnlyList<string> items)
+    {
+        var parts = new List<string>();
+        if (q.Reward.Share > 0)
+            parts.Add($"%{Math.Round(q.Reward.Share * 100)} tecrübe");
+        if (silver > 0)
+            parts.Add($"{silver:N0} gümüş");
+        if (items.Count > 0)
+            parts.Add(string.Join(", ", items));
+        return parts.Count == 0 ? $"{q.Name} tamamlandı." : $"{q.Name} ödülü: {string.Join(" · ", parts)}";
+    }
 
     // Questinfo.ini: tabs, objectives and the prize line
     public const string MainTab = "Ana Hikâye";

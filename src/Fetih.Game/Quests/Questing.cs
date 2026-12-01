@@ -159,6 +159,7 @@ public static class Questing
             await Progress.ChangeSilverAsync(client, quest.Reward.Silver, "quest");
         foreach (var type in items)
             await ItemActions.GiveAsync(client, type, "quest");
+        await Talk.NoticeAsync(client, Lines.Rewarded(quest, quest.Reward.Silver, items.Select(t => t.Name).ToList()));
         return true;
     }
 
@@ -210,7 +211,7 @@ public static class Questing
     public static bool IsMet(Client client, Quest quest, DbTask row) =>
         quest.IsMet(row, client.Inventory.CountOf);
 
-    // Kills count, and quest items drop, only for quests accepted when the monster dies
+    // Kills count, and quest items collect straight into the bag (ground fallback if full)
     public static async Task OnKillAsync(Client client, Monster monster, ushort x, ushort y)
     {
         uint monsterType = monster.Type.ID, mapID = monster.Map.Id;
@@ -219,7 +220,9 @@ public static class Questing
             var quest = Kernel.Quests.Find(row.TaskID);
             if (quest == null)
                 continue;
+            bool wasMet = IsMet(client, quest, row);
             bool changed = false;
+            bool collected = false;
             for (int i = 1; i <= quest.Steps.Count; i++)
             {
                 var step = quest.Steps[i - 1];
@@ -227,16 +230,37 @@ public static class Questing
                     (collect.Map == 0 || collect.Map == mapID) &&
                     client.Inventory.CountOf(collect.Item) < collect.Count &&
                     Random.Shared.NextDouble() * 100 < collect.Chance)
-                    await Combat.Loot.PlaceItemAsync(client, monster, x, y, collect.Item);
+                {
+                    if (Kernel.ItemTypes.TryGet(collect.Item, out var itemType))
+                    {
+                        string label = string.IsNullOrWhiteSpace(collect.Name) ? itemType.Name : collect.Name;
+                        if (await ItemActions.GiveAsync(client, itemType, "quest_collect") != null)
+                        {
+                            collected = true;
+                            int held = Math.Min(client.Inventory.CountOf(collect.Item), collect.Count);
+                            await Talk.NoticeAsync(client, Lines.Collected(label, held, collect.Count));
+                        }
+                        else
+                        {
+                            await Combat.Loot.PlaceItemAsync(client, monster, x, y, collect.Item);
+                            await Talk.NoticeAsync(client, Lines.BagFullDropped(label));
+                        }
+                    }
+                }
                 var kill = step.Kill;
                 if (kill == null || !kill.Monsters.Contains(monsterType) ||
                     (kill.Map != 0 && kill.Map != mapID) || row.Counter(i) >= kill.Count)
                     continue;
-                row.SetCounter(i, row.Counter(i) + 1);
+                int have = row.Counter(i) + 1;
+                row.SetCounter(i, have);
                 changed = true;
+                if (have == kill.Count || kill.Count <= 10 || have % 5 == 0)
+                    await Talk.NoticeAsync(client, Lines.KillProgress(monster.Type.Name, have, kill.Count));
             }
             if (changed)
                 await ProgressedAsync(client, quest, row);
+            if ((changed || collected) && !wasMet && IsMet(client, quest, row))
+                await Talk.NoticeAsync(client, Lines.QuestReady(quest, FinisherName(quest)));
         }
     }
 
@@ -246,20 +270,24 @@ public static class Questing
         var character = client.Character;
         if (character == null || client.Quests == null)
             return;
-        foreach (var row in client.Quests.Accepted)
+        foreach (var row in client.Quests.Accepted.ToList())
         {
             var quest = Kernel.Quests.Find(row.TaskID);
             if (quest == null)
                 continue;
+            bool wasMet = IsMet(client, quest, row);
+            bool changed = false;
             for (int i = 1; i <= quest.Steps.Count; i++)
                 if (quest.Steps[i - 1].Reach is { } reach && row.Counter(i) == 0 &&
                     reach.At(character.MapID, character.X, character.Y))
                 {
                     row.SetCounter(i, 1);
+                    changed = true;
                     await ProgressedAsync(client, quest, row);
-                    await Talk.NoticeAsync(client, Lines.Reached(quest));
-                    return;
+                    await Talk.NoticeAsync(client, string.IsNullOrWhiteSpace(reach.Note) ? Lines.Reached(quest) : reach.Note);
                 }
+            if (changed && !wasMet && IsMet(client, quest, row))
+                await Talk.NoticeAsync(client, Lines.QuestReady(quest, FinisherName(quest)));
         }
     }
 
@@ -280,6 +308,7 @@ public static class Questing
             var quest = Kernel.Quests.Find(row.TaskID);
             if (quest == null)
                 continue;
+            bool wasMet = IsMet(client, quest, row);
             bool changed = false;
             for (int i = 1; i <= quest.Steps.Count; i++)
                 if (quest.Steps[i - 1].Talk == npcID && row.Counter(i) == 0)
@@ -289,10 +318,17 @@ public static class Questing
                     changed = true;
                 }
             if (changed)
+            {
                 await ProgressedAsync(client, quest, row);
+                if (!wasMet && quest.Finisher != npcID && IsMet(client, quest, row))
+                    await Talk.NoticeAsync(client, Lines.QuestReady(quest, FinisherName(quest)));
+            }
         }
         return done;
     }
+
+    private static string FinisherName(Quest quest) =>
+        Kernel.Characters.Find(quest.Finisher)?.Name;
 
     private static void Reject(Client client, uint id, string what, string reason) =>
         LogEvents.For(typeof(Questing), LogEvents.QuestRejected).Warning(

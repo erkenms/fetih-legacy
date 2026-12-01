@@ -89,6 +89,8 @@ public sealed record ReachStep
     // The quest window's name for the place
     [JsonPropertyName("name")] public string Name { get; init; }
     [JsonPropertyName("range")] public int Range { get; init; } = DefaultRange;
+    // Optional atmospheric line shown when the player arrives
+    [JsonPropertyName("note")] public string Note { get; init; }
 
     public bool At(uint map, int x, int y) =>
         map == this.Map && Math.Max(Math.Abs(x - this.X), Math.Abs(y - this.Y)) <= this.Range;
