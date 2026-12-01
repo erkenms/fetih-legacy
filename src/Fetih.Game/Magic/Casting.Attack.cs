@@ -541,7 +541,7 @@ public static partial class Casting
 
     public static bool InShape(MagicType spell, int x, int y, int aimX, int aimY, int tx, int ty)
     {
-        int range = (int)spell.Range;
+        int range = (int)(spell.Sort == MagicSort.Fan && spell.WeaponSubtype == 500 ? spell.Distance : spell.Range);
         if (MonsterAI.Distance(x, y, tx, ty) > range ||
             (tx == x && ty == y && spell.Sort != MagicSort.WhirlwindKick))
             return false;
@@ -563,7 +563,10 @@ public static partial class Casting
                     double aim = Math.Atan2(aimY - y, aimX - x);
                     double target = Math.Atan2(ty - y, tx - x);
                     double degrees = Math.Abs(Math.IEEERemainder(target - aim, 2 * Math.PI)) * 180 / Math.PI;
-                    return degrees <= FanHalfAngle;
+                    double halfAngle = spell.WeaponSubtype == 500
+                        ? Math.Min(90, BowFanBaseHalfAngle + spell.Level * 1.5)
+                        : FanHalfAngle;
+                    return degrees <= halfAngle;
                 }
             default:
                 return false;

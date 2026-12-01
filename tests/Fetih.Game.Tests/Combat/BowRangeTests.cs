@@ -6,6 +6,7 @@ using Fetih.Game.Items;
 using Fetih.Game.World;
 using Xunit;
 
+[Collection("KernelItemTypes")]
 public class BowRangeTests
 {
     private static readonly ItemType Arrow = new() { ID = 1050000, Name = "LuckyArrow", AttackRange = 25, AttackSpeed = 1000 };

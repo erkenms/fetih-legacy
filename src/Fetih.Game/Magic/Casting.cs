@@ -15,7 +15,9 @@ public static partial class Casting
     // As many targets as one MsgMagicEffect shows
     private const int MaxTargets = 28;
 
-    private const double FanHalfAngle = 45;
+    // Half-angle in degrees (120° total); bow fans widen 3° per level (165°..180°)
+    private const double FanHalfAngle = 60;
+    private const double BowFanBaseHalfAngle = 82.5;
 
     public static TimeSpan MinimumDelay { get; set; } = TimeSpan.FromMilliseconds(500);
 
@@ -178,13 +180,17 @@ public static partial class Casting
             (client.Effects.Has(StatusFlags.ShurikenVortex, now) || client.Effects.Has(StatusFlags.FatalStrike, now)) ? "xp_status" :
         null;
 
-    // The left hand's item a spell takes from, if it holds enough
-    private static Database.Models.DbItem ItemToUse(Client client, MagicType spell)
+    // 5619 Conquer.exe (VA 0x6dcd20) only checks amount > 0; accepting a partial last quiver
+    // lets Quivers.UseAsync clear slot 5, which triggers CHero::AutoEquipArrow (VA 0x6d36cf).
+    public static Database.Models.DbItem ItemToUse(Equipment equipment, MagicType spell)
     {
-        var item = client.Equipment?[ItemPosition.LeftHand];
-        return item != null && item.TypeID / 1000 % 1000 == spell.UseItem && item.Amount >= spell.UseItemCount
+        var item = equipment?[ItemPosition.LeftHand];
+        return item != null && item.TypeID / 1000 % 1000 == spell.UseItem && item.Amount > 0
             ? item : null;
     }
+
+    private static Database.Models.DbItem ItemToUse(Client client, MagicType spell) =>
+        ItemToUse(client.Equipment, spell);
 
     public static bool Holds(Client client, uint weaponSubtype) =>
         new[] { ItemPosition.RightHand, ItemPosition.LeftHand }
