@@ -39,12 +39,9 @@ apes never dream; what lies past the edge the Kuşadası sailors reach.
 
 ## Groups
 
-- **Kâtipler Meclisi** (the Scribes' Council) in İkizşehir: wants to understand before
-  anyone decides anything. The player's first employer.
-- **Maymun boyları** (the ape clans) of Maymunşehir: they don't dream, so the Kıpırtı
-  doesn't touch them; everyone wants something from them.
-- **Kuşadası denizcileri** (the island sailors): sail to the dream's edge and sell what they
-  bring back to anyone who pays.
+<!---
+REMOVED
+-->
 
 ## Classes
 
@@ -74,29 +71,15 @@ pockets of one strong nightmare each.
 
 ## Characters
 
-Look: from `content/toolbox/npc-looks.md`. Names are Turkish; translations come later.
+Look: verified visually from `.local/assets/looks/npc/` (`npc-looks.md`). Names are Turkish; translations come later.
 
-| Name | Look | Map | Who |
-|---|---|---|---|
-| Kaptan Demir | 39 | 1002 | İkizşehir's guard captain; practical, first to hire the player |
-| Kâtibe Leyla | 757 | 1002 | Scribe of the Council; curious, writes everything down |
-| Çiftçi Lale | 407 | 1002 | Her farm repeats a day; the first wrongness |
-| Tan Dede | 723 | 1002 | Storyteller who forgot one day of his life and wants it back |
-| Kayıp Çocuk | 713 | anywhere | Appears in dreams and seams; says little, knows much |
-| Kaşif İhsan | 914 | 1011 | Old explorer mapping the forest's moving paths |
-| General Bahadır | 31 | 1011 | Commander of Anka Kalesi; honest, overwhelmed |
-| Prenses Ayla | 112 | 1011 | Dreams other people's dreams; wants to be useful, not protected |
-| Hekim Nuri | 776 | 1011 | Treats the "dream-sick"; the healer class's mentor in story |
-| Madenci Hasan | 698 | 1020 | Miner who dug into a dream and came back up in another one |
-| Taşçı Rıza | 922 | 1020 | Quarrier who trades with the apes |
-| Boy Ulusu | 794 | 1020 | Elder of the ape clans; proud, sly, funny |
-| Komutan Yavuz | 699 | 1000 | Holds Çöl Şehri; doesn't believe any of this |
-| Bilge Hamdi | 404 | 1000 | Self-declared sage; wrong about most things, right about one |
-| Peri Nazlı | 124 | 1000 | A thief who steals from seams; friend or not, depends on the day |
-| Kaptan Fırtına | 500 | 1015 | Sails to the edge; tells the truth, never all of it |
-| Tüccar Selim | 427 | 1015 | Sells what the sailors bring back, to anyone |
-| Hayalet Usta | 7 | 1001 | Ghost who has been awake for a thousand years; the deep lore |
-| Kapı Bekçisi | 611 | 1001 | The Dreamer's door guardian; the last test of the first life |
+- **İkiz Şehir (`1002`, `1036`):** Kaptan Demir (`39`, south gate captain), Kâtibe Leyla (`214`, water-bridge scribe), Tan Dede (`845`, elder who lost a Monday), Çiftçi Lale (`627`, eastern farmer), Aşçı Selim (`17`, inn cook), Köprücü Hasan (`814`, south bridge watchman), Hasat Hayaleti (`610`, gentle harvest memory), Sınır Gözcüsü (`705`, west border knight), Tüccar Kerem (`747`, Market curio dealer).
+- **Anka Kalesi (`1011`, `1013`):** General Bahadır (`501`, veteran gate commander), Prenses Ayla (`112`, dreams others' dreams), Hekim Nuri (`105`, infirmary physician), Kaşif İhsan (`626`, forest cartographer), Oduncu Osman (`4`, western woodsman), Hatırlayan Ağaç (`210`, ancient talking tree), Köprü Bekçisi (`6`, south bridge guard), Kaplan Ruhu (`689`, secret spirit in Kaplan Mağarası).
+- **Maymun Dağı (`1020`, `1012`):** Reis Batur (`464`, boastful canyon chief), Bilge Koko (`700`, scroll-reading ape elder), Gözcü Zehra (`145`, east rim scout), Maden Ustası (`782`, canyon quarry master), Yıldırım Avcısı (`5`, storm chaser), Yılan Elçi (`729`, half-dream snakeman envoy), Rüya Cini (`1305`, secret sprite in Düşler Diyarı).
+- **Çöl Şehri (`1000`):** Komutan Tarık (`705`, dry sceptic commander), Kervancı Yusuf (`747`, stalled trader), Peri Nazlı (`614`, oasis fairy), Kazıcı Derya (`183`, ruins archaeologist), Taş Nöbetçi (`122`, stone sentinel), Kılıç Ustası (`625`, Mystic Castle road guard).
+- **Kuş Adası (`1015`):** Kaptan Meltem (`185`, sailor back from the Edge), Kılavuz Kartal (`703`, winged birdman guide), Denizci Bora (`776`, stranded sailor), Kıyı Siren (`124`, western island siren), Eski Korsan (`4`, reformed smuggler), Sır Baykuşu (`608`, secret northwest owl).
+- **Mistik Kale (`1001`):** Hayalet Usta (`615`, lantern spirit master), Gece Bekçisi (`369`, hall sentinel), Rüya Kâhini (`1170`, dream oracle), Eski Muhafız (`611`, ancient halberd guard), Bilge Celestine (`12`, First İntibah guide).
+- **Across all regions:** Kayıp Çocuk (`638`, barefoot sitting child weaving grass, seen once in every region).
 
 Classic NPCs that stay: the Conductresses (travel), Warehousemen, Artisan Wind
 (upgrades), the class masters (Trojan Star, Warrior God, Archer God, Taoist Star/Moon),
@@ -121,7 +104,7 @@ their jobs and places; the story can give them a line or two.
 - 100-120: Gizemli Kale; Hayalet Usta; the Dreamer's door; the first İntibah offered.
 - 120-140: for those who stay in this life: the labyrinth and the frozen memory, the threshold.
 
-**Second life (15-120).** *Derinde.* After the first İntibah the player sees the same
+**Second life (15-140).** *Derinde.* After the first İntibah the player sees the same
 cities one layer deeper: the same people with different dreams, what the first layer hid.
 
 **Third life (15-140).** *Dipte.* The deepest layer, close to the Dreamer itself. Ends
@@ -134,14 +117,10 @@ with the answer to what the Dreamer is.
 - Each quest's first sentence says what to do and where; the story is the second sentence.
   A player who reads nothing else still knows where to go.
 - Voice: warm, curious, a little playful. Wonder first, unease second, never despair.
-- NPCs speak like people from their city: İkizşehir busy and friendly, Anka Kalesi
-  formal, Maymunşehir boastful, Çöl Şehri dry, Kuşadası salty.
+- NPCs speak like people from their city: İkiz Şehir busy and friendly, Anka Kalesi
+  formal, Maymun Şehir boastful, Çöl Şehri dry, Kuş Adası salty.
 - Every quest tells the player where to go and why in its first lines.
 - Strange things are shown, not explained: one odd detail beats a paragraph of lore. Deeper
   lore lives in optional side quests and item text, never in the main line's way.
 - Names: Turkish, any letters. No real religions, no copied places or characters.
 - Avoid: gore, cruelty, cynicism, long lore dumps, "kill 100" without a reason.
-
-## Open
-
-- Lives two and three: shorter than the first? (A suggestion: about half its quest time.)

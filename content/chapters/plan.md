@@ -1,100 +1,116 @@
-# Chapter plan
+# İntibah — Birinci Hayat Bölüm Planı (1–120)
 
-Stage 2, from the bible. Levels 1-40 in full for the beta; the rest in outline. Budget per
-chapter: its level-ups ÷ 0.8 in shares of a level. Kill counts take minutes: 5-10 early,
-up to 25 by 40. Monster IDs are from `content/toolbox/monsters.md`.
+Birinci Hayat (*Uyanmak*): İkiz Şehir'den Mistik Kale'ye 12 bölüm, her biri ~10 seviye.
+Bütçe kuralı: bölüm seviye artışı ÷ 0.8 (Bölüm 1: 9 ÷ 0.8 = 11.25 pay; Bölüm 2–12: 10 ÷ 0.8 = 12.50 pay).
+Oyuncu bir bölümün görevlerinin %80'ini bitirince sonraki bölüme geçer; her an 1 ana görev + 3–4 yan görev açıktır.
+Öldürme sayıları kısa oturumlara göre: erken bölümde 5–10, ilerledikçe 12–25.
+Ön koşul (`after`) istemci uyumu için görev başına en fazla 1 ID.
 
-| Ch | Levels | Map | Title | Quest IDs | Quests | Budget |
+## Genel Tablo
+
+| Blm | Seviye | Harita(lar) | Dosya / Başlık | Görev ID | Görev | Bütçe |
 |---|---|---|---|---|---|---|
-| 1 | 1-10 | 1002 | İlk Dikiş | 1000-1099 | ~18 | 11.25 |
-| 2 | 10-20 | 1002 | Hasat Hayaletleri | 1100-1199 | ~20 | 12.5 |
-| 3 | 20-30 | 1002, 1011 | Anka Yolu | 1200-1299 | ~22 | 12.5 |
-| 4 | 30-40 | 1011, dungeon | Hatırlayan Orman | 1300-1399 | ~24 | 12.5 |
+| 1 | 1–10 | 1002, 1036 | `ch01-ilk-dikis` — İlk Dikiş | 1000–1019 | 17 | 11.25 |
+| 2 | 10–20 | 1002, 1036 | `ch02-hasat-hayaletleri` — Hasat Hayaletleri | 1100–1119 | 18 | 12.50 |
+| 3 | 20–30 | 1002, 1011 | `ch03-anka-yolu` — Anka Yolu | 1200–1219 | 18 | 12.50 |
+| 4 | 30–40 | 1011, 1013 | `ch04-hatirlayan-orman` — Hatırlayan Orman | 1300–1319 | 18 | 12.50 |
+| 5 | 40–50 | 1011, 1020 | `ch05-ruyasiz-kanyon` — Rüyasız Kanyon | 1400–1419 | 18 | 12.50 |
+| 6 | 50–60 | 1020, 1012 | `ch06-gok-gurultusu` — Gök Gürültüsü | 1500–1519 | 18 | 12.50 |
+| 7 | 60–70 | 1020, 1000 | `ch07-yarim-ruya` — Yarım Rüya | 1600–1619 | 18 | 12.50 |
+| 8 | 70–80 | 1000 | `ch08-ince-kum` — İnce Kum | 1700–1719 | 18 | 12.50 |
+| 9 | 80–90 | 1000, 1015 | `ch09-kenar-sulari` — Kenar Suları | 1800–1819 | 18 | 12.50 |
+| 10 | 90–100 | 1015 | `ch10-yirtilan-perde` — Yırtılan Perde | 1900–1919 | 18 | 12.50 |
+| 11 | 100–110 | 1001 | `ch11-derin-kapi` — Derin Kapı | 2000–2019 | 18 | 12.50 |
+| 12 | 110–120 | 1001, 1036 | `ch12-ilk-intibah` — İlk İntibah | 2100–2119 | 18 | 12.50 |
 
-## 1. İlk Dikiş (1-10), İkizşehir
+---
 
-Main line: Çiftçi Lale's farm repeats the same day; the rooster crows the same crow. Kaptan
-Demir sends the player to look, Kâtibe Leyla writes it down, the player sees the first seam
-and stops the loop by beating the Tuesday rooster. Ends: the player is called uyanık.
+## 1. İlk Dikiş (1–10) — İkiz Şehir (`1002`, `1036`)
+- **Ana hat (6 görev):** Güney kapısındaki Kaptan Demir yeni yüzü fark eder. Doğu çiftliğindeki Çiftçi Lale'nin tarlası aynı salı sabahını tekrarlıyor; horoz hep öğlen ötüyor. Kâtibe Leyla su köprüsünden tuhaf olayları not eder. Oyuncu çayırdaki ilk dikişi görür, UçanHoroz'u (3) yenip döngüyü kırar, ardından yankısını MaviÖtücü'de (10) susturur. Leyla oyuncuya **uyanık** der.
+- **Yan diziler (11 görev):** Aşçı Selim'in sülün ve üveyik kazanı; Eczacı'nın ilk iksir otları; Demirci–Zırhçı–Usta Rüzgâr ekipman turu; Depocu ve Kondüktör şehir tanıtımı; Tan Dede'nin kayıp pazartesisi (Bölüm 1); Pazar'daki Tüccar Kerem'in rüya dokunmuş tüy merakı.
+- **Canavarlar:** Sülün (1), UçanHoroz (3), Üveyik (7), MaviÖtücü (10).
+- **Kazanım:** Şehir akışı, Pazar bağlantısı, başlangıç iksirleri, ilk aksesuarlar ve Meteor.
 
-Side threads (open together): the Pharmacist's first potions (gather from Pheasant 1);
-the Blacksmith and Armorer show the player their gear (talk chain, classic NPCs); Tan Dede
-lost one day of his life (talk, collect); the Warehouseman and Conductress, so the player
-knows the city (talk); a turtledove that lands on everyone's roof at once (Turtledove 7).
+## 2. Hasat Hayaletleri (10–20) — İkiz Şehir Ovaları (`1002`, `1036`)
+- **Ana hat (6 görev):** Güney köprüsünün ötesinde soluk hayaletler her akşam hasat biçiyor. Köprücü Hasan geçidi tutuyor. Tarlada sessizce duran Hasat Hayaleti ile konuşunca bunların ölü köylüler değil, hiç yaşamamış çiftçilerin anıları olduğu anlaşılır. SavaşHayaleti'ni (20) dindirip güney bahçesinde ilk kez Kayıp Çocuk'la karşılaşılır.
+- **Yan diziler (12 görev):** Kızılgerdan şarkıları ve OyunKuşu (15) avı; Leyla'nın hayalet defteri; Tan Dede'nin kayıp pazartesisi (Bölüm 2); Bakkal ve Aşçı Selim'in pazar siparişi; Tüccar Kerem'in hayalet kristali; **Sır:** Kayıp Çocuk'un ot düğümü.
+- **Canavarlar:** Kızılgerdan (12), OyunKuşu (15), Ceset (17), SavaşHayaleti (20).
+- **Kazanım:** İlk dikiş haritası, +1 Taş ve Anka Kalesi yol hazırlığı.
 
-Monsters: Pheasant 1, Turtledove 7, the boss FlyingRooster 21 (3) as the rooster of the
-repeating day, BlueCooer 22 (10) as the chapter's last fight.
-NPCs: Kaptan Demir, Kâtibe Leyla, Çiftçi Lale, Tan Dede (new, near the city centre and the
-east farms); classic shop NPCs.
+## 3. Anka Yolu (20–30) — Batı Ova ve Anka Kalesi (`1002`, `1011`)
+- **Ana hat (6 görev):** Kaptan Demir mühürlü bir rapor verir. Önce Sınır Gözcüsü ile batı ovadaki Öcü (22) ve HarpHayaleti'ni (25) aşar, ardından Anka Kalesi'ne ulaşırsın. General Bahadır "rüya dikişi" sözüne gülüp geçer; ta ki yılan sırtında AteşYılan (30) gözünün önünde bir yarıktan çıkana kadar. Prenses Ayla seni rüyasında gördüğünü söyler.
+- **Yan diziler (12 görev):** Kaşif İhsan'ın yer değiştiren orman yolu (`reach` dizisi); Hekim Nuri'nin rüya yorgunu hastaları; Oduncu Osman'ın baltası; Anka Demirci, Eczacı ve Depocu tanışması; Kâtibe Leyla'nın Anka mektubu.
+- **Canavarlar:** Öcü (22), AğırHayaletS23 (23), HarpHayaleti (25), KanatlıYılan (27), KanatlıYılanS28 (28), AteşYılan (30).
+- **Kazanım:** Anka Kalesi girişi, KaleGirişi parşömenleri, ilk cevher.
 
-## 2. Hasat Hayaletleri (10-20), İkizşehir plains
+## 4. Hatırlayan Orman (30–40) — Anka Ormanı ve Kaplan Mağarası (`1011`, `1013`)
+- **Ana hat (6 görev):** Ormandaki ağaçlar eski insanları hatırlıyor. Hatırlayan Ağaç, haydutların aslında geçen yıl evlerini unutan çiftçiler olduğunu anlatır. YağmacıKral'ı (35) sarsıp uyandırır, çalınmış anıları sıçanlardan toplayıp MaviCin'i (40) yenersin. Doğu açıklıkta Kayıp Çocuk belirir: dikişler onun geçtiği yerde açılıyor.
+- **Yan diziler (12 görev):** Prenses Ayla'nın ikinci rüyası (ninniyi Hatırlayan Ağaç'a götürmek); Kaşif İhsan'ın biten haritası; Hekim Nuri'nin uyku şurubu; Oduncu Osman'ın kayıp kerestesi; **Sır:** Kaplan Mağarası'ndaki (`1013`) Kaplan Ruhu'nun sınaması.
+- **Canavarlar:** Haydut (32), HaydutS33 (33), YağmacıKral (35), Sıçan (37), AteşFareS38 (38), MaviCin (40).
+- **Kazanım:** İlk EjderTopu parçası/Meteor ödülü, Kaplan Mağarası sırrı, güney köprü geçişi.
 
-Main line: ghosts in the southern fields think it is harvest and work the land at night.
-Kaptan Demir wants them gone; Kâtibe Leyla wants to know what they are. The player finds
-they're memories of farmers who never existed. Ends with the WarGhost, the ghost who refuses to forget.
+## 5. Rüyasız Kanyon (40–50) — Güney Orman ve Maymun Dağı (`1011`, `1020`)
+- **Ana hat (6 görev):** Köprü Bekçisi, AteşRuhu (42) ve CinKral'ın (45) güneye doğru ittiğini bildirir. Maymun Dağı'na geçince gür sesli Reis Batur kâbus lafına kahkaha atar: burada kimse rüya görmez! Parşömen okuyan Bilge Koko sırrı açar: kanyonun davulu ve gürültüsü zihinleri uyanık tutar. Ama dış sırtlardaki şebekler uyurgezerleşmeye başlar; AkıllıMaymun'u (50) durdurursun.
+- **Yan diziler (12 görev):** Gözcü Zehra'nın doğu sırtı nöbeti; Maden Ustası'nın yankı kayası; Maymun Şehir Demirci ve Eczacı'sı; Tan Dede'nin kayıp pazartesisi (Bölüm 3 — Maymun Şehir makbuzu); Bilge Koko'nun eski davul notaları.
+- **Canavarlar:** AteşRuhu (42), AteşRuhuS43 (43), CinKral (45), Şebek (47), ŞebekS48 (48), AkıllıMaymun (50).
+- **Kazanım:** Maymun Şehir üssü, MaymunŞehirGirişi, +1 Taş ve cevherler.
 
-Side threads: Tan Dede's day, part two; Leyla's notes on the ghosts (collect from
-Apparition 4); a robin that sings yesterday's song (Robin 3); the GameBird 23 (15) hunt for
-the city's cook; the Kayıp Çocuk is first seen, once, and gone.
+## 6. Gök Gürültüsü (50–60) — Maymun Dağı ve Düşler Diyarı (`1020`, `1012`)
+- **Ana hat (6 görev):** Bulutsuz gökten gök gürültüsü iner. Kuzeybatı köprüsündeki Yıldırım Avcısı bunun fırtına değil, Ulu Düşçü'nün uykuda dönme sesi olduğunu çözer. DevMaymun (52), KükreyenMaymun (55) ve KarMaymun'u (60) yatıştırıp kanyon geçidinden Düşler Diyarı'na (`1012`) adım atarsın. Rüya Cini büyük ipucunu verir: birileri dikişleri içeriden genişletiyor.
+- **Yan diziler (12 görev):** Reis Batur'un kanyon meydan okuması; Maden Ustası'nın yıldırım taşı; Gözcü Zehra'nın kayıp ulak izi; Bilge Koko'nun rüya günlüğü; **Sır:** Düşler Diyarı'nda Rüya Cini'nin yıldız bilmecesi.
+- **Canavarlar:** DevMaymun (52), DevMaymunS53 (53), KükreyenMaymun (55), GürleyenMaymun (57), GürleyenMaymunS58 (58), KarMaymun (60).
+- **Kazanım:** +2 Taş, Meteor Sarmalı, Düşler Diyarı kapısı.
 
-Monsters: Robin 3, Apparition 4, bosses GameBird 23 (15) and WarGhost 24 (20).
-NPCs: chapter 1's people.
+## 7. Yarım Rüya (60–70) — Batı Kanyon ve Çöl Şehri (`1020`, `1000`)
+- **Ana hat (6 görev):** Batı geçidinde barışçıl Yılan Elçi seni bekler: yılan adamlar canavar değil, Düşçü'nün yarım bıraktığı bir rüyadır. ÇılgınYılan'ı (65) durdurup klanlara nefes aldırırsın. Çöl Şehri'ne geçince kuru esprili Komutan Tarık her şeye "güneş çarpması" der; KumŞeytan (70) kapının dibinde belirince yüzü ciddileşir.
+- **Yan diziler (12 görev):** Yılan Elçi'nin vaha hediyesi; Kervancı Yusuf'un kumda kalan kervanı; Çöl Eczacısı ve Depocu'nun su dengesi; Kayıp Çocuk'un vaha aynasındaki izi; Reis Batur'dan Tarık'a iddialı mektup.
+- **Canavarlar:** YılanAdam (62), YılanadamS63 (63), ÇılgınYılan (65), KumCanavarı (67), KumCanavarıS68 (68), KumŞeytan (70).
+- **Kazanım:** Çöl Şehri üssü, ÇölŞehirGirişi, vaha yolu.
 
-## 3. Anka Yolu (20-30), plains to Anka Kalesi
+## 8. İnce Kum (70–80) — Çöl Şehri ve Hiç Yapılmamış Harabe (`1000`)
+- **Ana hat (6 görev):** Çölde rüya en ince hâlinde. Vahadaki Peri Nazlı, kuzeydoğudaki harabelerin hiç insan eliyle yapılmadığını, Düşçü'nün yarım çizdiği bir taslak olduğunu söyler. Kazıcı Derya ve ağır konuşan Taş Nöbetçi ile TepeCanavarı (75) ve TaşCanavar'ı (80) aşar, taşta Kuş Adası'nı gösteren bir denizci pusulası ve Kayıp Çocuk'un ot düğümünü bulursun. Tarık ikna olur.
+- **Yan diziler (12 görev):** Peri Nazlı'nın vaha kaynağı; Kazıcı Derya'nın harabe kopyaları; Taş Nöbetçi'nin üç taş sorusu; Vaha Eczacısı'nın serap ilacı; Kervancı Yusuf'un kayıp sandıkları.
+- **Canavarlar:** DağCanavarı (72), DağCanavarıS73 (73), TepeCanavarı (75), KayaCanavarı (77), KayaCanavarıS78 (78), TaşCanavar (80).
+- **Kazanım:** EjderTopu, Rafine Cevherler, Kuş Adası denizci rotası.
 
-Main line: Kaptan Demir sends the player north-west with a letter to General Bahadır. The
-road crosses the haunted west (Poltergeist 5, HeavyGhost 64, BattleGhost 25 boss at 25),
-then the forest's edge where winged snakes nest. At Anka Kalesi the general doesn't believe
-the letter until the FireSnake 26 (30) comes out of a seam in front of him.
+## 9. Kenar Suları (80–90) — Batı Çöl ve Kuş Adası (`1000`, `1015`)
+- **Ana hat (6 görev):** Mistik Kale kapısındaki Kılıç Ustası geçidin kilitli olduğunu ve HayaletKılıçların (82) ile KılıçCanavarı'nın (85) henüz olmamış savaşları tekrarladığını söyler. Pusulanın iziyle Kuş Adası'na gidersin. Kenar'dan dönmüş Kaptan Meltem kendi kendine yazılan seyir defterini gösterir. Kılavuz Kartal ve Denizci Bora ile adalar arası sıçrayıp KuşKral'ı (90) yatıştırırsın; Kıyı Siren Kenar'ın ardında dev bir kalp atışı olduğunu fısıldar.
+- **Yan diziler (12 görev):** Denizci Bora'nın şişe mektupları; Kaptan Meltem'in ters gelgit haritası; Kılavuz Kartal'ın rüzgâr tüyleri; Kuş Adası Demirci ve Eczacı'sı; Kılıç Ustası'nın eski kını.
+- **Canavarlar:** HayaletKılıç (82), HayaletKılıçS83 (83), KılıçCanavarı (85), KuşAdam (87), KuşadamS88 (88), KuşKral (90).
+- **Kazanım:** Kuş Adası üssü, KuşAdasıGirişi, +2 Taş ve ada geçit ustalığı.
 
-Side threads: Kaşif İhsan maps a road that moves (reach steps); Prenses Ayla dreams other
-people's dreams and asks the player to check one (talk, reach); Hekim Nuri's dream-sick
-patients (collect from WingedSnake 6); a weapon trial unlocks at the class master in
-İkizşehir; Anka Kalesi's classic NPCs.
+## 10. Yırtılan Perde (90–100) — Kuş Adası Dış Adaları (`1015`)
+- **Ana hat (6 görev):** Rüyayı kasten kim yırtıyor? İlk şüphe merkez adada kâbus şişeleyip satan haydutlar. Pişman olmuş Eski Korsan ile doğan kayalıklarını (GümüşDoğan 95) geçip SoyguncuKral'ı (97) alt edersin — ama onlar sadece hırsızmış! En kuzeydeki Kenar adasında Kayıp Çocuk sonunda konuşur: yırtan kötü biri değil; o, rüya donup kalmadan uyanmak isteyen Düşçü'nün kendi bilincidir. Kapı Mistik Kale'dedir.
+- **Yan diziler (12 görev):** Kıyı Siren'in ninni kabukları; Eski Korsan'ın borç ödemesi; Kaptan Meltem'in son seyir notu; Kılavuz Kartal'ın fırtına gözcülüğü; **Sır:** Kuzeybatı adasındaki Sır Baykuşu'nun Kenar bilmecesi.
+- **Canavarlar:** KralDoğan (92), DoğanS93 (93), GümüşDoğan (95), HaydutS97 (97), HaydutS98 (98), SoyguncuKral (97, boss).
+- **Kazanım:** EjderTopu, +3 Taş, Mistik Kale'ye geçiş anahtarı (hikâye).
 
-Monsters: Poltergeist 5, HeavyGhostL23 64, WingedSnake 6, WingedSnakeL28 65, bosses
-BattleGhost 25 (25) and FireSnake 26 (30).
-NPCs: General Bahadır, Prenses Ayla, Kaşif İhsan, Hekim Nuri (new, Anka Kalesi).
+## 11. Derin Kapı (100–110) — Mistik Kale (`1001`)
+- **Ana hat (6 görev):** Çöl'ün batı kapısından Mistik Kale'nin sessiz salonlarına girersin. Kırmızı fenerli Hayalet Usta seni karşılar: burası rüyanın en derin odaları. Gece Bekçisi ve Rüya Kâhini ile yarasa galerilerini temizler (UçanYarasa 105, KanlıKral 110) ve gerçeği öğrenirsin: Düşçü aniden uyanırsa dünya dağılır; yeterince uyanık kişi rüyayı içeriden tutarsa dünya özgür kalır.
+- **Yan diziler (12 görev):** Hayalet Usta'nın fener yağı; Gece Bekçisi'nin unutulmuş isimleri; Rüya Kâhini'nin nabız taşları; **Tan Dede'nin Kayıp Pazartesisi Finali** (elli yıl önce Mistik Kale kapısından geri döndüğü gün!); Çöl Komutanı Tarık'a haber.
+- **Canavarlar:** KabirYarasa (102), KabirYarasaS103 (103), UçanYarasa (105, boss), KanlıYarasa (107), KanlıYarasaS108 (108), KanlıKral (110, boss).
+- **Kazanım:** Süper Cevherler, Meteor Sarmalı, Tan Dede sırrının çözümü.
 
-## 4. Hatırlayan Orman (30-40), Anka forest and the first dungeon
+## 12. İlk İntibah (110–120) — Mistik Kale Derinleri ve Pazar (`1001`, `1036`)
+- **Ana hat (6 görev):** Son iniş. Eski Muhafız boğa galerilerinde seni sınar (BoğaŞeytan 115). Bilge Celestine ilk İntibah'a hazırlanmanı ister. En derin kızıl salonda Düşçü'nün Kapısı'nın önünde uyanıp yok olma korkusundan doğan ŞeytanKralS120 (120) durur. Onu yenince Kayıp Çocuk kapıda gülümser; dünya dağılmayacak. Celestine İlk İntibah'ın kapısını açar.
+- **Yan diziler (12 görev):** Eski Muhafız'ın son nöbeti; Bilge Celestine'in Altı Şehir Aynası (Leyla ve Demir'e sıcak bir selam); Hayalet Usta'nın son feneri; Rüya Kâhini'nin derin yankısı; **Sır:** Düşçü'nün Fısıltısı (gizli derin oda keşfi).
+- **Canavarlar:** CanavarBoğa (112), CanavarBoğaS113 (113), BoğaŞeytan (115, boss), KırmızıŞeytanS117 (117), KırmızıŞeytanS118 (118), ŞeytanKralS120 (120, boss).
+- **Kazanım:** EjderTopu, +3 Taş, İlk İntibah (120 → 15, İkinci Hayat) ya da 120–140 Labirent / Buz Mağaraları yolu.
 
-Main line: the forest remembers. Bandits who were farmers last year rob travellers in their
-sleep; rat people steal memories. The seams in the forest all lead one way. The player
-follows them to a nightmare pocket, the first dungeon, and beats its keeper, the BlueElf.
-Ends with the Kayıp Çocuk waiting at the pocket's heart: the seams open wherever it has
-been.
+---
 
-Side threads: the bandits' own story (Bandit 7, BanditL33 66, then CateranBoss 27 at 35);
-Ratling 8 and FireRatL38 67 carry stolen memories back to their owners (collect, talk);
-Ayla's second dream; Ihsan's map, finished; Hekim Nuri's cure.
+## İleri Hayatlar ve 120–140 (Taslak)
 
-Monsters: Bandit 7, BanditL33 66, Ratling 8, FireRatL38 67, bosses CateranBoss 27 (35),
-BlueElf 28 (40) moved into the dungeon.
-Dungeon: map 1012 (Dreamland), a pocket of one nightmare; a `handler` step enters it.
+| Hayat / Bant | Seviye | Haritalar | Özet | Görev ID |
+|---|---|---|---|---|
+| 1. Hayat sonu | 120–140 | 1351, 1762, 1999 | Labirent, Buz Mağaraları, Eşik (bu hayatta kalanlar için) | 3500–4999 |
+| 2. Hayat (*Derinde*) | 15–120 | Aynı 6 şehir, 1 kat derinde | Aynı karakterlerin sakladığı ikinci katman rüyalar | 5000–6999 |
+| 3. Hayat (*Dipte*) | 15–140 | Aynı 6 şehir + Eşik | Ulu Düşçü'nün kimliği ve dünyanın özgürleşmesi | 7000–8999 |
 
-## Later chapters (outline)
+## Dünya Değişiklikleri
 
-| Levels | Region | Story | IDs |
-|---|---|---|---|
-| 40-65 | Maymunşehir | why the apes don't dream; the half-dream snake people | 1400-1799 |
-| 65-85 | Çöl Şehri | ruins never built; the sceptic commander; Peri Nazlı | 1800-2399 |
-| 85-100 | Kuşadası | the edge; the sailors' stories come true; who tears the dream | 2400-2899 |
-| 100-120 | Gizemli Kale | Hayalet Usta; the Dreamer's door; the first İntibah | 2900-3499 |
-| 120-140 | Labirent, Buz Mağaraları, the threshold | for those who stay in their first life | 3500-4999 |
-| 15-120 | the same, one layer deeper | second life, Derinde | 5000-6999 |
-| 15-140 | the same, deepest | third life, Dipte | 7000-8999 |
-
-## Handlers 1-40 needs
-
-- `EnterPocket`: takes the player (and team) into the chapter 4 dungeon map.
-- `WeaponTrial`: the trial at a class master; its own design comes later.
-- `collect` and `reach` steps (engine step 3 in `docs/design/quests.md`).
-
-## World changes
-
-- New NPCs: Kaptan Demir 39, Kâtibe Leyla 757, Çiftçi Lale 407, Tan Dede 723 (İkizşehir);
-  General Bahadır 31, Prenses Ayla 112, Kaşif İhsan 914, Hekim Nuri 776 (Anka Kalesi); the Kayıp Çocuk 713 placed per quest.
-- Classic NPCs stay; today's other NPCs on 1002 and 1011 that do nothing can go.
-- Monsters: today's spawns fit the bands; BlueElf 28 moves into map 1012. New names for
-  monsters are optional and come with each chapter.
-- Map 1012 needs checking: size, walkable cells, and whether it reads as a dream.
+- **Boss yeniden doğma süreleri (`data/spawns.json`):** Görev boss'ları (UçanHoroz 21 .. GümüşDoğan 39) için 3600 sn yerine 180–240 sn.
+- **Yeni boss spawn'ları (`data/spawns.json`, mevcut Türkçe canavar türleri):**
+  - `1015` (Kuş Adası): `8315` SoyguncuKral (Lv 97, merkez haydut adası)
+  - `1001` (Mistik Kale): `90` UçanYarasa (Lv 105), `91` KanlıKral (Lv 110), `92` BoğaŞeytan (Lv 115), `200` ŞeytanKralS120 (Lv 120).
+- **Karakterler (`data/characters.json`):** 23 klasik NPC (yerleri ve işleri korunur, `npcs.json`'dan taşınır) + 39 hikâye/sır NPC'si, tüm görünümler `.local/assets/looks/npc/` ve portreler `.local/assets/faces/npc/` üzerinden görsel olarak doğrulanmış.
