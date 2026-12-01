@@ -89,6 +89,7 @@ public enum MagicSort : ushort
     RadiantPalm = 48,
     Compassion = 50,
     Aura = 51,
+    ShieldBlock = 52,
     Oblivion = 53,
     WhirlwindKick = 54,
     TripleAttack = 55,
@@ -98,6 +99,8 @@ public enum MagicSort : ushort
     BladeTempest = 61,
     KrakensRevenge = 62,
     BlackbeardsRage = 63,
+    ChargingVortex = 64,
+    MortalDrag = 65,
 }
 
 public sealed class MagicTypeTable

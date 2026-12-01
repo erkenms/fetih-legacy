@@ -26,11 +26,12 @@ public static partial class Casting
         MagicSort.Recruit, MagicSort.AttachStatus, MagicSort.Riding, MagicSort.AttackStatus,
         MagicSort.DetachStatus, MagicSort.AddMana, MagicSort.DispatchXp, MagicSort.DecLife,
         MagicSort.GroundSting, MagicSort.RadiantPalm, MagicSort.WhirlwindKick, MagicSort.TripleAttack,
-        MagicSort.Aura, MagicSort.Serenity, MagicSort.Tranquility, MagicSort.Compassion, MagicSort.Oblivion,
-        MagicSort.ScurvyBomb, MagicSort.GaleBomb, MagicSort.BladeTempest,
+        MagicSort.Aura, MagicSort.ShieldBlock, MagicSort.Serenity, MagicSort.Tranquility, MagicSort.Compassion,
+        MagicSort.Oblivion, MagicSort.ScurvyBomb, MagicSort.GaleBomb, MagicSort.BladeTempest,
         MagicSort.KrakensRevenge, MagicSort.CannonBarrage, MagicSort.BlackbeardsRage,
         MagicSort.ShurikenVortex, MagicSort.CounterKill, MagicSort.Collide,
         MagicSort.Transform, MagicSort.StarArrow, MagicSort.DragonWhirl,
+        MagicSort.ChargingVortex, MagicSort.MortalDrag,
     };
 
     public const ushort FatalStrike = 6011;
@@ -93,7 +94,7 @@ public static partial class Casting
 
         Attacks.Stop(client);
         ActivityTracker.Attack(client);
-        if (spell.Sort != MagicSort.Riding)
+        if (spell.Sort is not (MagicSort.Riding or MagicSort.ChargingVortex))
             await Riding.DismountToFightAsync(client, "magic");
         switch (spell.Sort)
         {
@@ -113,6 +114,7 @@ public static partial class Casting
                 await ShackleAsync(client, spell, targetID, now);
                 break;
             case MagicSort.AttachStatus:
+            case MagicSort.ShieldBlock:
             case MagicSort.Oblivion:
                 await AttachAsync(client, spell, targetID, now);
                 break;
@@ -174,6 +176,7 @@ public static partial class Casting
         spell.WeaponSubtype != 0 && !Holds(client, spell.WeaponSubtype) ? "wrong_weapon" :
         spell.UseItem != 0 && ItemToUse(client, spell) == null ? "no_item" :
         spell.Sort == MagicSort.Riding ? Riding.Problem(client) :
+        spell.Sort == MagicSort.ChargingVortex && !client.Mount.Riding ? "not_mounted" :
         XpStatusOf(spell) is var xp && (xp == StatusFlags.ShurikenVortex || xp == StatusFlags.FatalStrike) &&
             Buffs.Flying(client.Effects, now) ? "flying" :
         Buffs.StatusOf(spell.Type) == StatusFlags.Fly &&
@@ -192,10 +195,13 @@ public static partial class Casting
     private static Database.Models.DbItem ItemToUse(Client client, MagicType spell) =>
         ItemToUse(client.Equipment, spell);
 
+    // Magictype uses 50000 for any non-bow two-handed weapon (Charging Vortex)
     public static bool Holds(Client client, uint weaponSubtype) =>
         new[] { ItemPosition.RightHand, ItemPosition.LeftHand }
             .Select(p => client.Equipment?[p])
-            .Any(item => item != null && WeaponsOf(weaponSubtype).Contains(Proficiency.WeaponType(item.TypeID)));
+            .Any(item => item != null && (weaponSubtype == 50000
+                ? ItemSlots.IsTwoHanded(item.TypeID) && !ItemSlots.IsBow(item.TypeID)
+                : WeaponsOf(weaponSubtype).Contains(Proficiency.WeaponType(item.TypeID))));
 
     private static IEnumerable<uint> WeaponsOf(uint weaponSubtype)
     {
@@ -205,11 +211,14 @@ public static partial class Casting
 
 
     private static bool IsAttack(MagicSort sort) => sort is MagicSort.Attack or MagicSort.AttackStatus or MagicSort.DecLife or
-        MagicSort.Bomb or MagicSort.Line or MagicSort.Fan or MagicSort.RadiantPalm or MagicSort.WhirlwindKick or MagicSort.BladeTempest ||
-        AtCell(sort);
+        MagicSort.Bomb or MagicSort.Line or MagicSort.Fan or MagicSort.RadiantPalm or MagicSort.WhirlwindKick or
+        MagicSort.BladeTempest or MagicSort.ScurvyBomb or MagicSort.GaleBomb or MagicSort.CannonBarrage or
+        MagicSort.ChargingVortex or MagicSort.MortalDrag;
 
     // Spells that hit around the cell aimed at, within their distance of the caster
-    private static bool AtCell(MagicSort sort) => sort is MagicSort.ScurvyBomb or MagicSort.GaleBomb or MagicSort.CannonBarrage;
+    private static bool AtCell(MagicType spell) =>
+        spell.Sort is MagicSort.ScurvyBomb or MagicSort.GaleBomb or MagicSort.CannonBarrage ||
+        spell.Sort == MagicSort.Bomb && (spell.Target & 4) != 0;
 
     // Ninja XP skills the client casts once: the server spins Shuriken Vortex every step, and
     // turns each melee click into a Fatal Strike

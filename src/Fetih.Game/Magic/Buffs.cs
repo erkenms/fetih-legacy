@@ -29,6 +29,8 @@ public static class Buffs
         5100 => StatusFlags.IronShirt,
         9000 => StatusFlags.Intensify,
         9876 => StatusFlags.Bless,
+        10470 => StatusFlags.ShieldBlock,
+        11160 => StatusFlags.DefensiveStance,
         30000 => StatusFlags.AzureShield,
         _ => 0,
     };
@@ -86,8 +88,8 @@ public static class Buffs
     }
 
     public static int Defense(TimedStatus effects, int defense, DateTime now) =>
-        (int)Scale(Scale((uint)Math.Max(0, defense), effects.Power(StatusFlags.Shield, now)),
-            effects.Power(StatusFlags.IronShirt, now));
+        (int)Scale(Scale(Scale((uint)Math.Max(0, defense), effects.Power(StatusFlags.Shield, now)),
+            effects.Power(StatusFlags.IronShirt, now)), effects.Power(StatusFlags.DefensiveStance, now));
 
     public static int Dodge(TimedStatus effects, int dodge, DateTime now) =>
         (int)Scale((uint)Math.Max(0, dodge), effects.Power(StatusFlags.Dodge, now));

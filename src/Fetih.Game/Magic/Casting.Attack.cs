@@ -20,14 +20,11 @@ public static partial class Casting
         (ushort X, ushort Y)? knockTo = null;
         if (spell.Sort == MagicSort.Collide)
         {
-            // Dash: a step toward the cell aimed at; who stands there is hit and knocked a
-            // cell on, and the caster takes their cell, unless they can't go
-            if (x == character.X && y == character.Y)
-            {
-                Reject(client, spell.Type, "no_direction");
-                return false;
-            }
-            direction = Movement.DirectionTo(character.X, character.Y, x, y, character.Direction);
+            // Dash: a step toward the cell aimed at (or facing if aimed at self); who stands
+            // there is hit and knocked a cell on, and the caster takes their cell, unless they can't go
+            direction = x == character.X && y == character.Y
+                ? (byte)(character.Direction % 8)
+                : Movement.DirectionTo(character.X, character.Y, x, y, character.Direction);
             int toX = character.X + Movement.DeltaX[direction], toY = character.Y + Movement.DeltaY[direction];
             victims = Around(client, now).Where(v => v.X == toX && v.Y == toY).Take(1).ToList();
             int backX = toX + Movement.DeltaX[direction], backY = toY + Movement.DeltaY[direction];
@@ -80,9 +77,9 @@ public static partial class Casting
             if (knockTo is var (landX, landY))
                 (x, y) = (landX, landY);
         }
-        else if (spell.Sort == MagicSort.DragonWhirl)
+        else if (spell.Sort is MagicSort.DragonWhirl or MagicSort.ChargingVortex)
         {
-            // The trojan leaps toward the cell aimed at, as far as the way is clear, and hits
+            // The caster leaps toward the cell aimed at, as far as the way is clear, and hits
             // all within the range of where they land
             if (MonsterAI.Distance(character.X, character.Y, x, y) > spell.Distance + DistanceSlack)
             {
@@ -106,6 +103,26 @@ public static partial class Casting
                 .Take(MaxTargets)
                 .ToList();
         }
+        else if (spell.Sort == MagicSort.MortalDrag)
+        {
+            // Hook a target and swing them behind the caster along the line through the caster
+            var (victim, reason) = FindTarget(client, spell, targetID, now);
+            if (victim == null)
+            {
+                Reject(client, spell.Type, reason);
+                return false;
+            }
+            victims = new List<Victim> { victim };
+            (x, y) = (victim.X, victim.Y);
+            direction = Movement.DirectionTo(victim.X, victim.Y, character.X, character.Y, character.Direction);
+            if (victim.Goal == null && !ResistsDrag(client, victim))
+            {
+                foreach (var cell in DraggedBehind(client, victim, (int)spell.Distance))
+                    knockTo = cell;
+                if (knockTo is var (landX, landY))
+                    (x, y) = (landX, landY);
+            }
+        }
         else if (spell.Sort is MagicSort.Attack or MagicSort.AttackStatus or MagicSort.DecLife or MagicSort.TripleAttack)
         {
             var (victim, reason) = FindTarget(client, spell, targetID, now);
@@ -117,7 +134,7 @@ public static partial class Casting
             victims = new List<Victim> { victim };
             (x, y) = (victim.X, victim.Y);
         }
-        else if (AtCell(spell.Sort))
+        else if (AtCell(spell))
         {
             if (MonsterAI.Distance(character.X, character.Y, x, y) > spell.Distance + DistanceSlack)
             {
@@ -151,21 +168,20 @@ public static partial class Casting
             // monster on the move, so a spell cast on a target in reach always hits it
             Victim clicked = null;
             if (targetID != 0 && spell.Sort is MagicSort.Line or MagicSort.RadiantPalm or MagicSort.Fan &&
-                FindTarget(client, spell, targetID, now).Item1 is { } found &&
-                (found.X != character.X || found.Y != character.Y))
+                FindTarget(client, spell, targetID, now).Item1 is { } found)
             {
                 clicked = found;
-                (x, y) = (found.X, found.Y);
+                if (found.X != character.X || found.Y != character.Y)
+                    (x, y) = (found.X, found.Y);
             }
-            // The client lets a body that's still falling be clicked
-            string reason = AimsAtDead(client, targetID) ? "dead_target" :
-                spell.Sort is MagicSort.Line or MagicSort.RadiantPalm or MagicSort.Fan &&
-                    x == character.X && y == character.Y ? "no_direction" :
-                null;
-            if (reason != null)
+            // If aimed at the caster's own cell (e.g. a target sharing the tile), cast along
+            // the caster's facing direction instead of rejecting
+            if (spell.Sort is MagicSort.Line or MagicSort.RadiantPalm or MagicSort.Fan &&
+                x == character.X && y == character.Y)
             {
-                Reject(client, spell.Type, reason);
-                return false;
+                byte facing = (byte)(character.Direction % 8);
+                x = (ushort)Math.Clamp(character.X + Movement.DeltaX[facing], 0, ushort.MaxValue);
+                y = (ushort)Math.Clamp(character.Y + Movement.DeltaY[facing], 0, ushort.MaxValue);
             }
             victims = Around(client, now)
                 .Where(v => InShape(spell, character.X, character.Y, x, y, v.X, v.Y))
@@ -173,6 +189,12 @@ public static partial class Casting
                 .ToList();
             if (clicked != null && victims.All(v => v.ID != clicked.ID))
                 victims.Insert(0, clicked);
+            // The client lets a body that's still falling be clicked; only reject if nothing living is in range
+            if (victims.Count == 0 && AimsAtDead(client, targetID))
+            {
+                Reject(client, spell.Type, "dead_target");
+                return false;
+            }
         }
 
         var stats = Stats.Of(client);
@@ -194,6 +216,8 @@ public static partial class Casting
         }
 
         await PayAsync(client, spell, now, passive);
+        if (client.Effects.Remove(StatusFlags.Invisible))
+            await Pking.SendStatusAsync(client);
         await Durability.WearOnAttackAsync(client);
         var effect = new MsgMagicEffect(client.ID, x, y, spell.Type) { MagicLevel = spell.Level };
         // The client plays a kick that lifts its targets (Whirlwind Kick) as X hits, each
@@ -553,12 +577,51 @@ public static partial class Casting
                 (ushort)(y + (int)Math.Round((double)dy * i / steps)));
     }
 
+    // The cells behind the caster on the line from the victim through the caster, up to range
+    // cells from the caster, until one is blocked or taken (Mortal Drag)
+    private static IEnumerable<(ushort X, ushort Y)> DraggedBehind(Client client, Victim victim, int range)
+    {
+        var character = client.Character;
+        int dx = character.X - victim.X, dy = character.Y - victim.Y;
+        int steps = Math.Max(Math.Abs(dx), Math.Abs(dy));
+        if (steps == 0)
+        {
+            byte back = (byte)((character.Direction + 4) % 8);
+            dx = Movement.DeltaX[back];
+            dy = Movement.DeltaY[back];
+            steps = 1;
+        }
+        var taken = Around(client, DateTime.UtcNow).Where(v => v.ID != victim.ID).Select(v => (v.X, v.Y)).ToHashSet();
+        int endX = character.X + dx * range / steps, endY = character.Y + dy * range / steps;
+        foreach (var cell in Line(character.X, character.Y, endX, endY))
+        {
+            if (Movement.CheckDash(client, cell.X, cell.Y) != null || taken.Contains(cell))
+                yield break;
+            yield return cell;
+        }
+    }
+
+    // Mortal Drag's description: sure against equal/lower BP, -5% per BP above (min 5%)
+    private static bool ResistsDrag(Client caster, Victim victim)
+    {
+        if (victim.Player is not { } target)
+            return false;
+        int gap = (int)Attributes.BattlePower(target.Character) - (int)Attributes.BattlePower(caster.Character);
+        if (gap <= 0)
+            return false;
+        int hitChance = Math.Max(5, 100 - gap * 5);
+        return Random.Shared.Next(100) >= hitChance;
+    }
+
     public static bool InShape(MagicType spell, int x, int y, int aimX, int aimY, int tx, int ty)
     {
         int range = (int)(spell.Sort == MagicSort.Fan && spell.WeaponSubtype == 500 ? spell.Distance : spell.Range);
-        if (MonsterAI.Distance(x, y, tx, ty) > range ||
-            (tx == x && ty == y && spell.Sort != MagicSort.WhirlwindKick))
+        if (MonsterAI.Distance(x, y, tx, ty) > range)
             return false;
+        // A target sharing the caster's own cell is always inside the caster's AoE/directional shape
+        if (tx == x && ty == y)
+            return spell.Sort is MagicSort.Bomb or MagicSort.WhirlwindKick or MagicSort.ShurikenVortex or
+                MagicSort.Line or MagicSort.RadiantPalm or MagicSort.Fan;
         switch (spell.Sort)
         {
             case MagicSort.Bomb:
@@ -647,7 +710,8 @@ public static partial class Casting
         uint damage = stats.Bow
             ? Damage.Archery(stats.MinDamage, stats.MaxDamage, level, type.Level, type.Dodge, Random.Shared)
             : Damage.Melee(stats.MinDamage, stats.MaxDamage, level, type.Level, type.Defense, Random.Shared);
-        return Buffs.AgainstMonster(client.Effects, (uint)Math.Max(1, damage * (ulong)spell.PowerPercent / 100), now);
+        damage = Buffs.AgainstMonster(client.Effects, (uint)Math.Max(1, damage * (ulong)spell.PowerPercent / 100), now);
+        return Damage.ApplyCritical(damage, stats.CriticalStrike, 0, 1.5, Random.Shared);
     }
 
     // A goal has no defense or dodge
@@ -692,9 +756,11 @@ public static partial class Casting
             return 0;
         int attack = Damage.Roll(stats.MinDamage, stats.MaxDamage, Random.Shared) * AgainstPlayersPercent(spell) / 100;
         attack = Buffs.AgainstPlayer(client.Effects, attack, now);
-        return targetStats.Taken(stats.Bow
+        uint phys = targetStats.Taken(stats.Bow
             ? Damage.PlayerArchery(attack, targetStats.Dodge)
             : Damage.PlayerMelee(attack, Buffs.Defense(target.Effects, targetStats.Defense, now)));
+        phys = Damage.ApplyCritical(phys, stats.CriticalStrike, targetStats.Immunity, 1.5, Random.Shared);
+        return Damage.ApplyBlock(phys, targetStats.Block, Random.Shared);
     }
 
     private static int AgainstPlayersPercent(MagicType spell) => spell.Sort switch

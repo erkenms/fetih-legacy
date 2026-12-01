@@ -31,6 +31,7 @@ public static class StatusFlags
     public const ulong ShurikenVortex = 1UL << 46;
     public const ulong FatalStrike = 1UL << 47;
     public const ulong Riding = 1UL << 50;
+    public const ulong ShieldBlock = 1UL << 56;
 
     public static readonly UInt128 AzureShield = UInt128.One << 93;
     // Carrying a Capture the Flag flag: the client won't jump (CWarFlagMgr::HasFlag)
@@ -50,6 +51,7 @@ public static class StatusFlags
     public static readonly UInt128 Fatigue = UInt128.One << 119;
     public static readonly UInt128 CannonBarrage = UInt128.One << 120;
     public static readonly UInt128 BlackbeardsRage = UInt128.One << 121;
+    public static readonly UInt128 DefensiveStance = UInt128.One << 126;
 }
 
 // Statuses that last a while: XP full, and those spells give, with the spell's power.

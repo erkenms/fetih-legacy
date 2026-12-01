@@ -86,6 +86,8 @@ public static class Attacks
         }
 
         await Riding.DismountToFightAsync(client, "attack");
+        if (client.Effects.Remove(StatusFlags.Invisible))
+            await Pking.SendStatusAsync(client);
         var now = DateTime.UtcNow;
         if (request.Action == InteractionType.Attack &&
             (IsMonster(request.TargetID) || Training.TrainingGround.FindGoal(client, request.TargetID) != null) &&

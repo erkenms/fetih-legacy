@@ -129,19 +129,24 @@ public sealed record Stats(int MinAttack, int MaxAttack, int Defense, int Dodge,
         if (effects != null)
             dodge = Magic.Buffs.Dodge(effects, dodge, now);
         magicDefense = magicDefense * (100 + refined.GetValueOrDefault(RefineryKind.MagicDefense)) / 100;
+        int tyrant = effects?.Power(StatusFlags.TyrantAura, now) ?? 0;
+        int fend = effects?.Power(StatusFlags.FendAura, now) ?? 0;
+        int shieldBlock = effects?.Power(StatusFlags.ShieldBlock, now) ?? 0;
         return new Stats(min, max, defense, dodge, range, speed, bow, magicAttack, magicDefense)
         {
             AttackPercent = attackPercent,
             MagicPercent = magicPercent,
             TortoisePercent = Math.Min(Gems.MaxTortoisePercent, tortoise),
             BlessPercent = Math.Min(100, bless),
-            CriticalStrike = (sub?.CriticalStrikePercent(maxPhase: maxPhase) ?? 0) + refined.GetValueOrDefault(RefineryKind.CriticalStrike),
+            CriticalStrike = (sub?.CriticalStrikePercent(maxPhase: maxPhase) ?? 0) +
+                refined.GetValueOrDefault(RefineryKind.CriticalStrike) + tyrant,
             SkillCriticalStrike = (sub?.SkillCriticalStrikePercent(maxPhase: maxPhase) ?? 0) +
-                refined.GetValueOrDefault(RefineryKind.SkillCriticalStrike),
-            Immunity = (sub?.ImmunityPercent(maxPhase: maxPhase) ?? 0) + refined.GetValueOrDefault(RefineryKind.Immunity),
+                refined.GetValueOrDefault(RefineryKind.SkillCriticalStrike) + tyrant,
+            Immunity = (sub?.ImmunityPercent(maxPhase: maxPhase) ?? 0) +
+                refined.GetValueOrDefault(RefineryKind.Immunity) + fend,
             Penetration = (sub?.PenetrationPercent(maxPhase: maxPhase) ?? 0) + refined.GetValueOrDefault(RefineryKind.Penetration),
             Detoxication = (sub?.DetoxicationPercent() ?? 0) + refined.GetValueOrDefault(RefineryKind.Detoxication),
-            Block = refined.GetValueOrDefault(RefineryKind.Block),
+            Block = refined.GetValueOrDefault(RefineryKind.Block) + shieldBlock,
             Breakthrough = refined.GetValueOrDefault(RefineryKind.Breakthrough),
             Counteraction = refined.GetValueOrDefault(RefineryKind.Counteraction),
         };

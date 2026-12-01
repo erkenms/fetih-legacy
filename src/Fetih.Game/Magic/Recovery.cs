@@ -75,7 +75,12 @@ public static class Recovery
             !HasXpSkill(client) ||
             client.Effects.Has(StatusFlags.XpFull, now) ||
             client.Effects.Has(StatusFlags.Superman, now) ||
-            client.Effects.Has(StatusFlags.Cyclone, now))
+            client.Effects.Has(StatusFlags.Cyclone, now) ||
+            client.Effects.Has(StatusFlags.Oblivion, now) ||
+            client.Effects.Has(StatusFlags.FatalStrike, now) ||
+            client.Effects.Has(StatusFlags.ShurikenVortex, now) ||
+            client.Effects.Has(StatusFlags.CannonBarrage, now) ||
+            client.Effects.Has(StatusFlags.BlackbeardsRage, now))
             return;
         energy.NextXpAt = now + XpInterval;
         await AddXpAsync(client, 1, now);

@@ -263,7 +263,15 @@ public static partial class Casting
             return;
         }
 
-        var target = spell.IsXpSkill || spell.OnSelf ? client : Friendly(client, spell, targetID);
+        var target = spell.IsXpSkill || spell.OnSelf || spell.Sort == MagicSort.ShieldBlock ? client : Friendly(client, spell, targetID);
+        // Defensive Stance cancels when cast again while active
+        if (status == StatusFlags.DefensiveStance && target.Effects.Remove(status))
+        {
+            await Pking.SendStatusAsync(target);
+            LogEvents.For(typeof(Casting), LogEvents.StatusEnded).Information(
+                "{Name} ended {MagicName}", target.Character.Name, spell.Name);
+            return;
+        }
         await PayAsync(client, spell, now);
         if (status == StatusFlags.Superman || status == StatusFlags.Cyclone || status == StatusFlags.Oblivion)
             target.Energy.KoCount = 0;
