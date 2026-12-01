@@ -39,12 +39,12 @@ public static class Embedding
             byte current = first ? item.Gem1 : item.Gem2;
             if (current == Gems.NoSocket)
             {
-                await Talk.NoticeAsync(client, "O itemin öyle bir deliği yok.");
+                await Talk.NoticeAsync(client, "O itemin öyle bir soketi yok.");
                 return Reject(client, msg, "no_socket");
             }
             if (current != Gems.EmptySocket)
             {
-                await Talk.NoticeAsync(client, "O delikte zaten bir cevher var.");
+                await Talk.NoticeAsync(client, "O sokette zaten bir cevher var.");
                 return Reject(client, msg, "socket_full");
             }
 
