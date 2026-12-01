@@ -48,7 +48,7 @@ public static class PlayerText
         ("level", "Seviye"),
         ("name", "İsim"),
         ("silver", "Gümüş"),
-        ("cp", "CP"),
+        ("cp", "FP"),
         ("pk", "PK puanı"),
     ];
 

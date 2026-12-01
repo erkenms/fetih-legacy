@@ -83,7 +83,7 @@ internal static class ShopParser
                 $"{source}:{currentId.Value}",
                 source,
                 currentId.Value,
-                $"CP Shop #{currentId.Value}",
+                $"FP Shop #{currentId.Value}",
                 currentCurrency,
                 items));
             itemMap.Clear();
@@ -160,7 +160,7 @@ internal static class ShopParser
                 $"{source}:{currentId.Value}",
                 source,
                 currentId.Value,
-                $"CP Shop V2 #{currentId.Value}",
+                $"FP Shop V2 #{currentId.Value}",
                 currentCurrency,
                 items));
             itemMap.Clear();

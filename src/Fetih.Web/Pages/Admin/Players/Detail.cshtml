@@ -121,7 +121,7 @@
             {
                 <button type="button" class="plain" data-dialog="dlg-give-item">Eşya ver</button>
                 <button type="button" class="plain" data-dialog="dlg-silver">Gümüş</button>
-                <button type="button" class="plain" data-dialog="dlg-cp">CP</button>
+                <button type="button" class="plain" data-dialog="dlg-cp">FP</button>
                 <button type="button" class="plain" data-dialog="dlg-level">Seviye</button>
                 <button type="button" class="plain" data-dialog="dlg-teleport">Işınla</button>
             }
@@ -169,7 +169,7 @@
                     <tbody>
                     <tr><td>Gümüş</td><td>@PlayerText.Number(ch.Silver)</td></tr>
                     <tr><td>Depodaki gümüş</td><td>@PlayerText.Number(ch.StoredSilver)</td></tr>
-                    <tr><td>Conquer Puanı</td><td>@PlayerText.Number(ch.ConquerPoints)</td></tr>
+                    <tr><td>Fetih Puanı</td><td>@PlayerText.Number(ch.ConquerPoints)</td></tr>
                     <tr><td>PK puanı</td><td><span class="tag @PlayerText.PkTag(ch.KillPoints)">@ch.KillPoints</span></td></tr>
                     <tr><td>Erdem</td><td>@PlayerText.Number(ch.Virtue)</td></tr>
                     <tr><td>VIP seviyesi</td><td>@ch.VipLevel</td></tr>
@@ -208,7 +208,7 @@
                         <td>
                             @if (ch.Guild != null)
                             {
-                                <b>@ch.Guild.Name</b> <span class="muted">#@ch.Guild.SyndicateId · Rütbe @ch.Guild.Rank · Bağış @PlayerText.Number(ch.Guild.SilverDonation) / @PlayerText.Number(ch.Guild.ConquerPointsDonation) CP</span>
+                                <b>@ch.Guild.Name</b> <span class="muted">#@ch.Guild.SyndicateId · Rütbe @ch.Guild.Rank · Bağış @PlayerText.Number(ch.Guild.SilverDonation) / @PlayerText.Number(ch.Guild.ConquerPointsDonation) FP</span>
                             }
                             else { <span class="muted">Yok</span> }
                         </td>
@@ -762,7 +762,7 @@
     </dialog>
 
     <dialog id="dlg-cp" class="@(Model.OpenDialog == "dlg-cp" ? "open" : null)">
-        <h2>@ch.Name Conquer Puanı</h2>
+        <h2>@ch.Name Fetih Puanı</h2>
         <form method="post" asp-page-handler="ConquerPoints">
             @if (Model.OpenDialog == "dlg-cp") { <div class="alert inline">@Model.DialogError</div> }
             <input type="hidden" name="characterId" value="@ch.CharacterId">

@@ -41,7 +41,7 @@ public class DetailModel(ItemCatalog catalog) : PageModel
         Add("Gereken ruh", item.RequiredSpirit);
         Add("Devir yasağı", item.Monopoly == 0 ? null : $"Bağlı ({item.Monopoly})");
         Add("Fiyat", item.Price);
-        Add("CP fiyatı", item.EmoneyPrice);
+        Add("FP fiyatı", item.EmoneyPrice);
         Add("Eylem", item.ActionId);
         Add("Saldırı", item.MinAttack > 0 || item.MaxAttack > 0 ? $"{item.MinAttack}-{item.MaxAttack}" : null);
         Add("Büyü saldırısı", item.MagicAttack);

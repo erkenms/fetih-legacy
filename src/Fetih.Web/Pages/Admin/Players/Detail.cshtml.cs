@@ -111,7 +111,7 @@ public class DetailModel(PlayerService players) : PageModel
     [Requires(Permission.ManageCharacters)]
     public Task<IActionResult> OnPostConquerPointsAsync(uint characterId, long amount, CancellationToken ct) =>
         this.HandleAsync(() => players.AdjustConquerPointsAsync(characterId, amount, this.User),
-            "Conquer Puanı güncellendi.", "dlg-cp", ct);
+            "Fetih Puanı güncellendi.", "dlg-cp", ct);
 
     [Requires(Permission.ManageCharacters)]
     public Task<IActionResult> OnPostLevelAsync(uint characterId, byte level, CancellationToken ct) =>
