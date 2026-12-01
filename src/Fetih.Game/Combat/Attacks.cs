@@ -582,7 +582,7 @@ public static class Attacks
 
     public static bool IsMonster(uint id) => id >= Monster.FirstID && id <= Monster.LastID;
 
-    private static string WeaponProblem(Stats stats, bool shooting, Database.Models.DbItem arrows, int distance) =>
+    public static string WeaponProblem(Stats stats, bool shooting, Database.Models.DbItem arrows, int distance) =>
         shooting != stats.Bow ? (shooting ? "no_bow" : "bow_melee") :
         shooting && (arrows == null || !ItemSlots.IsArrow(arrows.TypeID) || arrows.Amount == 0) ? "no_arrows" :
         distance > stats.Range + RangeSlack ? "too_far" :

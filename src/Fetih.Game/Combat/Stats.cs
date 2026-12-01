@@ -29,6 +29,29 @@ public sealed record Stats(int MinAttack, int MaxAttack, int Defense, int Dodge,
     public uint Taken(uint damage) => damage == 0 ? 0 : Math.Max(1u,
         (uint)(damage * (100L - this.TortoisePercent) * (100L - this.BlessPercent) / 10000));
 
+    // 5619 Conquer.exe CHero::GetAttackRange (VA 0x6c171e): averages right- and left-hand
+    // itemtype f[32] unless a 2H weapon is paired with a shield. Arrows have f[32]=25, so a
+    // bow's effective range is (bow + arrow) / 2.
+    public static int AttackRange(ItemType right, ItemType left, bool transformed = false)
+    {
+        if (transformed)
+            return 1;
+        int rightRange = right?.AttackRange ?? 0;
+        int leftRange = left?.AttackRange ?? 0;
+        int range;
+        if (rightRange > 0 && leftRange > 0)
+            range = ItemSlots.IsShield(left.ID) && ItemSlots.IsTwoHanded(right.ID)
+                ? rightRange
+                : (rightRange + leftRange) / 2;
+        else if (rightRange > 0)
+            range = rightRange;
+        else if (leftRange > 0)
+            range = leftRange;
+        else
+            range = 1;
+        return Math.Max(1, range);
+    }
+
     public static Stats Of(Client client) => Of(client.Character, client.Equipment, client.SubClasses,
         client.Transformation, client.Effects, Tournaments.SkillCaps.Applies(client));
 
@@ -86,7 +109,11 @@ public sealed record Stats(int MinAttack, int MaxAttack, int Defense, int Dodge,
         ItemType weaponType = null;
         if (weapon != null)
             Kernel.ItemTypes.TryGet(weapon.TypeID, out weaponType);
-        int range = weaponType == null ? 1 : Math.Max(1, (int)weaponType.AttackRange);
+        var offhand = equipment?[ItemPosition.LeftHand];
+        ItemType offhandType = null;
+        if (offhand != null)
+            Kernel.ItemTypes.TryGet(offhand.TypeID, out offhandType);
+        int range = AttackRange(weaponType, offhandType, transformation != null);
         int speed = weaponType == null || weaponType.AttackSpeed == 0 ? UnarmedSpeed : weaponType.AttackSpeed;
         bool bow = weapon != null && ItemSlots.IsBow(weapon.TypeID);
         if (transformation is { } transformed)
