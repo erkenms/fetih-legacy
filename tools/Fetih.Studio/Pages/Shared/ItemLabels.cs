@@ -207,8 +207,8 @@ public static class ItemLabels
     public static string Currency(string? currency) => currency switch
     {
         "silver" => "Gümüş",
-        "cp" => "CP",
-        "bound_cp" => "Bağlı CP",
+        "cp" => "FP",
+        "bound_cp" => "Bağlı FP",
         "honor" => "Onur",
         "race_points" => "Yarış Puanı",
         null or "" => "—",

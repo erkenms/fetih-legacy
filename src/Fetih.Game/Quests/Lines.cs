@@ -38,7 +38,7 @@ public static class Lines
     public const string MainTab = "Ana Hikâye";
     public const string SideTab = "Yan Görevler";
     public const string TalkTo = "Konuş:";
-    public const string Slay = "Yen:";
+    public const string Slay = "Avla:";
     public const string Collect = "Topla:";
     public const string Reach = "Git:";
     public const string Experience = "Tecrübe:";
