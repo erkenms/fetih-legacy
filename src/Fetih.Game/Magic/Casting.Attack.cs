@@ -302,37 +302,51 @@ public static partial class Casting
 
     // When the client shows a victim's last hit, so what it kills falls then rather than
     // before: the client lets a monster fall a moment after the Kill, and a hit shown later
-    // stands it up again at no life. A thrown body (the bombs) lands TraceEffectDelay and TraceEffectSpeed ms for
-    // each world unit from the caster to the cell aimed at; the client shows Gale Bomb's
-    // hits at once, but it falls as its bomb lands too, like Scurvy Bomb's. A shot covers
-    // (TraceEffectSpeed + TraceEffectAcceleration * t) * t world units in t seconds; a
-    // combo's hits come ExtraCmdTime apart.
+    // stands it up again at no life. CMagicEffectBase::GetWoundDelayOfTarget waits
+    // DelayOfTarget3DEffect + WoundDelayOfTarget (not IntoneDuration). A thrown body (the
+    // bombs) adds TraceEffectDelay + TraceEffectSpeed * worldDistance; Gale Bomb has
+    // SortOfAct 60 so the client wounds immediately, but we still wait for its bomb to land.
+    // A shot covers (TraceEffectSpeed + TraceEffectAcceleration * t) * t world units in t
+    // seconds; arrow skills (96/97) wait 800 ms (+ 150 ms per extra arrow for 96) and fly at
+    // 1600 world units/s; a combo's hits come ExtraCmdTime apart.
+    // Minimum wait after MsgMagicEffect before Kill/damage so the client processes at least
+    // one frame of CMagicEffectBase::ProcessTargetWound (which calls SetCommand and clears
+    // any pending die timer 0x33 if it runs after MsgInteract Kill arrives).
+    public const int HitFrameMarginMs = 100;
+
+    private const int MultiArrowStepMs = 150;
+
     private static TimeSpan HitShownAfter(MagicEffect effect, MagicType spell, ushort casterX, ushort casterY,
         ushort aimX, ushort aimY, Victim victim) =>
         HitShownAfter(effect, spell, casterX, casterY, aimX, aimY, victim.X, victim.Y, victim.Hits.Count);
 
-    private static TimeSpan HitShownAfter(MagicEffect effect, MagicType spell, ushort casterX, ushort casterY,
+    public static TimeSpan HitShownAfter(MagicEffect effect, MagicType spell, ushort casterX, ushort casterY,
         ushort aimX, ushort aimY, ushort victimX, ushort victimY, int hitCount = 1)
     {
         if (effect == null)
+            return TimeSpan.FromMilliseconds(HitFrameMarginMs);
+        // A kick that lifts its targets (Whirlwind Kick) is told of a kill at once: when the
+        // kick ends, the client lands the living and lets the dead fall
+        if (effect.Represent == MagicEffect.Lift)
             return TimeSpan.Zero;
-        double ms = effect.Intone + effect.TargetDelay;
+        double ms = effect.TargetDelay + effect.WoundDelay;
         if (effect.Represent == MagicEffect.Thrown && effect.Traces)
             ms += effect.TraceDelay + effect.TraceSpeed * (int)Movement.WorldDistance(casterX, casterY, aimX, aimY);
         // Blackbeard's Rage keeps its shots a measured gap apart
-        else if (effect.Represent is MagicEffect.Shot or MagicEffect.ShotEx or MagicEffect.ShotChain &&
+        else if (effect.Represent is MagicEffect.Shot or MagicEffect.ShotEx or MagicEffect.ShotChain or MagicEffect.BumpArrow &&
             effect.Traces && spell.Sort != MagicSort.BlackbeardsRage)
             ms = Math.Max(ms, ShotFlight(Movement.WorldDistance(casterX, casterY, victimX, victimY),
                 effect.TraceSpeed, effect.TraceAcceleration));
+        else if (effect.Represent == MagicEffect.ArrowFan)
+            ms = Math.Max(ms, Attacks.ArrowFlightMs(casterX, casterY, victimX, victimY));
+        else if (effect.Represent == MagicEffect.MultiArrow)
+            ms = Math.Max(ms, Attacks.ArrowFlightMs(casterX, casterY, victimX, victimY,
+                (spell.Level + 1) * MultiArrowStepMs));
         else if (effect.Represent == MagicEffect.Combo)
-            ms += effect.HitGap * Math.Max(0, hitCount - 1);
-        // A kick that lifts its targets (Whirlwind Kick) is told of a kill at once: when the
-        // kick ends, the client lands the living and lets the dead fall
-        else if (effect.Represent == MagicEffect.Lift)
-            return TimeSpan.Zero;
+            ms = Math.Max(ms, effect.HitGap * Math.Max(0, hitCount - 1));
         if (spell.Sort == MagicSort.CannonBarrage)
             ms += CannonBarrageLanding;
-        return TimeSpan.FromMilliseconds(ms);
+        return TimeSpan.FromMilliseconds(ms + HitFrameMarginMs);
     }
 
     // The client shows Cannon Barrage's hits at once, but its shells fall about this long

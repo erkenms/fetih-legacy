@@ -4,17 +4,19 @@ using System.Globalization;
 
 // How the client shows a spell, from its ini/MagicEffect.ini: one section per type * 10 +
 // level, a level's keys over its level 0's. The client starts a spell's show as the packet
-// comes and shows each target's hit when its throw or shot is done and the target delays
-// (DelayOfTarget3DEffect + WoundDelayOfTarget) have passed, after the caster's intone
-// (IntoneDuration). A kick that lifts its targets (Whirlwind Kick) keeps them in the air
-// for SkillLastTime.
+// comes and shows each target's hit (wound + damage) when its throw, shot or arrow is done
+// and DelayOfTarget3DEffect + WoundDelayOfTarget have passed (IntoneDuration is not waited
+// on by CMagicEffectBase). A kick that lifts its targets (Whirlwind Kick) keeps them in the
+// air for SkillLastTime.
 public sealed record MagicEffect(
     int Represent, int TargetDelay, int WoundDelay, bool Traces, int TraceDelay, int TraceSpeed,
     int TraceAcceleration, int HitGap, int Intone = 0, int LastTime = 0)
 {
-    // ClientRepresent: a body thrown at a cell (the bombs), a shot at each target, one
-    // effect for each hit of a combo (Triple Attack), a kick that lifts its targets
-    public const int Thrown = 3, Shot = 2, ShotEx = 102, ShotChain = 109, Combo = 108, Lift = 107;
+    // ClientRepresent: a body thrown at a cell (the bombs), a shot at each target, arrow
+    // volleys (Rapid Fire, Scatter, Star Arrow), one effect per hit of a combo (Triple
+    // Attack), a kick that lifts its targets
+    public const int Thrown = 3, Shot = 2, MultiArrow = 96, ArrowFan = 97, ShotEx = 102,
+        BumpArrow = 105, Lift = 107, Combo = 108, ShotChain = 109;
 }
 
 public sealed class MagicEffectTable

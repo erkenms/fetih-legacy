@@ -14,6 +14,20 @@ public static class Attacks
     // How far past the weapon's range a target may be, for a monster that just stepped away
     private const int RangeSlack = 1;
 
+    // CMagicEffect::ProcessArrow and CMagicEffectNewArrow (5619 Conquer.exe 0x21ab04/0x21aee0,
+    // 0x3ffe19/0x3ffb7f) wait 800 ms + extraDelay, then fly at 1600 world units/s.
+    // ProcessArrow spends 2-3 render frames stepping through its draw/spawn/impact phases, so
+    // Kill waits ArrowKillMarginMs past ArrowFlight to avoid SetCommand clearing die timer 0x33.
+    public const int ArrowDrawMs = 800;
+    public const double ArrowSpeed = 1600.0;
+    public const int ArrowKillMarginMs = 120;
+
+    public static double ArrowFlightMs(ushort fromX, ushort fromY, ushort toX, ushort toY, int extraDelayMs = 0) =>
+        ArrowDrawMs + extraDelayMs + Movement.WorldDistance(fromX, fromY, toX, toY) / ArrowSpeed * 1000.0;
+
+    public static TimeSpan ArrowFlight(ushort fromX, ushort fromY, ushort toX, ushort toY, int extraDelayMs = 0) =>
+        TimeSpan.FromMilliseconds(ArrowFlightMs(fromX, fromY, toX, toY, extraDelayMs));
+
     // The shortest time between a player's swings, whatever the weapon says
     public static TimeSpan PlayerInterval = TimeSpan.FromMilliseconds(1500);
 
@@ -95,7 +109,7 @@ public static class Attacks
         }
         client.AttackTarget = request.TargetID;
         client.AttackShooting = request.Action == InteractionType.Shoot;
-        await SwingAsync(client, client.AttackRun);
+        await SwingAsync(client, client.AttackRun, firstShot: true);
     }
 
     // Ends the player's attack; a swing already waiting finds it changed and stops
@@ -105,7 +119,7 @@ public static class Attacks
         client.AttackTarget = 0;
     }
 
-    private static async Task SwingAsync(Client client, int run)
+    private static async Task SwingAsync(Client client, int run, bool firstShot = false)
     {
         if (run != client.AttackRun || client.Character == null || client.Life.Dead)
             return;
@@ -118,28 +132,28 @@ public static class Attacks
         }
         if (now < client.NextAttackAt)
         {
-            Schedule(client, run, client.NextAttackAt - now);
+            Schedule(client, run, client.NextAttackAt - now, firstShot);
             return;
         }
 
         if (Training.TrainingGround.FindGoal(client, client.AttackTarget) is Npc goal)
         {
-            await SwingAtGoalAsync(client, goal, run, now);
+            await SwingAtGoalAsync(client, goal, run, now, firstShot);
             return;
         }
         if (Social.GuildWar.FindTarget(client, client.AttackTarget) is Npc gwTarget)
         {
-            await SwingAtStructureAsync(client, gwTarget, run, now, Social.GuildWar.Problem, Social.GuildWar.AfterHitAsync);
+            await SwingAtStructureAsync(client, gwTarget, run, now, Social.GuildWar.Problem, Social.GuildWar.AfterHitAsync, firstShot);
             return;
         }
         if (Tournaments.GuildPk.FindFlag(client, client.AttackTarget) is Npc flag)
         {
-            await SwingAtStructureAsync(client, flag, run, now, Tournaments.GuildPk.FlagProblem, Tournaments.GuildPk.AfterFlagHitAsync);
+            await SwingAtStructureAsync(client, flag, run, now, Tournaments.GuildPk.FlagProblem, Tournaments.GuildPk.AfterFlagHitAsync, firstShot);
             return;
         }
         if (!IsMonster(client.AttackTarget))
         {
-            await SwingAtPlayerAsync(client, run, now);
+            await SwingAtPlayerAsync(client, run, now, firstShot);
             return;
         }
 
@@ -204,7 +218,22 @@ public static class Attacks
                 Movement.DirectionTo(character.X, character.Y, x, y, character.Direction)));
         var hit = new MsgInteract(fatal != null ? InteractionType.FatalStrike : shooting ? InteractionType.Shoot : InteractionType.Attack,
             client.ID, monster.Identity, x, y, damage);
-        await SendAroundAsync(client, monster, hit);
+        // On the shooter's first click, CHero::LockAttack already launched a local visual arrow
+        // and set CHero+0xf00=1, so echoing Shoot immediately pops up damage before the arrow
+        // leaves the bow; delay the shooter's copy until impact while bystanders get it at once.
+        if (shooting && firstShot)
+        {
+            foreach (var player in Monsters.PlayersInView(monster))
+                if (player != client)
+                    await player.SendAsync(hit);
+            var flight = ArrowFlight(character.X, character.Y, x, y);
+            _ = Task.Delay(flight).ContinueWith(_ => Kernel.Post(client, () =>
+                client.Character == null ? Task.CompletedTask : client.SendAsync(hit)), TaskScheduler.Default);
+        }
+        else
+        {
+            await SendAroundAsync(client, monster, hit);
+        }
         LogEvents.For(typeof(Attacks), LogEvents.CombatHit).Debug(
             "{Name} hit {MonsterName} {MonsterId} for {Damage} ({Dealt} dealt, {Kind})",
             character.Name, type.Name, monster.Identity, damage, dealt, fatal != null ? "fatal_strike" : shooting ? "shoot" : "melee");
@@ -219,7 +248,17 @@ public static class Attacks
         }
         if (!type.IsGuard && dealt > 0 && Proficiency.Counts(character.Level, type.Level))
             await Proficiency.GainAsync(client, 1);
-        await AfterMonsterHitAsync(client, monster, x, y, dealt, killed);
+        if (shooting && killed)
+        {
+            var after = ArrowFlight(character.X, character.Y, x, y, ArrowKillMarginMs);
+            _ = Task.Delay(after).ContinueWith(_ => Kernel.Post(client, () =>
+                client.Character == null ? Task.CompletedTask : AfterMonsterHitAsync(client, monster, x, y, dealt, killed)),
+                TaskScheduler.Default);
+        }
+        else
+        {
+            await AfterMonsterHitAsync(client, monster, x, y, dealt, killed);
+        }
         if (!killed && fatal == null)
             Schedule(client, run, interval);
     }
@@ -254,7 +293,7 @@ public static class Attacks
 
     // A stake takes swings and shots, which always hit, and the weapon skills going off in
     // their place; Fatal Strike, a skill, strikes scarecrows instead
-    private static async Task SwingAtGoalAsync(Client client, Npc goal, int run, DateTime now)
+    private static async Task SwingAtGoalAsync(Client client, Npc goal, int run, DateTime now, bool firstShot)
     {
         var character = client.Character;
         var stats = Stats.Of(client);
@@ -286,8 +325,7 @@ public static class Attacks
             damage = (uint)Math.Min(uint.MaxValue, (ulong)damage * (uint)fatal.PowerPercent / 100);
         var hit = new MsgInteract(fatal != null ? InteractionType.FatalStrike : shooting ? InteractionType.Shoot : InteractionType.Attack,
             client.ID, goal.NpcID, goal.X, goal.Y, damage);
-        await client.SendAsync(hit);
-        await Movement.SendToViewAsync(client, hit);
+        await SendHitAsync(client, hit, shooting && firstShot, character.X, character.Y, goal.X, goal.Y);
         await Training.TrainingGround.AfterHitAsync(client, goal, damage,
             fatal != null ? "fatal_strike" : shooting ? "shoot" : "melee");
         if (fatal != null)
@@ -298,7 +336,7 @@ public static class Attacks
 
     // A Guild War pole or gate, or a Guild PK Tournament flag
     private static async Task SwingAtStructureAsync(Client client, Npc target, int run, DateTime now,
-        Func<Client, Npc, string> problem, Func<Client, Npc, uint, string, Task> afterHit)
+        Func<Client, Npc, string> problem, Func<Client, Npc, uint, string, Task> afterHit, bool firstShot)
     {
         var character = client.Character;
         var stats = Stats.Of(client);
@@ -330,8 +368,7 @@ public static class Attacks
 
         var hit = new MsgInteract(shooting ? InteractionType.Shoot : InteractionType.Attack,
             client.ID, target.NpcID, target.X, target.Y, damage);
-        await client.SendAsync(hit);
-        await Movement.SendToViewAsync(client, hit);
+        await SendHitAsync(client, hit, shooting && firstShot, character.X, character.Y, target.X, target.Y);
         await afterHit(client, target, damage, shooting ? "shoot" : "melee");
 
         if (problem(client, target) != null)
@@ -340,7 +377,7 @@ public static class Attacks
             Schedule(client, run, interval);
     }
 
-    private static async Task SwingAtPlayerAsync(Client client, int run, DateTime now)
+    private static async Task SwingAtPlayerAsync(Client client, int run, DateTime now, bool firstShot)
     {
         var character = client.Character;
         uint targetID = client.AttackTarget;
@@ -379,13 +416,13 @@ public static class Attacks
         if (shooting)
             await Quivers.UseAsync(client, arrows, 1);
         int critical = stats.CriticalStrike;
-        Kernel.Post(target, () => PlayerHitsPlayerAsync(client, target, attack, critical, shooting, sure));
+        Kernel.Post(target, () => PlayerHitsPlayerAsync(client, target, attack, critical, shooting, sure, firstShot));
         Schedule(client, run, interval);
     }
 
     // On the target's queue: their defense and dodge decide what the attacker's roll does
     private static async Task PlayerHitsPlayerAsync(Client attacker, Client target, int attack, int critical,
-        bool shooting, bool sure)
+        bool shooting, bool sure, bool firstShot)
     {
         var character = target.Character;
         var attackerCharacter = attacker.Character;
@@ -405,14 +442,36 @@ public static class Attacks
             await FacePlayerTowardAsync(target, attackerCharacter.X, attackerCharacter.Y);
         var hit = new MsgInteract(shooting ? InteractionType.Shoot : InteractionType.Attack,
             attacker.ID, target.ID, character.X, character.Y, damage);
-        await target.SendAsync(hit);
-        await Movement.SendToViewAsync(target, hit);
+        if (shooting && firstShot)
+        {
+            await target.SendAsync(hit);
+            foreach (var other in target.Map.InView(character.X, character.Y, except: target))
+                if (other != attacker)
+                    await other.SendAsync(hit);
+            var flight = ArrowFlight(attackerCharacter.X, attackerCharacter.Y, character.X, character.Y);
+            _ = Task.Delay(flight).ContinueWith(_ => Kernel.Post(attacker, () =>
+                attacker.Character == null ? Task.CompletedTask : attacker.SendAsync(hit)), TaskScheduler.Default);
+        }
+        else
+        {
+            await target.SendAsync(hit);
+            await Movement.SendToViewAsync(target, hit);
+        }
         if (damage > 0)
         {
             await Pirates.AfterDamageAsync(attacker, target.ID, character.X, character.Y, DateTime.UtcNow);
             await Casting.AfterHitAsync(attacker, target.ID, DateTime.UtcNow);
         }
-        await DamagePlayerAsync(attacker, target, damage, shooting ? "shoot" : "melee");
+        if (shooting)
+        {
+            var after = ArrowFlight(attackerCharacter.X, attackerCharacter.Y, character.X, character.Y, ArrowKillMarginMs);
+            _ = Task.Delay(after).ContinueWith(_ => Kernel.Post(target, () =>
+                DamagePlayerAsync(attacker, target, damage, "shoot")), TaskScheduler.Default);
+        }
+        else
+        {
+            await DamagePlayerAsync(attacker, target, damage, "melee");
+        }
     }
 
     private static async Task FacePlayerTowardAsync(Client target, int x, int y)
@@ -594,9 +653,26 @@ public static class Attacks
         distance > stats.Range + RangeSlack ? "too_far" :
         null;
 
-    private static void Schedule(Client client, int run, TimeSpan delay) =>
-        _ = Task.Delay(delay).ContinueWith(_ => Kernel.Post(client, () => SwingAsync(client, run)),
+    private static void Schedule(Client client, int run, TimeSpan delay, bool firstShot = false) =>
+        _ = Task.Delay(delay).ContinueWith(_ => Kernel.Post(client, () => SwingAsync(client, run, firstShot)),
             TaskScheduler.Default);
+
+    private static async Task SendHitAsync(Client client, IPacket hit, bool delayShooter,
+        ushort fromX, ushort fromY, ushort toX, ushort toY)
+    {
+        if (delayShooter)
+        {
+            await Movement.SendToViewAsync(client, hit);
+            var flight = ArrowFlight(fromX, fromY, toX, toY);
+            _ = Task.Delay(flight).ContinueWith(_ => Kernel.Post(client, () =>
+                client.Character == null ? Task.CompletedTask : client.SendAsync(hit)), TaskScheduler.Default);
+        }
+        else
+        {
+            await client.SendAsync(hit);
+            await Movement.SendToViewAsync(client, hit);
+        }
+    }
 
     public static async Task SendAroundAsync(Client client, Monster monster, IPacket packet)
     {

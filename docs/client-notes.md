@@ -101,11 +101,23 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   `dir*1e9 + dist%10*1e8 + look%10*1e7 + weapon*1e4 + action`
   (`CRole::GetActionDelayInfoKey`), else 200 ms; the ini lists only swings (310-341,
   401-403), so a spell's kill always falls 200 ms after its hit shows.
-- **MsgMagicEffect** (2026-11-24): each 32-byte target entry goes to the client as
+- **MsgMagicEffect** (2026-11-24, 2026-12-01): each 32-byte target entry goes to the client as
   `MagicEffectRoleInfo` as is. The caster turns toward the first target and keeps their facing
-  when the list is empty, so self-casts that list the caster turn them east. ClientRepresent
-  107 (`CMagicEffectMultiHit`, Whirlwind Kick only) takes X as its hit count (< 100), splits
+  when the list is empty, so self-casts that list the caster turn them east. `CMagicEffectBase`
+  waits `DelayOfTarget3DEffect + WoundDelayOfTarget` before wounding (not `IntoneDuration`);
+  `CMagicEffectBodyTerrainBody` (represent 3) adds `TraceEffectDelay + TraceEffectSpeed *
+  worldDistance` unless `SortOfAct == 60` (Gale Bomb). ClientRepresent 107
+  (`CMagicEffectMultiHit`, Whirlwind Kick only) takes X as its hit count (< 100), splits
   the damage over the hits and lifts targets 15 per hit.
+- **Arrows** (2026-12-01, Mac 1133 `CMagicEffect::ProcessArrow` / `CMagicEffectNewArrow` /
+  `CHero::LockAttack`, Windows 5619 `Conquer.exe` 0x21ab04/0x21aee0 and 0x3ffe19/0x3ffb7f):
+  normal `Shoot` and arrow spells (ClientRepresent 96/97) wait 800 ms (`0x320`, plus 150 ms
+  per extra arrow for 96, `level + 2` arrows), then fly at 1600 (`0x640`) world units/s.
+  `ActionDelay.ini` lists `WoundDelay=50` for shoot action 401, so an immediate `Kill` drops
+  monsters before the arrow leaves the bow. On the shooter's first click, `CHero::LockAttack`
+  starts a local visual arrow and sets `CHero+0xf00=1`, so an immediate `Shoot` echo pops up
+  damage at once instead of waiting for impact; delaying only the shooter's first echo until
+  impact keeps both shooter and bystanders in sync.
 - **Jumps** (2026-11-24, `CRole::GetFrameInterval`): the jump action (130) is 20 frames
   (`c3/<body>/<weapon>/130.C3`), each `max(33, 33 * world distance / 300 + 1)` ms. The client
   lets a spell be cast mid-jump, so the server holds it until landing (`Client.LandsAt`).
