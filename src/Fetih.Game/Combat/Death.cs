@@ -88,13 +88,13 @@ public static class Death
         var arena = Social.CaptureTheFlag.RevivePoint(client);
         if (here && arena == null && HeavenBlessing.CanReviveHere(client))
         {
-            await ShowRevivalAsync(client, reason + "_here");
+            LogRevival(client, reason + "_here");
             return true;
         }
         var reborn = arena ?? Kernel.MapTypes.RebornPointOf(character.MapID);
         if (reborn == null || !await Movement.TeleportAsync(client, reborn.MapID, reborn.X, reborn.Y))
             await Movement.TeleportAsync(client, StartPosition.MapID, StartPosition.X, StartPosition.Y);
-        await ShowRevivalAsync(client, reason);
+        LogRevival(client, reason);
         return true;
     }
 
@@ -103,7 +103,7 @@ public static class Death
         if (client.Character == null || !client.Life.Dead || Magic.Buffs.Shackled(client.Effects, DateTime.UtcNow))
             return;
         await RaiseAsync(client, DateTime.UtcNow);
-        await ShowRevivalAsync(client, reason);
+        LogRevival(client, reason);
     }
 
     private static async Task RaiseAsync(Client client, DateTime now)
@@ -120,13 +120,9 @@ public static class Death
         await SendLookAsync(client);
     }
 
-    private static async Task ShowRevivalAsync(Client client, string reason)
+    private static void LogRevival(Client client, string reason)
     {
         var character = client.Character;
-        var effect = new MsgMagicEffect(client.ID, character.X, character.Y, MsgMagicEffect.Revive);
-        effect.Targets.Add((client.ID, 0));
-        await client.SendAsync(effect);
-        await Movement.SendToViewAsync(client, effect);
         LogEvents.For(typeof(Death), LogEvents.CharacterRevived).Information(
             "{Name} revived on map {MapId} at {X},{Y} ({Reason})",
             character.Name, character.MapID, character.X, character.Y, reason);
