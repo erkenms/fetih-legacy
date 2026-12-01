@@ -112,15 +112,20 @@ public static partial class Casting
                 Reject(client, spell.Type, reason);
                 return false;
             }
+            if (victim.Monster is { } boss && boss.Type.Boss)
+            {
+                Reject(client, spell.Type, "boss");
+                return false;
+            }
             victims = new List<Victim> { victim };
+            // Keep MsgMagicEffect at the victim's current cell so CMagicEffectHook doesn't
+            // snap-teleport in 50 ms (TraceEffectSpeed=50); Drag() arcs them smoothly via Jump
             (x, y) = (victim.X, victim.Y);
             direction = Movement.DirectionTo(victim.X, victim.Y, character.X, character.Y, character.Direction);
             if (victim.Goal == null && !ResistsDrag(client, victim))
             {
                 foreach (var cell in DraggedBehind(client, victim, (int)spell.Distance))
                     knockTo = cell;
-                if (knockTo is var (landX, landY))
-                    (x, y) = (landX, landY);
             }
         }
         else if (spell.Sort is MagicSort.Attack or MagicSort.AttackStatus or MagicSort.DecLife or MagicSort.TripleAttack)
@@ -158,6 +163,7 @@ public static partial class Casting
                 return false;
             }
             var path = Line(character.X, character.Y, x, y).ToHashSet();
+            path.Add((character.X, character.Y));
             victims = Around(client, now).Where(v => path.Contains((v.X, v.Y))).Take(MaxTargets).ToList();
         }
         else
@@ -224,9 +230,39 @@ public static partial class Casting
         // showing a share of the damage and lifting the targets higher, up to 99
         if (Kernel.MagicEffects.Find(spell.Type, spell.Level)?.Represent == MagicEffect.Lift)
             (effect.X, effect.Y) = (LiftHits, 0);
+        // Gale Bomb (SortOfAct 60) throws each target up to 6 tiles away from the bomb center
+        // using the target entry's +0x14/+0x18 coordinates (0,0 would throw them off-map).
+        const int GaleBombPush = 6;
+        var galeKnocks = new Dictionary<uint, (ushort X, ushort Y, byte Dir)>();
+        if (spell.Sort == MagicSort.GaleBomb)
+        {
+            var taken = Around(client, now).Select(v => (v.X, v.Y)).ToHashSet();
+            foreach (var victim in victims)
+            {
+                if (victim.Missed || victim.Goal != null ||
+                    victim.Monster is { } m && (m.Type.Boss || m.IsGuard))
+                {
+                    galeKnocks[victim.ID] = (victim.X, victim.Y, character.Direction);
+                    continue;
+                }
+                int fromX = victim.X == x && victim.Y == y ? character.X : x;
+                int fromY = victim.X == x && victim.Y == y ? character.Y : y;
+                var landed = (victim.X, victim.Y);
+                foreach (var cell in PushedAway(client, fromX, fromY, victim.X, victim.Y, GaleBombPush, taken))
+                    landed = cell;
+                taken.Remove((victim.X, victim.Y));
+                taken.Add(landed);
+                galeKnocks[victim.ID] = (landed.X, landed.Y,
+                    Movement.DirectionTo(fromX, fromY, landed.X, landed.Y, character.Direction));
+            }
+        }
+
         foreach (var victim in victims)
             foreach (var damage in victim.Hits)
-                effect.Targets.Add((victim.ID, damage));
+                if (galeKnocks.TryGetValue(victim.ID, out var gk))
+                    effect.Targets.Add(new MsgMagicEffect.TargetEntry(victim.ID, damage, gk.X, gk.Y));
+                else
+                    effect.Targets.Add((victim.ID, damage));
         // Dash shows as MsgInteract 27, which the client takes as a move to its cell, with the
         // direction in the data's high byte and the damage below
         Network.Packets.IPacket shown = spell.Sort != MagicSort.Collide ? effect : new MsgInteract(
@@ -252,7 +288,15 @@ public static partial class Casting
             await Movement.SendToViewAsync(client, shown);
         }
         if (knockTo is var (knockX, knockY))
-            Knock(victims[0], knockX, knockY, direction);
+        {
+            if (spell.Sort == MagicSort.MortalDrag)
+                Drag(victims[0], knockX, knockY, direction, now);
+            else
+                Knock(victims[0], knockX, knockY, direction);
+        }
+        foreach (var victim in victims)
+            if (galeKnocks.TryGetValue(victim.ID, out var gk) && (gk.X != victim.X || gk.Y != victim.Y))
+                Push(victim, gk.X, gk.Y, gk.Dir, now);
         // A kick's targets can't move while it holds them in the air, as its description says
         if (Kernel.MagicEffects.Find(spell.Type, spell.Level) is { Represent: MagicEffect.Lift, LastTime: > 0 } lift)
             Hold(victims, now + TimeSpan.FromMilliseconds(lift.LastTime));
@@ -268,8 +312,9 @@ public static partial class Casting
             else
                 await Pirates.AfterDamageAsync(client, victim.ID, victim.X, victim.Y, now);
         }
-        if (spell.Type == Pirates.EagleEye && victims.Any(v => Pirates.IsSpotted(v.ID, now)))
-            await Pirates.RushAsync(client, "black_spot");
+        if (spell.Sort == MagicSort.BladeTempest ||
+            spell.Type == Pirates.EagleEye && victims.Any(v => Pirates.IsSpotted(v.ID, now)))
+            await Pirates.RushAsync(client, spell.Sort == MagicSort.BladeTempest ? "blade_tempest" : "black_spot");
 
         uint experience = 0;
         var show = Kernel.MagicEffects.Find(spell.Type, spell.Level);
@@ -305,11 +350,13 @@ public static partial class Casting
                 continue;
             if (!monster.IsGuard)
                 experience += dealt;
+            var (mx, my) = galeKnocks.TryGetValue(victim.ID, out var gk) ? (gk.X, gk.Y)
+                : knockTo is var (kx, ky) ? (kx, ky) : (victim.X, victim.Y);
             if (killed && after > TimeSpan.Zero)
                 Later(client, after, () => client.Character == null ? Task.CompletedTask
-                    : Attacks.AfterMonsterHitAsync(client, monster, victim.X, victim.Y, dealt, killed));
+                    : Attacks.AfterMonsterHitAsync(client, monster, mx, my, dealt, killed));
             else
-                await Attacks.AfterMonsterHitAsync(client, monster, victim.X, victim.Y, dealt, killed);
+                await Attacks.AfterMonsterHitAsync(client, monster, mx, my, dealt, killed);
         }
 
         LogCast(client, spell, x, y, victims.Count);
@@ -370,12 +417,17 @@ public static partial class Casting
             ms = Math.Max(ms, effect.HitGap * Math.Max(0, hitCount - 1));
         if (spell.Sort == MagicSort.CannonBarrage)
             ms += CannonBarrageLanding;
+        else if (spell.Sort == MagicSort.GaleBomb)
+            // SortOfAct 60 wounds immediately on the client, so subtract the client's 200 ms die timer
+            ms = Math.Max(0, ms - 200);
+        else if (spell.Sort == MagicSort.MortalDrag)
+            ms = Math.Max(ms, 450);
         return TimeSpan.FromMilliseconds(ms + HitFrameMarginMs);
     }
 
     // The client shows Cannon Barrage's hits at once, but its shells fall about this long
     // after, as seen in the client
-    private const int CannonBarrageLanding = 200;
+    private const int CannonBarrageLanding = 600;
 
     // Milliseconds for (speed + acceleration * t) * t to reach the distance
     private static double ShotFlight(double distance, int speed, int acceleration)
@@ -487,6 +539,44 @@ public static partial class Casting
             MonsterAI.Distance(character.X, character.Y, victim.X, victim.Y) > spell.Distance + DistanceSlack)
             return (null, "too_far");
         return (victim, reason);
+    }
+
+    // Arcs a dragged target smoothly to (x, y) via MsgAction Jump after a brief hook beat
+    private static void Drag(Victim victim, ushort x, ushort y, byte direction, DateTime now)
+    {
+        if (victim.Player is Client player)
+            _ = Task.Delay(100).ContinueWith(_ => Kernel.Post(player, () =>
+                player.Life.Dead ? Task.CompletedTask : Movement.DragAsync(player, x, y, direction)),
+                TaskScheduler.Default);
+        else
+            _ = Task.Delay(100).ContinueWith(_ => MonsterAI.Post(async () =>
+            {
+                var monster = victim.Monster;
+                var until = now + TimeSpan.FromMilliseconds(900);
+                if (monster.NextMoveAt < until)
+                    monster.NextMoveAt = until;
+                await Monsters.JumpAsync(monster, x, y);
+            }), TaskScheduler.Default);
+    }
+
+    // Moves a living target to (x, y) silently for clients already in view (Mortal Drag /
+    // Gale Bomb, where MsgMagicEffect already animates the move), pausing monster AI briefly
+    // so it doesn't immediately walk back and interrupt the animation
+    private static void Push(Victim victim, ushort x, ushort y, byte direction, DateTime now)
+    {
+        if (victim.Player is Client player)
+            Kernel.Post(player, () => player.Life.Dead ? Task.CompletedTask : Movement.PushAsync(player, x, y));
+        else
+            MonsterAI.Post(async () =>
+            {
+                var monster = victim.Monster;
+                if (!monster.Alive)
+                    return;
+                var until = now + TimeSpan.FromMilliseconds(800);
+                if (monster.NextMoveAt < until)
+                    monster.NextMoveAt = until;
+                await Monsters.PushAsync(monster, x, y, direction);
+            });
     }
 
     // Moves a living target to (x, y): a player at once, a monster a step at a time
@@ -613,6 +703,28 @@ public static partial class Casting
         return Random.Shared.Next(100) >= hitChance;
     }
 
+    // Pushes a victim up to push cells away from (fromX, fromY) until blocked or taken
+    private static IEnumerable<(ushort X, ushort Y)> PushedAway(Client client, int fromX, int fromY,
+        ushort vx, ushort vy, int push, HashSet<(ushort X, ushort Y)> taken)
+    {
+        int dx = vx - fromX, dy = vy - fromY;
+        int steps = Math.Max(Math.Abs(dx), Math.Abs(dy));
+        if (steps == 0)
+        {
+            byte dir = (byte)(client.Character.Direction % 8);
+            dx = Movement.DeltaX[dir];
+            dy = Movement.DeltaY[dir];
+            steps = 1;
+        }
+        int endX = vx + dx * push / steps, endY = vy + dy * push / steps;
+        foreach (var cell in Line(vx, vy, endX, endY))
+        {
+            if (Movement.CheckDash(client, cell.X, cell.Y) != null || taken.Contains(cell))
+                yield break;
+            yield return cell;
+        }
+    }
+
     public static bool InShape(MagicType spell, int x, int y, int aimX, int aimY, int tx, int ty)
     {
         int range = (int)(spell.Sort == MagicSort.Fan && spell.WeaponSubtype == 500 ? spell.Distance : spell.Range);
@@ -630,9 +742,9 @@ public static partial class Casting
                 return true;
             case MagicSort.Line:
                 return OnLine(x, y, aimX, aimY, tx, ty, range);
-            // The client's description: all targets within 4 paces in a row, magictype's distance
+            // Broad 3-tile-wide wave along the 4-tile line to match Radiant Palm's wide animation
             case MagicSort.RadiantPalm:
-                return OnLine(x, y, aimX, aimY, tx, ty, (int)spell.Distance);
+                return OnBroadLine(x, y, aimX, aimY, tx, ty, (int)spell.Distance);
             case MagicSort.Fan:
                 {
                     if (aimX == x && aimY == y)
@@ -648,6 +760,24 @@ public static partial class Casting
             default:
                 return false;
         }
+    }
+
+    private static bool OnBroadLine(int x, int y, int aimX, int aimY, int tx, int ty, int length)
+    {
+        if (MonsterAI.Distance(x, y, tx, ty) > length)
+            return false;
+        int dx = aimX - x, dy = aimY - y;
+        int steps = Math.Max(Math.Abs(dx), Math.Abs(dy));
+        if (steps == 0)
+            return false;
+        for (int i = 1; i <= length; i++)
+        {
+            int cx = x + (int)Math.Round((double)dx * i / steps);
+            int cy = y + (int)Math.Round((double)dy * i / steps);
+            if (Math.Abs(cx - tx) <= 1 && Math.Abs(cy - ty) <= 1)
+                return true;
+        }
+        return false;
     }
 
     private static bool OnLine(int x, int y, int aimX, int aimY, int tx, int ty, int length)
@@ -705,8 +835,6 @@ public static partial class Casting
                 ? Damage.ApplyCritical(Damage.Magic(stats.MagicDamage, spell.Power, level, type.Level),
                     stats.SkillCriticalStrike, 0, 2.0, Random.Shared)
                 : 0;
-        if (!Buffs.HasAccuracy(client.Effects, now) && !Damage.Hits(type.Dodge, targetIsMonster: true, Random.Shared))
-            return 0;
         uint damage = stats.Bow
             ? Damage.Archery(stats.MinDamage, stats.MaxDamage, level, type.Level, type.Dodge, Random.Shared)
             : Damage.Melee(stats.MinDamage, stats.MaxDamage, level, type.Level, type.Defense, Random.Shared);
@@ -751,8 +879,6 @@ public static partial class Casting
         }
         // Whirlwind Kick reaches flyers, as the client's description says
         if (!stats.Bow && spell.Sort != MagicSort.WhirlwindKick && Buffs.Flying(target.Effects, now))
-            return 0;
-        if (!Buffs.HasAccuracy(client.Effects, now) && !Damage.Hits(targetStats.Dodge, targetIsMonster: false, Random.Shared))
             return 0;
         int attack = Damage.Roll(stats.MinDamage, stats.MaxDamage, Random.Shared) * AgainstPlayersPercent(spell) / 100;
         attack = Buffs.AgainstPlayer(client.Effects, attack, now);

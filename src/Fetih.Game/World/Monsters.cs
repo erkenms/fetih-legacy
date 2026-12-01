@@ -270,6 +270,30 @@ public static class Monsters
         return true;
     }
 
+    // Moves a monster silently for players already in view (e.g. when MsgMagicEffect already
+    // animates Mortal Drag or Gale Bomb knockback), only updating view enter/leave
+    public static async Task PushAsync(Monster monster, ushort toX, ushort toY, byte direction)
+    {
+        var map = monster.Map;
+        if (!map.Grid.IsWalkable(toX, toY))
+            return;
+
+        var before = PlayersInView(monster);
+        map.Move(monster, toX, toY);
+        monster.X = toX;
+        monster.Y = toY;
+        monster.Direction = direction;
+        var after = PlayersInView(monster);
+
+        var stillInView = new HashSet<Client>(after);
+        foreach (var player in before)
+            if (!stillInView.Contains(player))
+                await player.SendAsync(MsgAction.RemoveEntity(monster.Identity));
+        var wasInView = new HashSet<Client>(before);
+        foreach (var player in after.Where(p => !wasInView.Contains(p)))
+            await player.SendAsync(new MsgPlayer(monster));
+    }
+
     // A walkable cell with no monster, NPC or player on it
     public static bool IsFree(GameMap<Monster> map, int x, int y)
     {

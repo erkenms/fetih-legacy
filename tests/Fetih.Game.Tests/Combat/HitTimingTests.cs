@@ -77,6 +77,11 @@ public class HitTimingTests
         Assert.Equal(TimeSpan.FromMilliseconds(800 + 300 + dist + Casting.HitFrameMarginMs),
             Casting.HitShownAfter(toxicFog, new MagicType { Type = 6001, Sort = MagicSort.GroundSting }, 100, 100, 104, 100, 104, 100));
 
+        var galeBomb = new MagicEffect(Represent: MagicEffect.Thrown, TargetDelay: 0, WoundDelay: 0, Traces: true,
+            TraceDelay: 250, TraceSpeed: 2, TraceAcceleration: 20, HitGap: 0);
+        Assert.Equal(TimeSpan.FromMilliseconds(250 + 2 * dist - 200 + Casting.HitFrameMarginMs),
+            Casting.HitShownAfter(galeBomb, new MagicType { Type = 11070, Sort = MagicSort.GaleBomb }, 100, 100, 104, 100, 104, 100));
+
         var combo = new MagicEffect(Represent: MagicEffect.Combo, TargetDelay: 0, WoundDelay: 0, Traces: false,
             TraceDelay: 300, TraceSpeed: 100, TraceAcceleration: 0, HitGap: 300);
         Assert.Equal(TimeSpan.FromMilliseconds(600 + Casting.HitFrameMarginMs),
