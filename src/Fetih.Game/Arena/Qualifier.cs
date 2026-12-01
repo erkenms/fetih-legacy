@@ -537,7 +537,9 @@ public static class Qualifier
         var character = client.Character;
         character.HealthPoints = Attributes.MaxHealth(client);
         character.ManaPoints = Attributes.MaxMana(client);
-        await client.SendAsync(new MsgUserAttrib(client.ID, MsgUserAttrib.AttributeType.Health, character.HealthPoints));
+        var health = MsgUserAttrib.HealthOf(client);
+        await client.SendAsync(health);
+        await Movement.SendToViewAsync(client, health);
         await client.SendAsync(new MsgUserAttrib(client.ID, MsgUserAttrib.AttributeType.Mana, character.ManaPoints));
     }
 

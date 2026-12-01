@@ -75,7 +75,9 @@ public static class Poison
         poison.NextAt += poison.Interval;
         if (taken > 0)
         {
-            await client.SendAsync(new MsgUserAttrib(client.ID, AttributeType.Health, character.HealthPoints));
+            var health = new MsgUserAttrib(client.ID, AttributeType.Health, character.HealthPoints);
+            await client.SendAsync(health);
+            await Movement.SendToViewAsync(client, health);
             var shown = Shown(client.ID, character.X, character.Y, taken);
             await client.SendAsync(shown);
             await Movement.SendToViewAsync(client, shown);

@@ -41,7 +41,9 @@ public static partial class Casting
         if (healed == null || target.Life.Dead)
             return;
         healed.HealthPoints = (ushort)Math.Min(Attributes.MaxHealth(target), healed.HealthPoints + amount);
-        await target.SendAsync(new MsgUserAttrib(target.ID, AttributeType.Health, healed.HealthPoints));
+        var health = new MsgUserAttrib(target.ID, AttributeType.Health, healed.HealthPoints);
+        await target.SendAsync(health);
+        await Movement.SendToViewAsync(target, health);
     }
 
     // Living teammates on the caster's map within the distance

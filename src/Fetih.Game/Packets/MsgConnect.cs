@@ -160,6 +160,7 @@ public sealed class MsgConnect : MsgBase<Client>
                 Kernel.Players.Count);
             await client.SendAsync(MsgTalk.LoginOk);
             await client.SendAsync(new MsgUserInfo(client.Character, client.SubClasses.AllSubProfMask()));
+            await client.SendAsync(MsgUserAttrib.HealthOf(client));
             await SubClasses.SendAllAsync(client);
             await client.SendAsync(MsgData.ServerTime(Clock.Local(DateTime.UtcNow)));
             await Nobility.Peerage.LoginAsync(client);

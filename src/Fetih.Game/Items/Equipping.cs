@@ -180,6 +180,7 @@ public static class Equipping
             attributes.Append(MsgUserAttrib.AttributeType.Mana, maxMana);
         }
         await client.SendAsync(attributes);
+        await Movement.SendToViewAsync(client, MsgUserAttrib.HealthOf(client));
     }
 
     private static bool Reject(Client client, uint itemID, ItemPosition position, string reason)

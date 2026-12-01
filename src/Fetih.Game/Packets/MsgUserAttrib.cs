@@ -21,6 +21,10 @@ public sealed class MsgUserAttrib : MsgBase<Client>
     public static MsgUserAttrib DoubleExpOf(uint characterID, uint seconds, uint percent) =>
         new MsgUserAttrib(characterID, AttributeType.DoubleExp, ((UInt128)percent << 96) | ((UInt128)seconds << 32));
 
+    public static MsgUserAttrib HealthOf(Client client) =>
+        new MsgUserAttrib(client.ID, AttributeType.MaxHealth, States.Attributes.MaxHealth(client))
+            .Append(AttributeType.Health, client.Character.HealthPoints);
+
     public MsgUserAttrib Append(AttributeType type, UInt128 value)
     {
         this.Attributes.Add((type, value));

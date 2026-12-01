@@ -197,5 +197,19 @@
     "original": "e8 f1 c3 16 00",
     "patched": "e8 81 94 17 00",
     "reason": "Show an empty mana bar after login: CDlgMain::Show (VA 0x4b9854) hid the mana bar until min(Mana, MaxMana) > 0, so logging in with 0 MP hid it as if MaxMana were 0; call CHero::GetMaxMana instead of CPlayer::GetMana."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x226f3c",
+    "original": "81 bf d8 00 00 00 3f 42 0f 00 0f 87 5d 01 00 00",
+    "patched": "eb 0e e8 15 fe ff ff 8b ce e9 64 01 00 00 90 90",
+    "reason": "Player health bars (1 of 2): CPlayer::ShowLife (VA 0x627b3c) skipped IDs above 999999; jump past the check to 0x627b4c, and use the 12 freed bytes at 0x627b3e as a stub that calls ShowLife then tail-jumps to ShowTitle (0x627cae)."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0x22a9ab",
+    "original": "e8 fe c6 ff ff",
+    "patched": "e8 8e c5 ff ff",
+    "reason": "Player health bars (2 of 2): CPlayer::ShowInfo's hovered-player path (VA 0x62b5ab) called ShowTitle without ShowLife; call the stub at 0x627b3e so hovering over a player keeps their health bar drawn."
   }
 ]

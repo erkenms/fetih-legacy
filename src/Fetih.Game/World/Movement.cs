@@ -245,6 +245,7 @@ public static class Movement
         var stillInView = new HashSet<Client>(after);
         var wasInView = new HashSet<Client>(before);
         var me = new MsgPlayer(client);
+        var myHealth = MsgUserAttrib.HealthOf(client);
         foreach (var other in before)
         {
             if (stillInView.Contains(other))
@@ -258,7 +259,9 @@ public static class Movement
             if (wasInView.Contains(other) || other.Character == null)
                 continue;
             await other.SendAsync(me);
+            await other.SendAsync(myHealth);
             await client.SendAsync(new MsgPlayer(other));
+            await client.SendAsync(MsgUserAttrib.HealthOf(other));
         }
         await Items.Ground.ShowAroundAsync(client, toX, toY, fromX, fromY);
         await Visibility.ShowNpcsAsync(client, toX, toY, fromX, fromY);
