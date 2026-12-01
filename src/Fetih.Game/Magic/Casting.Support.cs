@@ -172,7 +172,8 @@ public static partial class Casting
                 await Pking.FlashAsync(client, Pking.FlashTime, "attack_guard");
             else
                 victim.Monster?.Provoke(client.ID);
-            Pirates.Spot(victim.ID, until);
+            var expires = Pirates.Spot(victim.ID, until);
+            Pirates.ScheduleClear(client, victim.ID, expires, now);
         }
         LogCast(client, spell, target.X, target.Y, victims.Count);
     }

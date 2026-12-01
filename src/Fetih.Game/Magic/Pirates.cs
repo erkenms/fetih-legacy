@@ -46,12 +46,27 @@ public static class Pirates
     {
         var until = Spot(targetID, now + TimeSpan.FromSeconds(spell.StepSeconds));
         await ShowMarkAsync(client, new MsgDeadMark(false, targetID));
-        _ = Task.Delay(until - now).ContinueWith(_ => Kernel.Post(client, () =>
+        ScheduleClear(client, targetID, until, now);
+        LogEvents.For(typeof(Pirates), LogEvents.StatusStarted).Information(
+            "{Caster} put a black spot on {TargetId} for {Seconds}s", client.Character?.Name, targetID, spell.StepSeconds);
+    }
+
+    // Schedules the client mark removal slightly past expiry so early timer wakeups don't skip it
+    public static void ScheduleClear(Client client, uint targetID, DateTime until, DateTime now)
+    {
+        var delay = until - now + TimeSpan.FromMilliseconds(50);
+        if (delay < TimeSpan.Zero)
+            delay = TimeSpan.Zero;
+        _ = Task.Delay(delay).ContinueWith(_ => Kernel.Post(client, () =>
             client.Character == null || IsSpotted(targetID, DateTime.UtcNow)
                 ? Task.CompletedTask
                 : ShowMarkAsync(client, new MsgDeadMark(true, targetID))), TaskScheduler.Default);
-        LogEvents.For(typeof(Pirates), LogEvents.StatusStarted).Information(
-            "{Caster} put a black spot on {TargetId} for {Seconds}s", client.Character?.Name, targetID, spell.StepSeconds);
+    }
+
+    public static async Task ClearAsync(Client client, uint targetID)
+    {
+        if (Spotted.TryRemove(targetID, out _))
+            await ShowMarkAsync(client, new MsgDeadMark(true, targetID));
     }
 
     private static async Task ShowMarkAsync(Client client, MsgDeadMark mark)
