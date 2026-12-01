@@ -190,5 +190,12 @@
     "original": "e8 42 d6 1a 00",
     "patched": "e9 5a bf 2b 00",
     "reason": "Frame rate (4 of 4): the idle handler (VA 0x5ac775) ran a frame once 25 ms had passed (40 a second at best, and Sleep's 15.6 ms steps made it uneven); it jumps to 3 of 4, which goes on at VA 0x5ac795 to run the frame."
+  },
+  {
+    "file": "Conquer.exe",
+    "offset": "0xb8c54",
+    "original": "e8 f1 c3 16 00",
+    "patched": "e8 81 94 17 00",
+    "reason": "Show an empty mana bar after login: CDlgMain::Show (VA 0x4b9854) hid the mana bar until min(Mana, MaxMana) > 0, so logging in with 0 MP hid it as if MaxMana were 0; call CHero::GetMaxMana instead of CPlayer::GetMana."
   }
 ]
