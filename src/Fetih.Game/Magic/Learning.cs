@@ -35,7 +35,8 @@ public static class Learning
         WoodAura = 10421, WaterAura = 10422, FireAura = 10423, EarthAura = 10424, Tranquility = 10425,
         Compassion = 10430, TripleAttack = 10490, ScurvyBomb = 11040, CannonBarrage = 11050, BlackbeardsRage = 11060,
         GaleBomb = 11070, KrakensRevenge = 11100, BladeTempest = 11110, BlackSpot = 11120, AdrenalineRush = 11130,
-        Windstorm = 11140, Intensify = 9000, ShurikenVortex = 6010, FatalStrike = 6011, PoisonStar = 6002, GapingWounds = 11230, CounterKill = 6003, Dash = 1051, WaterElf = 1280;
+        Windstorm = 11140, Intensify = 9000, ShurikenVortex = 6010, FatalStrike = 6011, PoisonStar = 6002,
+        BloodyScythe = 11170, MortalDrag = 11180, GapingWounds = 11230, CounterKill = 6003, Dash = 1051, WaterElf = 1280;
 
     // In the order masters list them
     private static readonly Rule[] Rules = {
@@ -60,6 +61,8 @@ public static class Learning
         new Rule(FatalStrike, new[] { Ninja }, Level: 40),
         new Rule(PoisonStar, new[] { Ninja }, Level: 70),
         new Rule(GapingWounds, new[] { Ninja }),
+        new Rule(BloodyScythe, new[] { Ninja, Warrior }),
+        new Rule(MortalDrag, new[] { Ninja, Warrior }),
         new Rule(CounterKill, new[] { Ninja }),
         new Rule(TripleAttack, new[] { Monk }),
         new Rule(Oblivion, new[] { Monk }),
