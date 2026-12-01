@@ -98,6 +98,19 @@ public sealed class Monster : IMapObject
             return this.stunned && now < this.stunnedUntil;
     }
 
+    public ulong Status(DateTime now)
+    {
+        lock (this.Lock)
+        {
+            if (!this.alive)
+                return 0;
+            ulong status = this.poison?.Status ?? 0;
+            if (this.stunned && now < this.stunnedUntil)
+                status |= StatusFlags.Stun;
+            return status;
+        }
+    }
+
     // True once, when a stun has run out
     public bool EndStun(DateTime now)
     {

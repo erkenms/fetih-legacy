@@ -104,7 +104,7 @@ public static class MonsterAI
                 await Magic.Poison.TickAsync(monster, now);
                 if (monster.EndStun(now))
                     foreach (var player in Monsters.PlayersInView(monster))
-                        await player.SendAsync(new Packets.MsgUserAttrib(monster.Identity, Packets.MsgUserAttrib.AttributeType.Status, 0));
+                        await player.SendAsync(new Packets.MsgUserAttrib(monster.Identity, Packets.MsgUserAttrib.AttributeType.Status, monster.Status(now)));
                 await ThinkAsync(monster, now, random);
             }
     }

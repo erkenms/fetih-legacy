@@ -21,15 +21,14 @@ public sealed class Poisoning
 // Recovery's tick) and on monsters (on the monster loop)
 public static class Poison
 {
-    // Magictype's status 43 is Toxic Fog's own bit; the client tells it from a plain poison
-    private const int ToxicFogStatus = 43;
-
+    // Bit 1 (StatusFlags.Poisoned) is statuseffect.ini's "poisonstate" visual; bit 45 has no
+    // client effect entry, so Toxic Fog uses Poisoned too for the persistent green state
     public static Poisoning From(MagicType spell, DateTime now)
     {
         var interval = TimeSpan.FromSeconds(Math.Max(1, spell.StepSeconds));
         return new Poisoning
         {
-            Status = spell.Status == ToxicFogStatus ? StatusFlags.ToxicFog : StatusFlags.Poisoned,
+            Status = StatusFlags.Poisoned,
             Percent = spell.PowerPercent,
             Interval = interval,
             Left = (int)Math.Max(1, spell.ActiveTimes),
@@ -75,12 +74,18 @@ public static class Poison
         poison.NextAt += poison.Interval;
         if (taken > 0)
         {
-            var health = new MsgUserAttrib(client.ID, AttributeType.Health, character.HealthPoints);
-            await client.SendAsync(health);
-            await Movement.SendToViewAsync(client, health);
             var shown = Shown(client.ID, character.X, character.Y, taken);
             await client.SendAsync(shown);
             await Movement.SendToViewAsync(client, shown);
+            // Send authoritative health after the client's Poison0 wound runs so it doesn't subtract twice
+            _ = Task.Delay(Casting.HitFrameMarginMs).ContinueWith(_ => Kernel.Post(client, async () =>
+            {
+                if (client.Character == null || client.Life.Dead)
+                    return;
+                var health = new MsgUserAttrib(client.ID, AttributeType.Health, client.Character.HealthPoints);
+                await client.SendAsync(health);
+                await Movement.SendToViewAsync(client, health);
+            }), TaskScheduler.Default);
         }
         LogEvents.For(typeof(Poison), LogEvents.CombatHit).Debug(
             "Poison took {Damage} from {Name}; {Health} health left", taken, character.Name, character.HealthPoints);
@@ -97,7 +102,7 @@ public static class Poison
 
     public static Task StartAsync(Monster monster, Poisoning poison) =>
         monster.Poison(poison)
-            ? SendAroundAsync(monster, new MsgUserAttrib(monster.Identity, AttributeType.Status, poison.Status))
+            ? SendAroundAsync(monster, new MsgUserAttrib(monster.Identity, AttributeType.Status, monster.Status(DateTime.UtcNow)))
             : Task.CompletedTask;
 
     public static async Task TickAsync(Monster monster, DateTime now)
@@ -105,12 +110,11 @@ public static class Poison
         if (monster.TickPoison(now) is not var (taken, health, ended))
             return;
         if (taken > 0)
-        {
-            await SendAroundAsync(monster, new MsgUserAttrib(monster.Identity, AttributeType.Health, health));
+            // Only send the Poison0 effect: the client decrements the monster's health bar from it
+            // directly, so sending MsgUserAttrib(Health) too would subtract the tick twice
             await SendAroundAsync(monster, Shown(monster.Identity, monster.X, monster.Y, taken));
-        }
         if (ended)
-            await SendAroundAsync(monster, new MsgUserAttrib(monster.Identity, AttributeType.Status, 0));
+            await SendAroundAsync(monster, new MsgUserAttrib(monster.Identity, AttributeType.Status, monster.Status(now)));
     }
 
     // Each tick shows as the poisoned one's own Poison0 spell hitting them for what it took,

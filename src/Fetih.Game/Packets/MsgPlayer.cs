@@ -72,6 +72,7 @@ public sealed class MsgPlayer : MsgBase<Client>
         this.MonsterLevel = monster.Type.Level;
         this.Name = monster.Type.Name;
         this.Boss = monster.Type.Boss;
+        this.Status = monster.Status(DateTime.UtcNow);
     }
 
     public MsgPlayer(Character character, Equipment equipment) : this(character)
