@@ -22,7 +22,8 @@ public static partial class Casting
             {
                 if (Random.Shared.Next(TripleAttackOdds(client, targetID)) >= spell.Percent)
                     continue;
-                var swing = spell with { Power = MagicType.PercentBase + 100 };
+                // The swing already checked reach; magictype's Distance=0 would otherwise reject targets 2+ tiles away
+                var swing = spell with { Power = MagicType.PercentBase + 100, Distance = ushort.MaxValue };
                 return await AttackAsync(client, swing, targetID, x, y, now, passive: true, hits: 3, swing: true);
             }
             // Gaping Wounds leaves bosses and guards to the plain swing
@@ -83,7 +84,7 @@ public static partial class Casting
                 Kernel.Post(player, () => StunAsync(player, until));
             else if (monster.Stun(until))
                 foreach (var other in Monsters.PlayersInView(monster))
-                    await other.SendAsync(new MsgUserAttrib(monster.Identity, AttributeType.Status, StatusFlags.Stun));
+                    await other.SendAsync(new MsgUserAttrib(monster.Identity, AttributeType.Status, monster.Status(now)));
         }
         LogCast(client, spell, x, y, 1);
     }
