@@ -45,10 +45,12 @@ public static class Movement
             return;
         int toX = (int)(jump.Command & 0xFFFF);
         int toY = (int)(jump.Command >> 16);
+        var now = DateTime.UtcNow;
         string reason =
             jump.CharacterID != client.ID ? "wrong_id" :
             client.Life.Dead ? (client.Life.Ghost ? "ghost" : "dead") :
-            client.Effects.Has(StatusFlags.ShurikenVortex, DateTime.UtcNow) ? "shuriken_vortex" :
+            client.Effects.Has(StatusFlags.ShurikenVortex, now) ? "shuriken_vortex" :
+            client.Effects.Has(StatusFlags.DefensiveStance, now) ? "defensive_stance" :
             Math.Max(Math.Abs(toX - x), Math.Abs(toY - y)) > MaxJumpDistance ? "too_far" :
             CheckCell(map, toX, toY);
         if (reason != null)
@@ -58,7 +60,6 @@ public static class Movement
         }
 
         client.Character.Direction = DirectionTo(x, y, toX, toY, client.Character.Direction);
-        var now = DateTime.UtcNow;
         client.LandsAt = now + JumpTime(client, x, y, toX, toY, now);
         await MoveAsync(client, map, x, y, (ushort)toX, (ushort)toY, jump);
         ActivityTracker.Jump(client);
@@ -159,6 +160,17 @@ public static class Movement
         await MoveAsync(client, map, x, y, toX, toY, null);
         LogEvents.For(typeof(Movement), LogEvents.MoveJump).Debug(
             "{Name} was pushed to {X},{Y} on map {MapId}", client.Character.Name, toX, toY, map.Id);
+    }
+
+    // Arcs a player smoothly to (toX, toY) with MsgAction Jump (Mortal Drag)
+    public static async Task DragAsync(Client client, ushort toX, ushort toY, byte direction)
+    {
+        if (!TryGetPosition(client, out var map, out var x, out var y) || CheckCell(map, toX, toY) != null)
+            return;
+        client.Character.Direction = direction;
+        await MoveAsync(client, map, x, y, toX, toY, MsgAction.Jump(client.ID, x, y, toX, toY, direction));
+        LogEvents.For(typeof(Movement), LogEvents.MoveJump).Debug(
+            "{Name} was dragged to {X},{Y} on map {MapId}", client.Character.Name, toX, toY, map.Id);
     }
 
     // The client plays a jump's 20 frames (40 in flight) max(33, 33 * world distance / 300 + 1)

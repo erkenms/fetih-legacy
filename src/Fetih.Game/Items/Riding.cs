@@ -70,8 +70,12 @@ public static class Riding
     // Why the player can't ride here, or null
     public static string Problem(Client client)
     {
+        var now = DateTime.UtcNow;
         var steed = Steed(client);
         return steed == null ? "no_steed" :
+            client.Effects.Has(StatusFlags.DefensiveStance, now) ? "defensive_stance" :
+            Magic.Buffs.Flying(client.Effects, now) ? "flying" :
+            client.Transformation != null ? "transformed" :
             steed.Plus < Kernel.MapTypes.RidePlusOf(client.Character.MapID) ? "lineage_level" :
             null;
     }
