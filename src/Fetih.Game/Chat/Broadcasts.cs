@@ -135,7 +135,7 @@ public sealed class BroadcastQueue
 }
 
 // Paid server-wide broadcast queue. Players of level 50+ pay 5 CPs to queue a message;
-// messages release one at a time on TalkChannel.Broadcast. Players can pay 5 CPs to move
+// messages release one at a time on TalkChannel.Broadcast. Players can pay 5 FPs to move
 // their queued message forward 5 places, or 15 CPs to move it to 1st place.
 public static class Broadcasts
 {

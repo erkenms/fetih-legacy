@@ -79,7 +79,7 @@ public class ItemIconTagHelper(ItemCatalog catalog) : TagHelper
         if (item.Price > 0)
             Line($"Fiyat: {item.Price.ToString("N0", Tr)} Gümüş");
         if (item.EmoneyPrice > 0)
-            Line($"CP Fiyatı: {item.EmoneyPrice.ToString("N0", Tr)} CP");
+            Line($"FP Fiyatı: {item.EmoneyPrice.ToString("N0", Tr)} FP");
         if (item.StackLimit > 1)
             Pair("Maks Yığın", item.StackLimit);
         if (!string.IsNullOrWhiteSpace(item.Description))
