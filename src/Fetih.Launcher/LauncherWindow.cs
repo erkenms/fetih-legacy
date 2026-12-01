@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Fetih.Patch;
 using static Fetih.Launcher.Native;
@@ -206,15 +207,19 @@ sealed unsafe class LauncherWindow
                 this.SetHover(-1);
                 return 0;
             case WM_LBUTTONDOWN:
-                _pressed = _hover;
-                SetCapture(hwnd);
+                _pressed = _hover = this.HitTest(LowWord(l), HighWord(l));
+                if (_pressed >= 0)
+                    SetCapture(hwnd);
                 InvalidateRect(hwnd, 0, 0);
                 return 0;
             case WM_LBUTTONUP:
                 {
-                    ReleaseCapture();
-                    var clicked = _pressed >= 0 && _pressed == this.HitTest(LowWord(l), HighWord(l)) ? _hot[_pressed].Click : null;
+                    if (_pressed >= 0)
+                        ReleaseCapture();
+                    var hit = this.HitTest(LowWord(l), HighWord(l));
+                    var clicked = _pressed >= 0 && _pressed < _hot.Count && _pressed == hit ? _hot[_pressed].Click : null;
                     _pressed = -1;
+                    _hover = hit;
                     InvalidateRect(hwnd, 0, 0);
                     clicked?.Invoke();
                     return 0;
@@ -223,7 +228,9 @@ sealed unsafe class LauncherWindow
                 DestroyWindow(hwnd);
                 return 0;
             case WM_DESTROY:
+                KillTimer(hwnd, 1);
                 _updater.Stop();
+                this.Cleanup();
                 PostQuitMessage(0);
                 return 0;
         }
@@ -294,9 +301,59 @@ sealed unsafe class LauncherWindow
         if (_updater.Phase != Phase.Closing)
             this.FrameButton(dc, art, SettingsButton, "Ayarlar", this.OpenSettings);
 
-        // The hot list changed under the mouse: hover again on the next move
+        // The hot list changed (e.g. Play enabled after Checking -> Ready/Failed): recompute
+        // hover from the current cursor position so clicking immediately works without moving
         if (_hot.Count != previousHot)
-            _hover = -1;
+        {
+            _hover = this.CursorHitTest();
+            if (_pressed >= _hot.Count)
+                _pressed = -1;
+        }
+    }
+
+    int CursorHitTest()
+    {
+        POINT pt;
+        if (_hwnd == 0 || GetCursorPos(&pt) == 0)
+            return -1;
+        ScreenToClient(_hwnd, &pt);
+        return this.HitTest(pt.X, pt.Y);
+    }
+
+    void Cleanup()
+    {
+        static void Free(ref nint handle)
+        {
+            if (handle != 0)
+            {
+                DeleteObject(handle);
+                handle = 0;
+            }
+        }
+        static void FreeAll(nint[] handles)
+        {
+            for (var i = 0; i < handles.Length; i++)
+                Free(ref handles[i]);
+        }
+
+        Free(ref _main);
+        Free(ref _character);
+        FreeAll(_play);
+        FreeAll(_radio);
+        FreeAll(_minimize);
+        FreeAll(_close);
+        foreach (var images in _frames.Values)
+            FreeAll(images);
+        _frames.Clear();
+        Free(ref _titleFont);
+        Free(ref _labelFont);
+        Free(ref _bodyFont);
+        Free(ref _boldFont);
+        Free(ref _smallFont);
+        Free(ref _statusFont);
+        Free(ref _buttonFont);
+        // _region is owned by Windows once passed to SetWindowRgn
+        _region = 0;
     }
 
     void DrawSettings(nint dc, nint art)
@@ -328,7 +385,20 @@ sealed unsafe class LauncherWindow
             });
 
         var bottom = area.Bottom - 30;
+        if (File.Exists(_updater.LogPath))
+            this.Link(dc, new RECT(left, bottom + 6, left + 120, bottom + 24), "Günlüğü aç", this.OpenLog);
         this.FrameButton(dc, art, new RECT(area.Right - 92, bottom, area.Right, bottom + 30), "Kapat", () => _settingsOpen = false);
+    }
+
+    void OpenLog()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(_updater.LogPath) { UseShellExecute = true });
+        }
+        catch
+        {
+        }
     }
 
     // A Georgia title with a light shadow, as on the site
@@ -436,7 +506,9 @@ sealed unsafe class LauncherWindow
             this.Shadowed(dc, _smallFont, Gold, detail, new RECT(StatusLeft, bottom - height, StatusRight, bottom), Wrap);
             bottom -= height + 4;
         }
-        var status = _updater.Status;
+        var status = _updater.Phase == Phase.Updating && _updater.TotalFiles > 1
+            ? $"{Math.Min(_updater.DoneFiles, _updater.TotalFiles)} / {_updater.TotalFiles} dosya indiriliyor..."
+            : _updater.Status;
         var statusHeight = this.Measure(dc, _statusFont, status, new RECT(StatusLeft, 0, StatusRight, 0), Wrap);
         this.Shadowed(dc, _statusFont, Gold, status, new RECT(StatusLeft, bottom - statusHeight, StatusRight, bottom), Wrap);
         if (!hasBar)
@@ -456,8 +528,21 @@ sealed unsafe class LauncherWindow
         DeleteObject(back);
         DeleteObject(gold);
 
-        var amount = $"%{(int)(done * 100)}  ·  {_updater.Done >> 20} / {_updater.Total >> 20} MB";
-        this.Shadowed(dc, _statusFont, Gold, amount, Amount, DT_CENTER | DT_SINGLELINE);
+        var amount = FormatProgress(done, _updater.Done, _updater.Total, _updater.BytesPerSecond);
+        this.Shadowed(dc, _smallFont, Gold, amount, Amount, DT_CENTER | DT_SINGLELINE);
+    }
+
+    static string FormatProgress(double fraction, long doneBytes, long totalBytes, double bytesPerSec)
+    {
+        var pct = (int)(fraction * 100);
+        var size = totalBytes >= 1 << 20
+            ? $"{doneBytes >> 20} / {totalBytes >> 20} MB"
+            : $"{Math.Max(1, doneBytes >> 10)} / {Math.Max(1, totalBytes >> 10)} KB";
+        if (bytesPerSec >= 1 << 20)
+            return $"%{pct} · {size} · {bytesPerSec / (1 << 20):0.0} MB/s";
+        if (bytesPerSec >= 1 << 10)
+            return $"%{pct} · {size} · {bytesPerSec / (1 << 10):0} KB/s";
+        return $"%{pct} · {size}";
     }
 
     // w×h pixels of the image's top left at (x, y)

@@ -74,12 +74,8 @@ public static class PatchObjectStore
                 actualHash = Convert.ToHexStringLower(hasher.GetHashAndReset());
             }
 
-            if (written != entry.Size)
-                throw new InvalidDataException($"Size mismatch for {entry.Path}: expected {entry.Size}, got {written}.");
-            if (!string.Equals(actualHash, entry.Sha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException($"SHA-256 mismatch for {entry.Path}: expected {entry.Sha256}, got {actualHash}.");
-
-            File.Move(tempPath, destinationPath, overwrite: true);
+            VerifyWritten(entry, written, actualHash);
+            FileOps.MoveWithRetry(tempPath, destinationPath, overwrite: true);
         }
         catch
         {
@@ -88,18 +84,77 @@ public static class PatchObjectStore
         }
     }
 
-    internal static void TryDelete(string path)
+    // Async streaming variant with cancellation, per-read stall timeout, and retryable rename.
+    public static async Task DecompressAndVerifyAsync(
+        Stream raw,
+        PatchFileEntry entry,
+        string destinationPath,
+        CancellationToken ct,
+        TimeSpan? readTimeout = null)
     {
+        var dir = Path.GetDirectoryName(destinationPath);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+
+        var tempPath = destinationPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            if (File.Exists(path))
-                File.Delete(path);
+            long written = 0;
+            string actualHash;
+            await using (var input = OpenDecompressStream(raw, entry.Compression))
+            await using (var output = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            using (var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
+            {
+                var buffer = new byte[81920];
+                while (true)
+                {
+                    int read;
+                    if (readTimeout is { } timeout)
+                    {
+                        using var readCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        readCts.CancelAfter(timeout);
+                        try
+                        {
+                            read = await input.ReadAsync(buffer, readCts.Token).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+                        {
+                            throw new TimeoutException($"Timed out reading {entry.Path} after {timeout.TotalSeconds:F0}s without data.");
+                        }
+                    }
+                    else
+                    {
+                        read = await input.ReadAsync(buffer, ct).ConfigureAwait(false);
+                    }
+
+                    if (read == 0)
+                        break;
+                    await output.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
+                    hasher.AppendData(buffer, 0, read);
+                    written += read;
+                }
+                actualHash = Convert.ToHexStringLower(hasher.GetHashAndReset());
+            }
+
+            VerifyWritten(entry, written, actualHash);
+            FileOps.MoveWithRetry(tempPath, destinationPath, overwrite: true, ct);
         }
         catch
         {
-            // Best-effort cleanup of temp files
+            TryDelete(tempPath);
+            throw;
         }
     }
+
+    static void VerifyWritten(PatchFileEntry entry, long written, string actualHash)
+    {
+        if (written != entry.Size)
+            throw new InvalidDataException($"Size mismatch for {entry.Path}: expected {entry.Size}, got {written}.");
+        if (!string.Equals(actualHash, entry.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"SHA-256 mismatch for {entry.Path}: expected {entry.Sha256}, got {actualHash}.");
+    }
+
+    internal static void TryDelete(string path) => FileOps.TryDelete(path);
 }
 
 public static class PatchPublisher

@@ -22,7 +22,7 @@ try
     // click again when nothing seems to happen. After a self-update (--after) the new one waits
     // for the old one to close; any other start brings the open one forward.
     using var single = new Mutex(false, @"Local\FetihLauncher");
-    int? previous = args is ["--after", var afterText, ..] ? int.Parse(afterText) : null;
+    int? previous = args is ["--after", var afterText, ..] && int.TryParse(afterText, out var parsedPid) ? parsedPid : null;
     if (previous != null)
         args = args[2..];
     bool owned;
@@ -33,18 +33,6 @@ try
     catch (AbandonedMutexException)
     {
         owned = true;
-    }
-    if (owned && previous != null)
-    {
-        try
-        {
-            using var old = Process.GetProcessById(previous.Value);
-            old.WaitForExit(10_000);
-        }
-        catch (ArgumentException)
-        {
-            // Already gone
-        }
     }
     if (!owned)
     {
@@ -58,56 +46,67 @@ try
         return 0;
     }
 
-    var embedded = Art.Bytes(LauncherSettings.FileName);
-
-    // First start, from wherever the browser saved it
-    if (!Install.IsInstalledCopy(self))
+    try
     {
-        Install.Run(self, embedded);
-        single.ReleaseMutex();
-        Restart(Install.Exe, args);
-        return 0;
-    }
-
-    foreach (var leftover in new[] { Updater.OldExe(root), Updater.NewExe(root) })
-    {
-        for (var attempt = 0; attempt < 20 && File.Exists(leftover); attempt++)
+        if (previous != null)
         {
             try
             {
-                File.Delete(leftover);
+                using var old = Process.GetProcessById(previous.Value);
+                old.WaitForExit(10_000);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception)
             {
-                Thread.Sleep(250);
+                // Already gone or inaccessible
             }
         }
-    }
 
-    var settingsPath = Path.Combine(root, LauncherSettings.FileName);
-    LauncherSettings settings;
-    try
+        var embedded = Art.Bytes(LauncherSettings.FileName);
+
+        // First start, from wherever the browser saved it
+        if (!Install.IsInstalledCopy(self))
+        {
+            Install.Run(self, embedded);
+            single.ReleaseMutex();
+            owned = false;
+            Restart(Install.Exe, args);
+            return 0;
+        }
+
+        var log = new LauncherLog(root);
+        log.Info($"Start: self={self}, after={previous?.ToString() ?? "none"}, args=[{string.Join(' ', args)}]");
+
+        SelfUpdate.CleanupLeftovers(root, waitForLocks: previous != null);
+
+        var settingsPath = Path.Combine(root, LauncherSettings.FileName);
+        LauncherSettings settings;
+        try
+        {
+            settings = LauncherSettings.Parse(File.Exists(settingsPath)
+                ? File.ReadAllBytes(settingsPath)
+                : embedded ?? throw new FileNotFoundException("launcher.json yok.", settingsPath));
+        }
+        catch (JsonException) when (embedded != null)
+        {
+            // An install older than the exe (no "patch" before the move to indir); the manifest
+            // would fix it, but the manifest's address is what's missing
+            settings = LauncherSettings.Parse(embedded);
+            File.WriteAllBytes(settingsPath, embedded);
+        }
+
+        var repair = args.Contains("--repair");
+
+        return LauncherWindow.Run(new Updater(root, self, settings, repair, previous != null, args, log));
+    }
+    finally
     {
-        settings = LauncherSettings.Parse(File.Exists(settingsPath)
-            ? File.ReadAllBytes(settingsPath)
-            : embedded ?? throw new FileNotFoundException("launcher.json yok.", settingsPath));
+        if (owned)
+            single.ReleaseMutex();
     }
-    catch (JsonException) when (embedded != null)
-    {
-        // An install older than the exe (no "patch" before the move to indir); the manifest
-        // would fix it, but the manifest's address is what's missing
-        settings = LauncherSettings.Parse(embedded);
-        File.WriteAllBytes(settingsPath, embedded);
-    }
-
-    var repair = args.Contains("--repair");
-
-    var code = LauncherWindow.Run(new Updater(root, self, settings, repair, args));
-    single.ReleaseMutex();
-    return code;
 }
 catch (Exception ex)
 {
+    new LauncherLog(root).Error("Fatal startup error", ex);
     MessageBox(0, ex.Message, Install.Name, MB_ICONERROR);
     return 1;
 }

@@ -144,6 +144,12 @@ static unsafe partial class Native
     public static partial nuint SetTimer(nint hwnd, nuint id, uint ms, nint proc);
 
     [LibraryImport("user32.dll")]
+    public static partial int KillTimer(nint hwnd, nuint id);
+
+    [LibraryImport("user32.dll")]
+    public static partial int GetCursorPos(POINT* pt);
+
+    [LibraryImport("user32.dll")]
     public static partial int SetWindowRgn(nint hwnd, nint rgn, int redraw);
 
     [LibraryImport("user32.dll")]

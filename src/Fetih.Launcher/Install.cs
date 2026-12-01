@@ -30,9 +30,9 @@ static class Install
         Directory.CreateDirectory(Folder);
         try
         {
-            File.Copy(selfPath, Exe, overwrite: true);
+            Fetih.Patch.FileOps.CopyAtomicWithRetry(selfPath, Exe, timeout: TimeSpan.FromSeconds(5));
         }
-        catch (IOException) when (File.Exists(Exe))
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && File.Exists(Exe))
         {
             // The installed launcher is open; it updates itself from the manifest anyway
         }

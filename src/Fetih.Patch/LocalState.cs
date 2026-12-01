@@ -46,9 +46,17 @@ public sealed record LocalState
     {
         var path = PathIn(root);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temp = path + ".tmp";
-        File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(this, LauncherJsonContext.Default.LocalState));
-        File.Move(temp, path, overwrite: true);
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllBytes(temp, JsonSerializer.SerializeToUtf8Bytes(this, LauncherJsonContext.Default.LocalState));
+            FileOps.MoveWithRetry(temp, path, overwrite: true);
+        }
+        catch
+        {
+            FileOps.TryDelete(temp);
+            throw;
+        }
     }
 }
 

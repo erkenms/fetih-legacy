@@ -20,7 +20,6 @@
     <TrimMode>full</TrimMode>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <UseSystemResourceKeys>true</UseSystemResourceKeys>
     <DebugType>none</DebugType>
     <Deterministic>true</Deterministic>
     <FetihArt Condition="'$(FetihArt)' == ''">$(MSBuildThisFileDirectory)../../.local/client/fo_3105</FetihArt>

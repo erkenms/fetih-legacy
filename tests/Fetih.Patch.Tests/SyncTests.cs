@@ -191,11 +191,99 @@ public sealed class SyncTests : IDisposable
         Assert.False(SyncPlan.LauncherIsCurrent(exe, manifest, new LocalState { Launcher = local }, out _));
     }
 
-    // Serves <root>/..., cut short or failing on demand
+    [Fact]
+    public void SelfUpdateStagingSwapRollbackAndCleanup()
+    {
+        Client("Fetih.exe", "launcher-v2");
+        var manifest = Publish();
+        var selfPath = Path.Combine(_install, "Fetih.exe");
+        File.WriteAllText(selfPath, "launcher-v1");
+
+        var staged = SelfUpdate.StagedPath(_install);
+        Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
+        File.WriteAllText(staged, "launcher-v2");
+
+        Assert.True(SelfUpdate.HasValidStaged(_install, manifest.Launcher!));
+
+        var backup1 = SelfUpdate.NextBackupPath(_install, 1234);
+        Assert.EndsWith("Fetih.old.1234.exe", backup1);
+
+        SelfUpdate.Swap(selfPath, staged, backup1);
+        Assert.Equal("launcher-v2", File.ReadAllText(selfPath));
+        Assert.Equal("launcher-v1", File.ReadAllText(backup1));
+        Assert.False(File.Exists(staged));
+
+        // Second backup for same PID picks a unique name instead of colliding with an existing old file
+        var backup2 = SelfUpdate.NextBackupPath(_install, 1234);
+        Assert.NotEqual(backup1, backup2);
+
+        // Rollback after swap restores original exe and puts new exe back into staging
+        Assert.True(SelfUpdate.TryRollbackAfterSwap(selfPath, staged, backup1));
+        Assert.Equal("launcher-v1", File.ReadAllText(selfPath));
+        Assert.Equal("launcher-v2", File.ReadAllText(staged));
+        Assert.False(File.Exists(backup1));
+
+        // Swap rolls back automatically if staged file is missing
+        File.Delete(staged);
+        var backup3 = SelfUpdate.NextBackupPath(_install, 5678);
+        Assert.Throws<FileNotFoundException>(() => SelfUpdate.Swap(selfPath, staged, backup3));
+        Assert.Equal("launcher-v1", File.ReadAllText(selfPath));
+        Assert.False(File.Exists(backup3));
+
+        // Cleanup removes old/new leftovers but leaves Fetih.exe alone
+        File.WriteAllText(Path.Combine(_install, "Fetih.old.exe"), "old");
+        File.WriteAllText(Path.Combine(_install, "Fetih.old.999.exe"), "old2");
+        File.WriteAllText(Path.Combine(_install, "Fetih.new.exe"), "new");
+        SelfUpdate.CleanupLeftovers(_install, waitForLocks: false);
+        Assert.True(File.Exists(selfPath));
+        Assert.False(File.Exists(Path.Combine(_install, "Fetih.old.exe")));
+        Assert.False(File.Exists(Path.Combine(_install, "Fetih.old.999.exe")));
+        Assert.False(File.Exists(Path.Combine(_install, "Fetih.new.exe")));
+    }
+
+    [Fact]
+    public void FileOpsRetriesTransientLocks()
+    {
+        var attempts = 0;
+        FileOps.Retry(() =>
+        {
+            attempts++;
+            if (attempts == 1)
+                throw new IOException("locked");
+            if (attempts == 2)
+                throw new UnauthorizedAccessException("av scan");
+        }, timeout: TimeSpan.FromSeconds(2));
+        Assert.Equal(3, attempts);
+    }
+
+    [Fact]
+    public async Task StalledDownloadTimesOutAndRetriesCleanly()
+    {
+        Client("a.dat", new string('x', 20_000));
+        Publish();
+        _server.StallFirst = 1;
+
+        var http = new HttpClient(_server);
+        var baseUri = new Uri("http://fetih.test/");
+        var manifest = await PatchSync.FetchManifestAsync(http, baseUri, CancellationToken.None);
+        var plan = SyncPlan.Create(_install, manifest, new LocalState());
+        var sync = new PatchSync(http, baseUri, _install)
+        {
+            RetryDelay = TimeSpan.Zero,
+            ReadStallTimeout = TimeSpan.FromMilliseconds(150),
+        };
+        await sync.ApplyAsync(manifest, plan, new LocalState(), CancellationToken.None);
+
+        Assert.Equal(1, sync.DoneFiles);
+        Assert.Equal(new string('x', 20_000), Installed("a.dat"));
+    }
+
+    // Serves <root>/..., cut short, stalled, or failing on demand
     sealed class FakeServer(string root) : HttpMessageHandler
     {
         public long CutAfter { get; set; } = long.MaxValue;
         public int FailFirst { get; set; }
+        public int StallFirst { get; set; }
         public bool FailAlways { get; set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -208,6 +296,13 @@ public sealed class SyncTests : IDisposable
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
 
             var body = File.ReadAllBytes(path);
+            if (isObject && StallFirst-- > 0)
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StreamContent(new StallingStream()),
+                });
+            }
             if (isObject && body.Length > CutAfter)
             {
                 body = body[..(int)CutAfter];
@@ -218,6 +313,25 @@ public sealed class SyncTests : IDisposable
                 Content = new ByteArrayContent(body),
             };
             return Task.FromResult(response);
+        }
+
+        sealed class StallingStream : Stream
+        {
+            public override bool CanRead => true;
+            public override bool CanSeek => false;
+            public override bool CanWrite => false;
+            public override long Length => throw new NotSupportedException();
+            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+            public override void Flush() { }
+            public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+            public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                return 0;
+            }
+            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+            public override void SetLength(long value) => throw new NotSupportedException();
+            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
         }
     }
 }

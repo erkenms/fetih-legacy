@@ -1,6 +1,6 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Net;
-using System.Text;
 using Microsoft.Win32;
 using Fetih.Patch;
 using static Fetih.Launcher.Native;
@@ -10,21 +10,31 @@ namespace Fetih.Launcher;
 enum Phase { Checking, Updating, Ready, Failed, Closing }
 
 // Every start: launcher.json, the manifest, self-update, the files, then the game
-sealed class Updater(string root, string selfPath, LauncherSettings settings, bool repair, string[] args)
+sealed class Updater(
+    string root,
+    string selfPath,
+    LauncherSettings settings,
+    bool repair,
+    bool afterSelfUpdate,
+    string[] args,
+    LauncherLog log)
 {
     readonly HttpClient _http = new(new SocketsHttpHandler
     {
         AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli | DecompressionMethods.Deflate,
         ConnectTimeout = TimeSpan.FromSeconds(15),
+        PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+        MaxConnectionsPerServer = 16,
     })
     {
-        Timeout = TimeSpan.FromSeconds(60),
+        Timeout = Timeout.InfiniteTimeSpan,
     };
 
     readonly CancellationTokenSource _stop = new();
     Task? _work;
     PatchSync? _sync;
     PatchManifest? _manifest;
+    bool _pendingRestart;
 
     public Action? Changed { get; set; }
     public nint Owner { get; set; }
@@ -33,11 +43,11 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
     // Why it failed, under the status in small type
     public volatile string Detail = "";
     public long Total;
+    public int TotalFiles;
     public long Done => _sync?.DoneBytes ?? 0;
-
-    public static string NewExe(string root) => Path.Combine(root, "Fetih.new.exe");
-
-    public static string OldExe(string root) => Path.Combine(root, "Fetih.old.exe");
+    public int DoneFiles => _sync?.DoneFiles ?? 0;
+    public double BytesPerSecond => _sync?.BytesPerSecond ?? 0;
+    public string LogPath => log.FilePath;
 
     string GameSetUpPath => SyncPlan.FullPath(root, GameSetUp.RelativePath);
 
@@ -57,12 +67,17 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
         catch (AggregateException)
         {
         }
+        _http.Dispose();
+        _stop.Dispose();
     }
 
     void Begin(bool checkAll)
     {
         if (_work is { IsCompleted: false })
             return;
+        Interlocked.Exchange(ref this.Total, 0);
+        Volatile.Write(ref this.TotalFiles, 0);
+        _sync = null;
         this.Set(Phase.Checking, checkAll ? "Dosyalar denetleniyor..." : "Sunucuya bağlanılıyor...");
         _work = Task.Run(() => this.SyncAsync(checkAll));
     }
@@ -72,6 +87,16 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
         var ct = _stop.Token;
         try
         {
+            if (_pendingRestart)
+            {
+                log.Info("Retrying launch of already-swapped launcher");
+                this.Set(Phase.Checking, "Başlatıcı yeniden açılıyor...");
+                await this.StartUpdatedLauncherAsync(ct);
+                _pendingRestart = false;
+                this.Set(Phase.Closing, "");
+                return;
+            }
+
             var patchBase = settings.PatchBase;
             PatchManifest manifest;
             // A fresh network often fails its first lookups ("No such host is known"): try
@@ -85,6 +110,7 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
                 }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException && !ct.IsCancellationRequested)
                 {
+                    log.Error($"Manifest fetch attempt {attempt} failed ({patchBase})", ex);
                     if (attempt < 6)
                     {
                         this.Set(Phase.Checking, $"Sunucuya bağlanılıyor... ({attempt + 1}. deneme)");
@@ -100,8 +126,11 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
                     }
                 }
             }
+
             _manifest = manifest;
-            var sync = new PatchSync(_http, patchBase, root);
+            log.Info($"Manifest loaded: version={manifest.Version}, files={manifest.Files.Count}, launcher={manifest.Launcher?.Sha256[..8] ?? "none"}");
+
+            var sync = new PatchSync(_http, patchBase, root) { Log = log.Info };
             _sync = sync;
 
             foreach (var folder in manifest.Folders)
@@ -110,40 +139,19 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
             var state = LocalState.Load(root);
             if (!SyncPlan.LauncherIsCurrent(selfPath, manifest, state, out var self))
             {
-                this.Set(Phase.Checking, "Başlatıcı güncelleniyor...");
-                var next = NewExe(root);
-                var old = OldExe(root);
-                await sync.DownloadFileAsync(manifest.Launcher!, next, ct);
-                // Windows lets a running exe be renamed, not overwritten: swap in place, so the
-                // new one starts right away and the old file goes on its next start
-                if (File.Exists(old))
-                    File.Delete(old);
-                File.Move(selfPath, old);
-                try
-                {
-                    File.Move(next, selfPath);
-                }
-                catch
-                {
-                    File.Move(old, selfPath);
-                    throw;
-                }
-                // Started while this window still shows; it waits for this one to close
-                this.Set(Phase.Checking, "Başlatıcı yeniden açılıyor...");
-                var start = new ProcessStartInfo(selfPath) { UseShellExecute = false, WorkingDirectory = root };
-                start.ArgumentList.Add("--after");
-                start.ArgumentList.Add(Environment.ProcessId.ToString());
-                foreach (var arg in args)
-                    start.ArgumentList.Add(arg);
-                Process.Start(start);
-                this.Set(Phase.Closing, "");
+                if (afterSelfUpdate)
+                    log.Info("Launcher still differs after --after restart; attempting update again");
+                await this.SelfUpdateAsync(sync, manifest.Launcher!, ct);
                 return;
             }
+            FileOps.TryDelete(SelfUpdate.StagedPath(root));
             state = state with { Launcher = self };
 
             if (checkAll)
                 this.Set(Phase.Checking, "Dosyalar denetleniyor...");
             var plan = SyncPlan.Create(root, manifest, state, checkAll);
+            log.Info($"Sync plan: download={plan.Download.Count} ({plan.DownloadBytes} B), delete={plan.Delete.Count}, hashed={plan.Hashed}");
+
             while (plan.HasWork && this.GameIsRunning())
             {
                 var answer = MessageBox(this.Owner, "Oyun açık. Güncellemek için oyunu kapat.", Install.Name, MB_RETRYCANCEL | MB_ICONINFORMATION);
@@ -157,6 +165,7 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
             if (plan.HasWork)
             {
                 Interlocked.Exchange(ref this.Total, plan.DownloadBytes);
+                Volatile.Write(ref this.TotalFiles, plan.Download.Count);
                 this.Set(Phase.Updating, plan.Download.Count > 0 ? $"{plan.Download.Count} dosya indiriliyor..." : "Dosyalar güncelleniyor...");
             }
             state = await sync.ApplyAsync(manifest, plan, state, ct);
@@ -168,34 +177,116 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
                 state.Save(root);
             }
 
+            log.Info("Sync complete; ready to play");
             this.Set(Phase.Ready, "Oyun hazır.");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            log.Info("Sync cancelled");
         }
         catch (Exception ex)
         {
-            this.Detail = ex.Message;
+            log.Error("Sync failed", ex);
+            this.Detail = FormatError(ex);
             this.Set(Phase.Failed, "Güncelleme yarıda kaldı. Tekrar denemek için Oyna'ya bas.");
+        }
+    }
+
+    async Task SelfUpdateAsync(PatchSync sync, PatchFileEntry launcherEntry, CancellationToken ct)
+    {
+        var staged = SelfUpdate.StagedPath(root);
+        if (SelfUpdate.HasValidStaged(root, launcherEntry))
+        {
+            log.Info($"Reusing verified staged launcher: {staged}");
+        }
+        else
+        {
+            log.Info($"Downloading launcher ({launcherEntry.CompressedSize} B compressed, sha256={launcherEntry.Sha256[..12]})");
+            Interlocked.Exchange(ref this.Total, launcherEntry.CompressedSize);
+            Volatile.Write(ref this.TotalFiles, 1);
+            this.Set(Phase.Updating, "Başlatıcı güncelleniyor...");
+            await sync.DownloadFileAsync(launcherEntry, staged, ct);
+        }
+
+        Interlocked.Exchange(ref this.Total, 0);
+        Volatile.Write(ref this.TotalFiles, 0);
+        this.Set(Phase.Checking, "Başlatıcı uygulanıyor...");
+
+        var backup = SelfUpdate.NextBackupPath(root, Environment.ProcessId);
+        log.Info($"Swapping launcher: self={selfPath}, backup={backup}");
+        SelfUpdate.Swap(selfPath, staged, backup, ct);
+
+        this.Set(Phase.Checking, "Başlatıcı yeniden açılıyor...");
+        try
+        {
+            await this.StartUpdatedLauncherAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            log.Error("Failed to start updated launcher; attempting rollback", ex);
+            if (!SelfUpdate.TryRollbackAfterSwap(selfPath, staged, backup))
+                _pendingRestart = true;
+            throw;
+        }
+
+        log.Info("Updated launcher started; closing old instance");
+        this.Set(Phase.Closing, "");
+    }
+
+    // Retries Process.Start briefly: Windows Defender often scans a freshly renamed unsigned .exe
+    // for 1-3 seconds and causes CreateProcess to fail with ERROR_SHARING_VIOLATION / ACCESS_DENIED.
+    async Task StartUpdatedLauncherAsync(CancellationToken ct)
+    {
+        var start = new ProcessStartInfo(selfPath) { UseShellExecute = false, WorkingDirectory = root };
+        start.ArgumentList.Add("--after");
+        start.ArgumentList.Add(Environment.ProcessId.ToString());
+        foreach (var arg in args)
+            start.ArgumentList.Add(arg);
+
+        var deadline = Environment.TickCount64 + 10_000;
+        var delayMs = 150;
+        while (true)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                Process.Start(start);
+                return;
+            }
+            catch (Exception ex) when ((ex is Win32Exception or IOException or UnauthorizedAccessException) && Environment.TickCount64 < deadline)
+            {
+                log.Info($"Waiting to start updated launcher ({ex.GetType().Name}: {ex.Message})");
+                await Task.Delay(delayMs, ct);
+                delayMs = Math.Min(delayMs * 2, 1000);
+            }
         }
     }
 
     bool GameIsRunning()
     {
         var exe = _manifest == null ? null : SyncPlan.FullPath(root, _manifest.Start);
-        foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe ?? "Conquer.exe")))
+        var processes = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe ?? "Conquer.exe"));
+        try
         {
-            try
+            foreach (var process in processes)
             {
-                if (exe == null || string.Equals(process.MainModule?.FileName, exe, StringComparison.OrdinalIgnoreCase))
-                    return true;
+                try
+                {
+                    if (exe == null || string.Equals(process.MainModule?.FileName, exe, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+                catch (Exception)
+                {
+                    return true; // Can't see its path; better ask than break a running game
+                }
             }
-            catch (Exception)
-            {
-                return true; // Can't see its path; better ask than break a running game
-            }
+            return false;
         }
-        return false;
+        finally
+        {
+            foreach (var process in processes)
+                process.Dispose();
+        }
     }
 
     public bool StartGame()
@@ -207,10 +298,12 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
         {
             UnmarkDpiAware(exe);
             Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = root });
+            log.Info($"Started game: {exe}");
             return true;
         }
         catch (Exception ex)
         {
+            log.Error($"Failed to start game: {exe}", ex);
             MessageBox(this.Owner, $"Oyun başlatılamadı.\n\n{exe}\n{ex.Message}", Install.Name, MB_ICONERROR);
             return false;
         }
@@ -234,6 +327,18 @@ sealed class Updater(string root, string selfPath, LauncherSettings settings, bo
     }
 
     public bool Busy => _work is { IsCompleted: false };
+
+    static string FormatError(Exception ex) => ex switch
+    {
+        HttpRequestException http when http.StatusCode is { } code => $"Sunucu hatası ({(int)code}).",
+        HttpRequestException => "Bağlantı kesildi.",
+        TimeoutException or TaskCanceledException => "Bağlantı zaman aşımına uğradı.",
+        UnauthorizedAccessException => "Dosyaya erişilemedi (antivirüs veya başka bir program engelliyor olabilir).",
+        Win32Exception => "Başlatıcı açılamadı (antivirüs engelliyor olabilir).",
+        IOException io when (io.HResult & 0xFFFF) is 32 or 33 => "Dosya başka bir program tarafından kullanılıyor.",
+        IOException io when (io.HResult & 0xFFFF) is 112 => "Diskte yeterli boş alan yok.",
+        _ => ex.Message,
+    };
 
     void Set(Phase phase, string status)
     {
