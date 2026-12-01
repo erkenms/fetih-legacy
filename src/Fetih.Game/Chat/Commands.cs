@@ -59,6 +59,8 @@ public static partial class Commands
         new Command(new[] { "guildpk", "gpk" }, Authority.GameMaster, GuildPkUsage, GuildPkAsync),
         new Command(new[] { "boss" }, Authority.GameMaster, "/boss <list|spawn <id>>", BossAsync),
         new Command(new[] { "study" }, Authority.GameMaster, "/study <amount>", StudyAsync),
+        new Command(new[] { "load" }, Authority.GameMaster, LoadUsage, LoadAsync),
+        new Command(new[] { "unload" }, Authority.GameMaster, "/unload", UnloadAsync),
     };
 
     public static bool IsCommand(Client client, string text) =>

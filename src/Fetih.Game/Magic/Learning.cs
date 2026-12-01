@@ -189,6 +189,37 @@ public static class Learning
     public static IReadOnlyList<ushort> TaughtBy(int line) =>
         Rules.Where(r => r.FromMaster && r.Lines.Contains(line)).Select(r => r.MagicType).ToList();
 
+    // Every class-specific spell for a character's class and element (master + books)
+    public static IReadOnlyList<ushort> AllForClass(byte currentClass)
+    {
+        int line = Promotion.Line(currentClass);
+        var element = ElementOf(currentClass);
+        return Rules
+            .Where(r => !r.AnyLine && r.Lines.Contains(line) &&
+                (r.Element == Element.Any || r.Element == element))
+            .Select(r => r.MagicType)
+            .ToList();
+    }
+
+    // Weapon skills open to any line whose weapon matches one of the given subtypes
+    public static IReadOnlyList<ushort> WeaponSkillsFor(MagicTypeTable magics, IEnumerable<uint> weaponSubtypes)
+    {
+        var held = weaponSubtypes.ToHashSet();
+        var result = new List<ushort>();
+        foreach (var rule in Rules.Where(r => r.AnyLine))
+        {
+            if (!magics.TryGet(rule.MagicType, 0, out var spell) || spell.WeaponSubtype == 0)
+                continue;
+            for (uint w = spell.WeaponSubtype; w > 0; w /= 1000)
+                if (held.Contains(w % 1000))
+                {
+                    result.Add(rule.MagicType);
+                    break;
+                }
+        }
+        return result;
+    }
+
     public static Element ElementOf(byte currentClass) => (currentClass / 10) switch
     {
         13 => Element.Water,
