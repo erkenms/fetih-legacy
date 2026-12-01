@@ -13,7 +13,7 @@ public static class Death
     public static readonly TimeSpan Protection = TimeSpan.FromSeconds(5);
 
     // The client asks for the ghost (MsgAction 145) only sometimes; past this it's sent anyway
-    public static readonly TimeSpan GhostDelay = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan GhostDelay = TimeSpan.FromSeconds(1);
 
     public static async Task DieAsync(Client client, uint killerID, string killer)
     {
