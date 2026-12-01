@@ -64,7 +64,11 @@ public sealed class MsgPlayer : MsgBase<Client>
         this.X = monster.X;
         this.Y = monster.Y;
         this.Direction = monster.Direction;
-        this.MonsterHealth = monster.Health;
+        // For bosses (offset 189 = 1), CMsgPlayer::Process scales this as
+        // (int32)((int64)monster.dat MaxLife * MonsterHealth / 10000).
+        this.MonsterHealth = monster.Type.Boss && monster.Type.Life > 0
+            ? monster.Health == 0 ? 0u : Math.Clamp((uint)((ulong)monster.Health * 10_000 / monster.Type.Life), 1u, 10_000u)
+            : monster.Health;
         this.MonsterLevel = monster.Type.Level;
         this.Name = monster.Type.Name;
         this.Boss = monster.Type.Boss;

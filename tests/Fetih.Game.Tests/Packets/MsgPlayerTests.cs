@@ -145,6 +145,22 @@ public class MsgPlayerTests
     }
 
     [Fact]
+    public void BossHealthIsScaledToTenThousand()
+    {
+        var type = new MonsterType { ID = 3588, Name = "TitretenHortlak", Life = 30_000_000, Lookface = 952, Level = 130, Boss = true };
+        var generator = new Generator { ID = 1, MapID = 1013, X = 49, Y = 55, Amount = 1, MonsterID = 3588 };
+        var monster = new Monster(Monster.FirstID, type, generator, null);
+        monster.Revive();
+        Assert.Equal(10_000u, BitConverter.ToUInt32(new MsgPlayer(monster).Encode(), 84));
+
+        monster.Damage(15_000_000, 1000001, DateTime.UtcNow);
+        Assert.Equal(5_000u, BitConverter.ToUInt32(new MsgPlayer(monster).Encode(), 84));
+
+        monster.Damage(14_999_999, 1000001, DateTime.UtcNow);
+        Assert.Equal(1u, BitConverter.ToUInt32(new MsgPlayer(monster).Encode(), 84));
+    }
+
+    [Fact]
     public void RemoveEntityIsAction135WithTheId()
     {
         var bytes = MsgAction.RemoveEntity(1000042).Encode();

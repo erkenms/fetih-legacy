@@ -26,6 +26,9 @@ public static class Death
         await Social.Trading.CancelAsync(client, "died");
         await Items.Riding.DismountAsync(client, "died");
         character.HealthPoints = 0;
+        var zero = new MsgUserAttrib(client.ID, AttributeType.Health, 0);
+        await client.SendAsync(zero);
+        await Movement.SendToViewAsync(client, zero);
         await Magic.Casting.DropAuraAsync(client);
         client.CounterKill = false;
         Magic.Transforming.Revert(client);
@@ -111,7 +114,9 @@ public static class Death
         life.Ghost = false;
         life.ProtectedUntil = now + Protection;
         character.HealthPoints = Attributes.MaxHealth(client);
-        await client.SendAsync(new MsgUserAttrib(client.ID, AttributeType.Health, character.HealthPoints));
+        var health = MsgUserAttrib.HealthOf(client);
+        await client.SendAsync(health);
+        await Movement.SendToViewAsync(client, health);
         await SendLookAsync(client);
     }
 

@@ -11,11 +11,13 @@ public static class Visibility
 
         map.Add(client, character.X, character.Y);
         var spawn = new MsgPlayer(client);
+        var health = MsgUserAttrib.HealthOf(client);
         foreach (var other in map.InView(character.X, character.Y, except: client))
         {
             if (other.Character == null)
                 continue;
             await other.SendAsync(spawn);
+            await other.SendAsync(health);
         }
         await ShowAroundAsync(client, character.X, character.Y);
     }
@@ -28,8 +30,12 @@ public static class Visibility
             return;
 
         foreach (var other in map.InView(x, y, except: client))
-            if (other.Character != null)
-                await client.SendAsync(new MsgPlayer(other));
+        {
+            if (other.Character == null)
+                continue;
+            await client.SendAsync(new MsgPlayer(other));
+            await client.SendAsync(MsgUserAttrib.HealthOf(other));
+        }
         await Items.Ground.ShowAroundAsync(client, x, y);
         await ShowNpcsAsync(client, x, y);
         await Monsters.ShowAroundAsync(client, character.MapID, x, y);
@@ -73,7 +79,10 @@ public static class Visibility
         {
             if (other.Character != null && other.Character.MapID == character.MapID &&
                 GameMap<Client>.InView(x, y, other.Character.X, other.Character.Y))
+            {
                 await client.SendAsync(new MsgPlayer(other));
+                await client.SendAsync(MsgUserAttrib.HealthOf(other));
+            }
             return;
         }
 

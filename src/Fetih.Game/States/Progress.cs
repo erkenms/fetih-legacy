@@ -202,6 +202,7 @@ public static class Progress
             .Append(AttributeType.Health, character.HealthPoints)
             .Append(AttributeType.MaxMana, character.ManaPoints)
             .Append(AttributeType.Mana, character.ManaPoints));
+        await Movement.SendToViewAsync(client, MsgUserAttrib.HealthOf(client));
 
         if (character.Level > from)
             await ShowLevelUpAsync(client);
@@ -254,6 +255,7 @@ public static class Progress
             character.ManaPoints = mana;
             await client.SendAsync(new MsgUserAttrib(client.ID, AttributeType.Mana, mana));
         }
+        await Movement.SendToViewAsync(client, MsgUserAttrib.HealthOf(client));
     }
 
     private static ushort Follow(ushort value, ushort oldMaximum, ushort maximum) =>

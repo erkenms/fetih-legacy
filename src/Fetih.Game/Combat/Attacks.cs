@@ -437,7 +437,9 @@ public static class Attacks
         damage = await AbsorbAsync(target, damage, DateTime.UtcNow);
         uint dealt = Math.Min(damage, character.HealthPoints);
         character.HealthPoints -= (ushort)dealt;
-        await target.SendAsync(new MsgUserAttrib(target.ID, MsgUserAttrib.AttributeType.Health, character.HealthPoints));
+        var health = new MsgUserAttrib(target.ID, MsgUserAttrib.AttributeType.Health, character.HealthPoints);
+        await target.SendAsync(health);
+        await Movement.SendToViewAsync(target, health);
         if (damage > 0)
         {
             await Durability.WearOnHitAsync(target);
@@ -506,7 +508,9 @@ public static class Attacks
         var hit = new MsgInteract(InteractionType.Attack, monster.Identity, client.ID, character.X, character.Y, damage);
         await client.SendAsync(hit);
         await Movement.SendToViewAsync(client, hit);
-        await client.SendAsync(new MsgUserAttrib(client.ID, MsgUserAttrib.AttributeType.Health, character.HealthPoints));
+        var health = new MsgUserAttrib(client.ID, MsgUserAttrib.AttributeType.Health, character.HealthPoints);
+        await client.SendAsync(health);
+        await Movement.SendToViewAsync(client, health);
         if (damage > 0)
         {
             await Durability.WearOnHitAsync(client);
@@ -537,7 +541,9 @@ public static class Attacks
         uint dealt = Math.Min(damage, character.HealthPoints);
         character.HealthPoints -= (ushort)dealt;
 
-        await client.SendAsync(new MsgUserAttrib(client.ID, MsgUserAttrib.AttributeType.Health, character.HealthPoints));
+        var health = new MsgUserAttrib(client.ID, MsgUserAttrib.AttributeType.Health, character.HealthPoints);
+        await client.SendAsync(health);
+        await Movement.SendToViewAsync(client, health);
         if (damage > 0)
         {
             await Durability.WearOnHitAsync(client);

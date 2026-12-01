@@ -108,7 +108,9 @@ public static class Rebirth
         await Movement.SendToViewAsync(client, new MsgUserAttrib(client.ID)
             .Append(AttributeType.Rebirths, character.Rebirths)
             .Append(AttributeType.Class, character.CurrentClass)
-            .Append(AttributeType.Level, character.Level));
+            .Append(AttributeType.Level, character.Level)
+            .Append(AttributeType.MaxHealth, character.HealthPoints)
+            .Append(AttributeType.Health, character.HealthPoints));
         await Equipping.ShowLookAsync(client);
         await Progress.ShowLevelUpAsync(client);
 
@@ -182,7 +184,9 @@ public static class Rebirth
             .Append(AttributeType.Mana, character.ManaPoints);
         var view = new MsgUserAttrib(client.ID)
             .Append(AttributeType.Class, character.CurrentClass)
-            .Append(AttributeType.Level, character.Level);
+            .Append(AttributeType.Level, character.Level)
+            .Append(AttributeType.MaxHealth, character.HealthPoints)
+            .Append(AttributeType.Health, character.HealthPoints);
         if (newMesh.HasValue)
         {
             uint visibleMesh = client.Life.Mesh(character);

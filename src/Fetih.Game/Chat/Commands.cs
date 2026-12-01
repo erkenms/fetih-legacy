@@ -548,6 +548,7 @@ public static partial class Commands
             .Append(MsgUserAttrib.AttributeType.MaxMana, character.ManaPoints)
             .Append(MsgUserAttrib.AttributeType.Mana, character.ManaPoints)
             .Append(MsgUserAttrib.AttributeType.Stamina, client.Energy.Stamina));
+        await Movement.SendToViewAsync(client, MsgUserAttrib.HealthOf(client));
         return true;
     }
 

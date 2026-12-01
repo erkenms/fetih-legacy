@@ -68,8 +68,8 @@ public static class Transforming
         var look = new MsgUserAttrib(client.ID, AttributeType.Mesh, client.Life.Mesh(character));
         await client.SendAsync(look);
         await Movement.SendToViewAsync(client, look);
-        await client.SendAsync(new MsgUserAttrib(client.ID)
-            .Append(AttributeType.MaxHealth, Attributes.MaxHealth(client))
-            .Append(AttributeType.Health, character.HealthPoints));
+        var health = MsgUserAttrib.HealthOf(client);
+        await client.SendAsync(health);
+        await Movement.SendToViewAsync(client, health);
     }
 }
