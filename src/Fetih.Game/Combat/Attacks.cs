@@ -197,9 +197,12 @@ public static class Attacks
                 ? Damage.Archery(stats.MinDamage, stats.MaxDamage, character.Level, type.Level, type.Dodge, Random.Shared)
                 : Damage.Melee(stats.MinDamage, stats.MaxDamage, character.Level, type.Level, type.Defense, Random.Shared);
         damage = Buffs.AgainstMonster(client.Effects, damage, now);
+        if (shooting && arrows != null)
+            damage = SpecialArrows.BonusDamage(arrows.TypeID, damage);
         damage = Damage.ApplyCritical(damage, stats.CriticalStrike, 0, 1.5, Random.Shared);
         if (fatal != null && damage > 0)
             damage = (uint)Math.Min(uint.MaxValue, (ulong)damage * (uint)fatal.PowerPercent / 100);
+        uint arrowTypeID = shooting && arrows != null ? arrows.TypeID : 0;
         if (shooting)
             await Quivers.UseAsync(client, arrows, 1);
         if (type.IsGuard)
@@ -247,6 +250,15 @@ public static class Attacks
         {
             await Pirates.AfterDamageAsync(client, monster.Identity, x, y, now);
             await Casting.AfterHitAsync(client, monster.Identity, now);
+            if (shooting && arrowTypeID != 0 &&
+                (SpecialArrows.BoltOf(arrowTypeID) != null || SpecialArrows.PoisonOf(arrowTypeID, now) != null ||
+                 SpecialArrows.FreezeOf(arrowTypeID) > TimeSpan.Zero))
+            {
+                var flight = ArrowFlight(character.X, character.Y, x, y);
+                _ = Task.Delay(flight).ContinueWith(_ => Kernel.Post(client, () =>
+                    SpecialArrows.OnMonsterHitAsync(client, monster, x, y, arrowTypeID, DateTime.UtcNow)),
+                    TaskScheduler.Default);
+            }
         }
         if (!type.IsGuard && dealt > 0 && Proficiency.Counts(character.Level, type.Level))
             await Proficiency.GainAsync(client, 1);
@@ -276,6 +288,7 @@ public static class Attacks
         var now = DateTime.UtcNow;
         uint data = Buffs.CountKill(client, now);
         await SendAroundAsync(client, monster, new MsgInteract(InteractionType.Kill, client.ID, monster.Identity, x, y, data));
+        await Pirates.ClearAsync(client, monster.Identity);
         if (Buffs.EndOblivion(client, now))
             await Pking.SendStatusAsync(client);
         ActivityTracker.Kill(client);
@@ -415,16 +428,17 @@ public static class Attacks
         await Pking.OnAttackAsync(client, target);
         int attack = Buffs.AgainstPlayer(client.Effects, Damage.Roll(stats.MinDamage, stats.MaxDamage, Random.Shared), now);
         bool sure = Buffs.HasAccuracy(client.Effects, now);
+        uint arrowTypeID = shooting && arrows != null ? arrows.TypeID : 0;
         if (shooting)
             await Quivers.UseAsync(client, arrows, 1);
         int critical = stats.CriticalStrike;
-        Kernel.Post(target, () => PlayerHitsPlayerAsync(client, target, attack, critical, shooting, sure, firstShot));
+        Kernel.Post(target, () => PlayerHitsPlayerAsync(client, target, attack, critical, shooting, sure, firstShot, arrowTypeID));
         Schedule(client, run, interval);
     }
 
     // On the target's queue: their defense and dodge decide what the attacker's roll does
     private static async Task PlayerHitsPlayerAsync(Client attacker, Client target, int attack, int critical,
-        bool shooting, bool sure, bool firstShot)
+        bool shooting, bool sure, bool firstShot, uint arrowTypeID = 0)
     {
         var character = target.Character;
         var attackerCharacter = attacker.Character;
@@ -438,6 +452,8 @@ public static class Attacks
         uint damage = !shooting && Buffs.Flying(target.Effects, DateTime.UtcNow) ? 0 :
             !sure && !Damage.Hits(stats.Dodge, targetIsMonster: false, Random.Shared) ? 0 :
             stats.Taken(shooting ? Damage.PlayerArchery(attack, stats.Dodge) : Damage.PlayerMelee(attack, defense));
+        if (shooting && arrowTypeID != 0)
+            damage = SpecialArrows.BonusDamage(arrowTypeID, damage);
         damage = Damage.ApplyCritical(damage, critical, stats.Immunity, 1.5, Random.Shared);
         damage = Damage.ApplyBlock(damage, stats.Block, Random.Shared);
         if (!shooting)
@@ -467,8 +483,12 @@ public static class Attacks
         if (shooting)
         {
             var after = ArrowFlight(attackerCharacter.X, attackerCharacter.Y, character.X, character.Y, ArrowKillMarginMs);
-            _ = Task.Delay(after).ContinueWith(_ => Kernel.Post(target, () =>
-                DamagePlayerAsync(attacker, target, damage, "shoot")), TaskScheduler.Default);
+            _ = Task.Delay(after).ContinueWith(_ => Kernel.Post(target, async () =>
+            {
+                await DamagePlayerAsync(attacker, target, damage, "shoot");
+                if (damage > 0 && arrowTypeID != 0)
+                    await SpecialArrows.OnPlayerHitAsync(attacker, target, arrowTypeID, DateTime.UtcNow);
+            }), TaskScheduler.Default);
         }
         else
         {

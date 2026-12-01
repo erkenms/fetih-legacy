@@ -148,6 +148,10 @@ public static partial class Commands
         if (loadout.ExtraArrows > 0 && BestArrow(character, client.Skills) is { } extraArrow)
             for (int i = 0; i < loadout.ExtraArrows; i++)
                 await ItemActions.GiveAsync(client, extraArrow, "load");
+        if (loadout.LeftWeapon == 1050)
+            foreach (uint special in new uint[] { 1050023, 1050033, 1050043, 1050052 })
+                if (Kernel.ItemTypes.TryGet(special, out var specialArrow))
+                    await ItemActions.GiveAsync(client, specialArrow, "load");
 
         // Teach class skills, extra/rebirth skills, and weapon skills for this class's weapons
         var spells = Learning.AllForClass(loadout.Class)
