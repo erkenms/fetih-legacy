@@ -35,11 +35,7 @@ jobs:
         with:
           dotnet-version: 11.0.x
       - name: Tools
-        # Times New Roman for the client's channel buttons (tools/build/ChannelButtons.cs)
-        run: |
-          echo ttf-mscorefonts-installer msttcorefonts/accept-mscorefonts-eula boolean true | sudo debconf-set-selections
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y rclone zstd jq ttf-mscorefonts-installer
-          fc-list | grep -q "Times New Roman"
+        run: sudo apt-get install -y rclone zstd jq fontconfig
       - name: Client sources (cache)
         uses: actions/cache@v4
         with:
@@ -51,7 +47,9 @@ jobs:
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: ./deploy/sources.sh pull
+        run: |
+          ./deploy/sources.sh pull
+          fc-list | grep -q "Times New Roman"
       - name: Deploy
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}

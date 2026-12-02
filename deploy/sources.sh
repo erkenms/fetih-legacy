@@ -5,7 +5,8 @@ set -euo pipefail
 # (.local/client/co_5619) and the old Turkish client's art (fo_3105), one .tar.zst of each
 # folder's contents in the private R2 bucket fetih, client-base/. Two streams of 670 MB beat
 # 78,000 small files. push uploads them from this Mac; pull fetches the ones missing here
-# (GitHub, cloud agents, a new machine).
+# (GitHub, cloud agents, a new machine). Beside them, fonts/ has the Mac's Times New Roman, which
+# the channel buttons are drawn in (tools/build/ChannelButtons.cs); pull installs it on Linux.
 # Reads deploy/.env (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, with access to the bucket).
 # Usage: ./deploy/sources.sh push|pull
 
@@ -30,6 +31,8 @@ case "${1:-}" in
       tar -C "${CLIENT}/${n}" --exclude .DS_Store -cf - . | zstd -T0 -10 -q |
         rclone --config /dev/null rcat "${BUCKET}/${n}.tar.zst"
     done
+    rclone --config /dev/null copy /System/Library/Fonts/Supplemental/ "${BUCKET}/fonts/" \
+      --include "Times New Roman*.ttf"
     ;;
   pull)
     mkdir -p "$CLIENT"
@@ -40,6 +43,10 @@ case "${1:-}" in
       rclone --config /dev/null cat "${BUCKET}/${n}.tar.zst" | zstd -d -q | tar -C "${CLIENT}/${n}.part" -xf -
       mv "${CLIENT}/${n}.part" "${CLIENT}/${n}"
     done
+    if [[ "$(uname)" == Linux ]] && ! fc-list | grep -q "Times New Roman"; then
+      rclone --config /dev/null copy "${BUCKET}/fonts/" "${HOME}/.local/share/fonts/"
+      fc-cache -f > /dev/null
+    fi
     ;;
   *) echo "Usage: ./deploy/sources.sh push|pull"; exit 2 ;;
 esac
