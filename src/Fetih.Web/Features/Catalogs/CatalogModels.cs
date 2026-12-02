@@ -96,3 +96,7 @@ public sealed record ShopCatalogEntry(
     ushort? Y,
     int ItemCount,
     ShopItemEntry[] Items);
+
+public record WeaponSkillCatalogEntry(ushort Type, string Name, string? Icon);
+
+public record WarehouseCatalogEntry(uint NpcId, uint MapId, string? MapName);

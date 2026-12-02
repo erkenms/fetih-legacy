@@ -44,17 +44,19 @@ sealed class Catalogs(ClientFiles files, Output output, string serverData) {
     // The game windows the character page draws: the status window (DialogQuery, Dialog6 in
     // Control.Ani) with its pages and round tab buttons (Check61, 63, 64, 65, each with its
     // pressed frame), the attribute window beside it (CDlgHeroAttri, Main3_RoleBG), and the
-    // inventory (DialogMpcGoods, Dialog12) with its money icons. The
+    // inventory (DialogMpcGoods, Dialog12) with its money icons, the warehouse (Warehouse1BG over
+    // Warehouse2BG) and the frame the client draws tips in (TipBG). The
     // item slot is the inventory's top left one, frame included. The battle power on the
     // window's globe is drawn with the CountB digits (3DEffect.ini).
     private void Windows() {
         var written = 0;
         (string Source, string Path, Func<Rgba, Rgba>? Crop)[] pictures =
         [
-            ("data/main/DialogQuery.dds", "ui/status.png", null),
-            ("data/main/DialogQuery_Role.dds", "ui/status-stats.png", null),
-            ("data/main/DialogQuery_Mission.dds", "ui/status-equipment.png", null),
-            ("data/main/DialogQuery_Weapon.dds", "ui/status-skills.png", null),
+            ("data/main/DialogQuery_Mission2BG.dds", "ui/status.png", image => Crop(image, 0, 0, 265, 494)),
+            ("data/main/DialogQuery_Role.dds", "ui/status-stats.png", image => Crop(image, 0, 0, 204, 322)),
+            ("data/main/DialogQuery1BG.dds", "ui/status-equipment.png", image => Crop(image, 0, 0, 204, 381)),
+            ("data/main/DialogQuery_Mission1.dds", "ui/status-left-hand.png", image => Crop(image, 0, 0, 82, 43)),
+            ("data/main/DialogQuery_Weapon.dds", "ui/status-skills.png", image => Crop(image, 0, 0, 204, 322)),
             ("data/main/DialogQuery_Role1BG.dds", "ui/attributes.png", null),
             ("data/main/QueryRoleBtn.dds", "ui/tab-stats.png", null),
             ("data/main/QueryRoleBtnClick.dds", "ui/tab-stats-on.png", null),
@@ -64,11 +66,20 @@ sealed class Catalogs(ClientFiles files, Output output, string serverData) {
             ("data/main/QueryWeaponBtnClick.dds", "ui/tab-proficiencies-on.png", null),
             ("data/main/QuerySkillBtn.dds", "ui/tab-skills.png", null),
             ("data/main/QuerySkillBtnClick.dds", "ui/tab-skills-on.png", null),
+            ("data/main/QueryFitProBtnNormal.dds", "ui/tab-subclass.png", null),
+            ("data/main/EffortBtnNormal.dds", "ui/tab-achievement.png", null),
+            .. new[] { "QuerySkillBtnZ", "QuerySkillBtnM", "QuerySkillBtnJ", "WeaponBtnS", "WeaponBtnD", "WeaponBtnO" }
+                .SelectMany(b => new[] { b, b + "Click" })
+                .Select(b => ($"data/main/{b}.dds", $"ui/{b}.png", (Func<Rgba, Rgba>?)(image => Crop(image, 0, 0, 64, 21)))),
             ("data/main/DialogMpcGoods.dds", "ui/inventory.png", null),
             ("data/main/DialogMpcGoods.dds", "ui/item-slot.png", image => Crop(image, 27, 27, 42, 42)),
             ("data/main/MpcGoodsMoneyBtn.dds", "ui/silver.png", null),
             ("data/main/PublicBtnMoney.dds", "ui/cps.png", null),
+            ("data/main/Warehouse1BG.dds", "ui/warehouse.png", null),
+            ("data/main/Warehouse2BG.dds", "ui/warehouse-bottom.png", null),
+            ("data/main/TipBG.dds", "ui/tip.png", image => Crop(image, 0, 0, 302, 195)),
             .. Enumerable.Range(0, 10).Select(d => ($"c3/effect/CountB/CountB{d}.dds", $"ui/bp-{d}.png", (Func<Rgba, Rgba>?)null)),
+            .. Nobility().Select(n => (n.Source, n.Path, (Func<Rgba, Rgba>?)null)),
         ];
         foreach (var (source, path, crop) in pictures) {
             var stamp = files.Stamp(source);
@@ -79,11 +90,11 @@ sealed class Catalogs(ClientFiles files, Output output, string serverData) {
         Summary.Add($"ui: {written} window pictures");
     }
 
-    // ini/WeaponSkillName.ini names each proficiency ("410,Blade"); its icon is
-    // [Weapon<type>] in Control.Ani
+    // ini/WeaponSkillName.ini names each proficiency ("410,Kılıç", Windows-1254 in the built
+    // client); its icon is [Weapon<type>] in Control.Ani
     private void WeaponSkills() {
         var names = new SortedDictionary<uint, string>();
-        foreach (var line in ClientFiles.Gbk.GetString(files.Read("ini/WeaponSkillName.ini") ?? []).Split('\n')) {
+        foreach (var line in ClientFiles.Turkish.GetString(files.Read("ini/WeaponSkillName.ini") ?? []).Split('\n')) {
             var f = line.Trim().Split(',', 2);
             if (f.Length == 2 && uint.TryParse(f[0], CultureInfo.InvariantCulture, out var type))
                 names[type] = f[1].Trim();
@@ -93,6 +104,25 @@ sealed class Catalogs(ClientFiles files, Output output, string serverData) {
             n => n.Key.ToString(CultureInfo.InvariantCulture),
             n => new { Name = n.Value, Icon = icons.GetValueOrDefault(n.Key) }));
         Summary.Add($"weaponSkills.json: {names.Count} weapon skills, {icons.Count} with an icon");
+    }
+
+    // The rank's name as a picture, from ini/peerage.ini: section rank * 10 + 1 for a man,
+    // + 2 for a woman, Font64 an ani key. The equipment page draws it squeezed to 60×40.
+    private IEnumerable<(string Source, string Path)> Nobility() {
+        var ini = files.Read("ini/peerage.ini");
+        var ani = files.Read("ani/Control.Ani");
+        if (ini == null || ani == null)
+            yield break;
+        var frames = Ani.Parse(ani);
+        string? section = null;
+        foreach (var raw in ClientFiles.Turkish.GetString(ini).Split('\n')) {
+            var line = raw.Trim();
+            if (line.StartsWith('[') && line.EndsWith(']'))
+                section = line[1..^1];
+            else if (section != null && line.StartsWith("Font64=", StringComparison.OrdinalIgnoreCase)
+                && frames.TryGetValue(line["Font64=".Length..].Trim(), out var font) && font.Count > 0)
+                yield return (font[0], $"ui/nobility-{int.Parse(section, CultureInfo.InvariantCulture)}.png");
+        }
     }
 
     private static Rgba Crop(Rgba image, int x, int y, int width, int height) {

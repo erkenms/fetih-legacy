@@ -1,0 +1,402 @@
+@model Fetih.Web.Pages.Admin.Players.DetailModel
+@inject Fetih.Web.Features.Catalogs.CatalogStore Catalogs
+@{
+    var acc = Model.Account;
+    var ch = Model.Character;
+    bool canModerate = User.Has(Permission.Moderate);
+    bool canManageChar = User.Has(Permission.ManageCharacters);
+    bool canManageAcc = User.Has(Permission.ManageAccounts);
+}
+@* Account dialogs *@
+
+@if (canManageChar)
+{
+    <dialog id="dlg-ban" class="@(Model.OpenDialog == "dlg-ban" ? "open" : null)">
+        <h2>@acc.Username hesabını yasakla</h2>
+        <form method="post" asp-page-handler="Ban" data-confirm="“@acc.Username” hesabı yasaklansın mı?">
+            @if (Model.OpenDialog == "dlg-ban") { <div class="alert inline">@Model.DialogError</div> }
+            <label for="ban-reason">Sebep (isteğe bağlı)</label>
+            <input id="ban-reason" name="reason" type="text" style="width: 100%">
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Yasakla</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-unban" class="@(Model.OpenDialog == "dlg-unban" ? "open" : null)">
+        <h2>@acc.Username hesabının yasağını kaldır</h2>
+        <form method="post" asp-page-handler="Unban">
+            @if (Model.OpenDialog == "dlg-unban") { <div class="alert inline">@Model.DialogError</div> }
+            <label for="unban-reason">Sebep (isteğe bağlı)</label>
+            <input id="unban-reason" name="reason" type="text" style="width: 100%">
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Yasağı kaldır</button>
+            </div>
+        </form>
+    </dialog>
+}
+
+@if (canManageAcc)
+{
+    <dialog id="dlg-status" class="@(Model.OpenDialog == "dlg-status" ? "open" : null)">
+        <h2>@acc.Username için durum değiştir</h2>
+        <form method="post" asp-page-handler="Status">
+            @if (Model.OpenDialog == "dlg-status") { <div class="alert inline">@Model.DialogError</div> }
+            <label for="acc-status">Yeni durum</label>
+            <select id="acc-status" name="statusId" style="width: 100%">
+                @foreach (var (sid, name) in PlayerText.NonBanStatuses)
+                {
+                    <option value="@sid" selected="@(sid == (Model.IsBanned ? (ushort)2 : acc.StatusId))">@name</option>
+                }
+            </select>
+            <label for="status-reason">Sebep (isteğe bağlı)</label>
+            <input id="status-reason" name="reason" type="text" style="width: 100%">
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Kaydet</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-authority" class="@(Model.OpenDialog == "dlg-authority" ? "open" : null)">
+        <h2>@acc.Username için yetki değiştir</h2>
+        <form method="post" asp-page-handler="Authority" data-confirm="“@acc.Username” yetkisi değiştirilsin mi?">
+            @if (Model.OpenDialog == "dlg-authority") { <div class="alert inline">@Model.DialogError</div> }
+            <label for="acc-auth">Yeni yetki</label>
+            <select id="acc-auth" name="authorityId" style="width: 100%">
+                @foreach (var (aid, name) in PlayerText.Authorities)
+                {
+                    <option value="@aid" selected="@(aid == acc.AuthorityId)">@name</option>
+                }
+            </select>
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Kaydet</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-password" class="@(Model.OpenDialog == "dlg-password" ? "open" : null)">
+        <h2>@acc.Username şifresini sıfırla</h2>
+        <form method="post" asp-page-handler="ResetPassword" data-confirm="“@acc.Username” şifresi değiştirilsin mi?">
+            @if (Model.OpenDialog == "dlg-password") { <div class="alert inline">@Model.DialogError</div> }
+            <label for="new-password">Yeni şifre</label>
+            <input id="new-password" name="newPassword" type="password" required style="width: 100%">
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Şifreyi değiştir</button>
+            </div>
+        </form>
+    </dialog>
+}
+
+@* Character dialogs *@
+
+@if (ch != null && canModerate)
+{
+    <dialog id="dlg-kick" class="@(Model.OpenDialog == "dlg-kick" ? "open" : null)">
+        <h2>@ch.Name oyundan at</h2>
+        <form method="post" asp-page-handler="Kick">
+            @if (Model.OpenDialog == "dlg-kick") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <label for="kick-reason">Sebep (isteğe bağlı)</label>
+            <input id="kick-reason" name="reason" type="text" style="width: 100%">
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Oyundan at</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-mute" class="@(Model.OpenDialog == "dlg-mute" ? "open" : null)">
+        <h2>@ch.Name sustur</h2>
+        <form method="post" asp-page-handler="Mute">
+            @if (Model.OpenDialog == "dlg-mute") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <label for="mute-min">Süre (dakika, 0 susturmayı kaldırır)</label>
+            <input id="mute-min" name="minutes" type="number" min="0" max="43200" value="@(Model.IsMuted ? 0 : 30)" required style="width: 100%">
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Kaydet</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-message" class="@(Model.OpenDialog == "dlg-message" ? "open" : null)">
+        <h2>@ch.Name özel mesaj</h2>
+        <form method="post" asp-page-handler="Message">
+            @if (Model.OpenDialog == "dlg-message") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <label for="msg-text">Mesaj</label>
+            <textarea id="msg-text" name="text" maxlength="512" required></textarea>
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Gönder</button>
+            </div>
+        </form>
+    </dialog>
+}
+
+@if (ch != null && canManageChar)
+{
+    <dialog id="dlg-item">
+        <h2>@ch.Name: <span data-text="title"></span></h2>
+        <form method="post" asp-page-handler="TakeItem">
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <input type="hidden" name="itemId">
+            <p>Bu eşya karakterden silinir. Geri alınamaz.</p>
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Eşyayı sil</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-give-item" class="@(Model.OpenDialog == "dlg-give-item" ? "open" : null)">
+        <h2>@ch.Name: <span data-text="title">eşya ver</span></h2>
+        <form method="post" asp-page-handler="GiveItem">
+            @if (Model.OpenDialog == "dlg-give-item") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <input type="hidden" name="warehouse" value="0">
+            <label>Eşya</label>
+            <partial name="_Picker" model='new PickerField(PickerKind.Item, "typeId", null)' />
+            <div class="form-row">
+                <div>
+                    <label for="gi-count">Adet</label>
+                    <input id="gi-count" name="count" type="number" min="1" max="40" value="1" required>
+                </div>
+                <div>
+                    <label for="gi-plus">Artı (+)</label>
+                    <input id="gi-plus" name="plus" type="number" min="0" max="12" value="0" required>
+                </div>
+                <div>
+                    <label for="gi-bless">Kutsama (-%)</label>
+                    <input id="gi-bless" name="bless" type="number" min="0" max="7" value="0" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div>
+                    <label for="gi-gem1">Soket 1</label>
+                    <select id="gi-gem1" name="gem1">
+                        @foreach (var (val, name) in PlayerText.GemOptions)
+                        {
+                            <option value="@val">@name</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label for="gi-gem2">Soket 2</label>
+                    <select id="gi-gem2" name="gem2">
+                        @foreach (var (val, name) in PlayerText.GemOptions)
+                        {
+                            <option value="@val">@name</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Ver</button>
+            </div>
+        </form>
+    </dialog>
+
+    @foreach (var (id, handler, title, current, unit) in new[]
+    {
+        ("dlg-silver", "Silver", "Gümüş", (long)ch.Silver, "gümüş"),
+        ("dlg-cp", "ConquerPoints", "Fetih Puanı", (long)ch.ConquerPoints, "FP"),
+    })
+    {
+        <dialog id="@id" class="@(Model.OpenDialog == id ? "open" : null)">
+            <h2>@ch.Name: @title</h2>
+            <form method="post" asp-page-handler="@handler">
+                @if (Model.OpenDialog == id) { <div class="alert inline">@Model.DialogError</div> }
+                <input type="hidden" name="characterId" value="@ch.CharacterId">
+                <p>Şu an: <b>@PlayerText.Number(current) @unit</b></p>
+                <label for="@id-amount">Miktar</label>
+                <input id="@id-amount" name="amount" type="number" min="1" required style="width: 100%" autofocus>
+                <div class="buttons">
+                    <button type="button" class="plain" data-close>İptal</button>
+                    <button class="plain" name="sign" value="-1">Al</button>
+                    <button name="sign" value="1">Ver</button>
+                </div>
+            </form>
+        </dialog>
+    }
+
+    <dialog id="dlg-level" class="@(Model.OpenDialog == "dlg-level" ? "open" : null)">
+        <h2>@ch.Name seviye ayarla</h2>
+        <form method="post" asp-page-handler="Level">
+            @if (Model.OpenDialog == "dlg-level") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <label for="char-level">Yeni seviye (1–140)</label>
+            <input id="char-level" name="level" type="number" min="1" max="140" value="@ch.Level" required style="width: 100%">
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Kaydet</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-rename" class="@(Model.OpenDialog == "dlg-rename" ? "open" : null)">
+        <h2>@ch.Name: isim değiştir</h2>
+        <form method="post" asp-page-handler="Rename" data-confirm="İsim değişsin mi? Oyuncu yeni ismini tekrar girince görür.">
+            @if (Model.OpenDialog == "dlg-rename") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <label for="rename-name">Yeni isim (4–15 harf, boşluksuz)</label>
+            <input id="rename-name" name="name" value="@ch.Name" minlength="4" maxlength="15" required style="width: 100%">
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Kaydet</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-class" class="@(Model.OpenDialog == "dlg-class" ? "open" : null)">
+        <h2>@ch.Name: sınıf</h2>
+        <form method="post" asp-page-handler="Edit">
+            @if (Model.OpenDialog == "dlg-class") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <input type="hidden" name="dialog" value="dlg-class">
+            <label for="edit-class">Sınıf</label>
+            <select id="edit-class" name="Class" style="width: 100%">
+                @foreach (byte c in PlayerText.Classes)
+                {
+                    <option value="@c" selected="@(c == ch.CurrentClass)">@PlayerText.Profession(c)</option>
+                }
+            </select>
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Kaydet</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-pk" class="@(Model.OpenDialog == "dlg-pk" ? "open" : null)">
+        <h2>@ch.Name: OÖ puanı</h2>
+        <form method="post" asp-page-handler="Edit">
+            @if (Model.OpenDialog == "dlg-pk") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <input type="hidden" name="dialog" value="dlg-pk">
+            <label for="edit-pk">OÖ puanı (30 kırmızı, 100 siyah isim)</label>
+            <input id="edit-pk" name="KillPoints" type="number" min="0" max="65535" value="@ch.KillPoints" required style="width: 100%">
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Kaydet</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-attributes" class="@(Model.OpenDialog == "dlg-attributes" ? "open" : null)">
+        <h2>@ch.Name: nitelikler</h2>
+        <form method="post" asp-page-handler="Edit">
+            @if (Model.OpenDialog == "dlg-attributes") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <input type="hidden" name="dialog" value="dlg-attributes">
+            <div class="form-row">
+                @foreach (var (name, label, value) in new[]
+                {
+                    ("Strength", "Kuvvet", ch.Strength), ("Agility", "Çeviklik", ch.Agility),
+                    ("Vitality", "Hayatiyet", ch.Vitality), ("Spirit", "Manevi", ch.Spirit),
+                    ("AttributePoints", "Öznitelik Puanları", ch.AttributePoints),
+                })
+                {
+                    <div>
+                        <label for="edit-@name">@label</label>
+                        <input id="edit-@name" name="@name" type="number" min="0" max="65535" value="@value" required>
+                    </div>
+                }
+            </div>
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Kaydet</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-magic" class="@(Model.OpenDialog == "dlg-magic" ? "open" : null)">
+        <h2>@ch.Name: <span data-text="title">yetenek</span></h2>
+        <form method="post" asp-page-handler="Magic">
+            @if (Model.OpenDialog == "dlg-magic") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <label for="magic-type">Yetenek</label>
+            <input id="magic-type" name="Type" type="number" min="1" max="65535" list="magic-types" required style="width: 100%">
+            <datalist id="magic-types">
+                @foreach (var spell in Catalogs.Spells)
+                {
+                    <option value="@spell.Type">@spell.Name</option>
+                }
+            </datalist>
+            <div class="form-row">
+                <div>
+                    <label for="magic-level">Seviye</label>
+                    <input id="magic-level" name="Level" type="number" min="0" max="65535" value="0" required>
+                </div>
+                <div>
+                    <label for="magic-exp">Tecrübe</label>
+                    <input id="magic-exp" name="Experience" type="number" min="0" value="0" required>
+                </div>
+            </div>
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button class="plain" name="Remove" value="true" formnovalidate data-confirm="Yetenek silinsin mi?">Sil</button>
+                <button>Kaydet</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-proficiency" class="@(Model.OpenDialog == "dlg-proficiency" ? "open" : null)">
+        <h2>@ch.Name: <span data-text="title">silah ustalığı</span></h2>
+        <form method="post" asp-page-handler="Proficiency">
+            @if (Model.OpenDialog == "dlg-proficiency") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <label for="prof-type">Silah</label>
+            <select id="prof-type" name="Type" style="width: 100%">
+                @foreach (var skill in Catalogs.WeaponSkills.Values.OrderBy(w => w.Type))
+                {
+                    <option value="@skill.Type">@skill.Name (@skill.Type)</option>
+                }
+            </select>
+            <div class="form-row">
+                <div>
+                    <label for="prof-level">Seviye (0–20)</label>
+                    <input id="prof-level" name="Level" type="number" min="0" max="20" value="0" required>
+                </div>
+                <div>
+                    <label for="prof-exp">Tecrübe</label>
+                    <input id="prof-exp" name="Experience" type="number" min="0" value="0" required>
+                </div>
+            </div>
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Kaydet</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-teleport" class="@(Model.OpenDialog == "dlg-teleport" ? "open" : null)">
+        <h2>@ch.Name ışınla</h2>
+        <form method="post" asp-page-handler="Teleport">
+            @if (Model.OpenDialog == "dlg-teleport") { <div class="alert inline">@Model.DialogError</div> }
+            <input type="hidden" name="characterId" value="@ch.CharacterId">
+            <label>Hedef harita</label>
+            <partial name="_Picker" model='new PickerField(PickerKind.Map, "mapId", ch.MapId)' />
+            <div class="form-row">
+                <div>
+                    <label for="tp-x">X</label>
+                    <input id="tp-x" name="x" type="number" min="0" max="65535" value="@ch.X" required>
+                </div>
+                <div>
+                    <label for="tp-y">Y</label>
+                    <input id="tp-y" name="y" type="number" min="0" max="65535" value="@ch.Y" required>
+                </div>
+            </div>
+            <div class="buttons">
+                <button type="button" class="plain" data-close>İptal</button>
+                <button>Işınla</button>
+            </div>
+        </form>
+    </dialog>
+}

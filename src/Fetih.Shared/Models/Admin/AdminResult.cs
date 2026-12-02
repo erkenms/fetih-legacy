@@ -25,6 +25,8 @@ public static class AdminErrors
     public const string Invalid = "invalid";
     public const string UnknownItemType = "unknown_item_type";
     public const string InventoryFull = "inventory_full";
+    public const string WarehouseFull = "warehouse_full";
+    public const string NameTaken = "name_taken";
     public const string OutOfRange = "out_of_range";
     public const string BadDestination = "bad_destination";
     public const string NotBanned = "not_banned";

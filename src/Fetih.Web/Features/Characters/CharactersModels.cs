@@ -1,5 +1,6 @@
 namespace Fetih.Web.Features.Characters;
 
+using Fetih.Game.Nobility;
 using Fetih.Shared.Models.Admin;
 using Fetih.Web.Features.Items;
 
@@ -24,15 +25,25 @@ public record CharacterWarehouseGroup(
     uint PackageId,
     CharacterItemEntry[] Items);
 
+// NeedExperience is what the next level takes; 0 at the top level
+// Page is the skill window's button its art names: Z "Yetenek" the weapon and passive skills,
+// M "Büyü" the rest, J "EG" the XP skills. Our reading of magictype; the client's own rule
+// isn't known.
 public record CharacterMagicEntry(
     ushort Type,
     string? Name,
+    string? Icon,
     ushort Level,
+    ushort MaxLevel,
     uint Experience,
-    ushort OldLevel);
+    uint NeedExperience,
+    ushort OldLevel,
+    char Page);
 
 public record CharacterProficiencyEntry(
     ushort Type,
+    string? Name,
+    string? Icon,
     ushort Level,
     uint Experience);
 
@@ -59,7 +70,8 @@ public record CharacterFamilySummary(
     uint Joined);
 
 public record CharacterNobilitySummary(
-    ulong Donation);
+    ulong Donation,
+    NobilityRank Rank);
 
 public record CharacterFlowerSummary(
     uint RedRoses,
@@ -152,7 +164,20 @@ public record GiveItemRequest(
     byte Plus = 0,
     byte Bless = 0,
     byte? Gem1 = null,
-    byte? Gem2 = null);
+    byte? Gem2 = null,
+    uint Warehouse = 0);
+
+// Null leaves the value as it is
+public record EditCharacterRequest(
+    byte? Class = null,
+    ushort? KillPoints = null,
+    ushort? Strength = null,
+    ushort? Agility = null,
+    ushort? Vitality = null,
+    ushort? Spirit = null,
+    ushort? AttributePoints = null);
+
+public record SkillRequest(ushort Type, ushort Level, uint Experience, bool Remove = false);
 
 public record TakeItemRequest(uint ItemId);
 

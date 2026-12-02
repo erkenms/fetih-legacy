@@ -34,11 +34,13 @@ target (rank, ownership) go in the handler. Hide buttons with `User.Has(...)`.
 
 - `<panel title="…" icon="2000247">` (icon from `/assets/icons/items/`),
   `<big-button kind="gold|red" href>`, `<pager page pages>` (`?sayfa=N`),
-  `<item-icon item="@id">`.
+  `<item-icon item="@id">` (`entry="@item"` for a character's item, with its plus and sockets).
+- The admin player page draws the client's own windows (`Pages/Admin/Players/_*Window`, art
+  from `/assets/ui/`, places from the client's `ini/GUI.ini`, "Game windows" in `site.css`).
 - Plain `<table class="grid">`, `<button>` (`class="plain"` for the quiet one), `.form-row`,
   tabs as `<nav class="tabs"><a class="on" href="?sekme=…">`, `<span class="tag good">`.
 - `<dialog id="x">` opened by `data-dialog="x"`, closed by `data-close`, reopened after a
-  failed post with `class="open"`. Dangerous forms: `data-confirm="… silinsin mi?"`.
+  failed post with `class="open"`. Dangerous forms or buttons: `data-confirm="… silinsin mi?"`.
 - htmx swaps a piece of the page: `hx-get="@Url.Page("Index", "Queue")"` →
   `OnGetQueueAsync` → `this.Partial("_Queue", this)`.
 - CSS: `wwwroot/css/site.css` (shared) and `admin.css`, by what a thing is, not by page. No

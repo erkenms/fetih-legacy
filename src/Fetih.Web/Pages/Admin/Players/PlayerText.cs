@@ -112,6 +112,19 @@ public static class PlayerText
         _ => $"#{cls}",
     };
 
+    // The equipment page's slots the server fills (GUI.ini dialog 135), by ItemPosition
+    public static readonly (byte Position, string Css)[] EquipmentSlots =
+    [
+        (1, "eq-head"), (2, "eq-neck"), (4, "eq-right"), (3, "eq-armor"), (9, "eq-garment"),
+        (6, "eq-ring"), (7, "eq-bottle"), (8, "eq-boots"), (12, "eq-steed"), (5, "eq-left"),
+    ];
+
+    public static readonly byte[] Classes =
+    [
+        10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 24, 25, 40, 41, 42, 43, 44, 45, 50, 51, 52, 53, 54, 55,
+        60, 61, 62, 63, 64, 65, 70, 71, 72, 73, 74, 75, 100, 101, 132, 133, 134, 135, 142, 143, 144, 145,
+    ];
+
     public static string Slot(byte position) => position switch
     {
         1 => "Başlık",
@@ -167,6 +180,8 @@ public static class PlayerText
         "invalid" => "Geçersiz işlem parametreleri.",
         "unknown_item_type" => "Bilinmeyen eşya türü.",
         "inventory_full" => "Karakterin envanteri dolu.",
+        "warehouse_full" => "Depo dolu.",
+        "name_taken" => "Bu isim kullanılıyor.",
         "out_of_range" => "Değer izin verilen aralığın dışında.",
         "bad_destination" => "Hedef harita veya koordinatlar yürünebilir değil.",
         "invalid_message" => "Mesaj boş olamaz ve en çok 512 karakter olabilir.",
@@ -190,3 +205,18 @@ public static class PlayerText
         return list.ToArray();
     }
 }
+
+// A row in the status window's proficiency or skill page. Magic icons fill only the top left
+// 50×50 of their 64×64 picture. Need is the experience for the next level, 0 at the top.
+// A row of the status window's skill or proficiency page; Page is the button below it
+public record SkillRow(ushort Type, string Name, string? Icon, bool Magic, ushort Level, ushort MaxLevel,
+    uint Experience, uint Need, char Page);
+
+// Pages are the three buttons under the rows; Dialog edits a row, null when the user can't
+public record SkillPage(SkillRow[] Rows, char[] Pages, string? Dialog);
+
+// Item slots of a window; Warehouse is the NPC an empty slot gives into, 0 the inventory
+public record SlotGrid(Fetih.Web.Features.Characters.CharacterItemEntry[] Items, int Slots, uint Warehouse, bool CanManage);
+
+public record WarehouseView(uint NpcId, string Name, Fetih.Web.Features.Characters.CharacterItemEntry[] Items,
+    uint StoredSilver, bool CanManage);

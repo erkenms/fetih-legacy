@@ -378,13 +378,15 @@ namespace Fetih.Game
 
         public async Task<AdminResult> GiveItem(GiveItemArgs args)
         {
-            string detail = $"{args.Count} of type {args.TypeID} +{args.Plus} -{args.Bless} gems {args.Gem1},{args.Gem2}";
+            string detail = $"{args.Count} of type {args.TypeID} +{args.Plus} -{args.Bless} gems {args.Gem1},{args.Gem2}" +
+                (args.Warehouse != 0 ? $" in warehouse {args.Warehouse}" : "");
             if (!Kernel.ItemTypes.TryGet(args.TypeID, out var type))
                 return Logged(LogEvents.GmGiveItem, args, args.CharacterID, detail, AdminResult.Fail(AdminErrors.UnknownItemType));
             byte gem1 = args.Gem1 ?? type.Gem1, gem2 = args.Gem2 ?? type.Gem2;
             if (args.Count < 1 || args.Count > Inventory.Capacity || args.Plus > MaxPlus || args.Bless > MaxBless ||
                 args.Gem1 is byte g1 && !Gems.IsSocketValue(g1) || args.Gem2 is byte g2 && !Gems.IsSocketValue(g2) ||
-                gem1 == Gems.NoSocket && gem2 != Gems.NoSocket)
+                gem1 == Gems.NoSocket && gem2 != Gems.NoSocket ||
+                args.Warehouse != 0 && !Kernel.Npcs.All.Any(n => n.NpcID == args.Warehouse && n.Role == World.Npc.StorageRole))
                 return Logged(LogEvents.GmGiveItem, args, args.CharacterID, detail, AdminResult.Fail(AdminErrors.Invalid));
 
             void Shape(DbItem item)
@@ -395,9 +397,30 @@ namespace Fetih.Game
                 item.Gem2 = gem2;
             }
 
+            async Task<DbItem> StoreAsync(uint characterID, string name)
+            {
+                var item = ItemActions.New(characterID, type);
+                Shape(item);
+                item.Position = (byte)ItemPosition.Warehouse;
+                item.Package = args.Warehouse;
+                await ItemsRepository.CreateAsync(item);
+                LogEvents.For<Remote>(LogEvents.ItemCreated).Information(
+                    "{Name} got {ItemName} (item {ItemId}, type {TypeId}) in the warehouse of NPC {NpcId} ({Reason})",
+                    name, type.Name, item.ItemID, type.ID, args.Warehouse, Reason);
+                return item;
+            }
+
             var result = await OnCharacterAsync(args.CharacterID,
                 async client =>
                 {
+                    if (args.Warehouse != 0)
+                    {
+                        if (client.Warehouses.In(args.Warehouse).Count + args.Count > Warehouses.Capacity)
+                            return AdminErrors.WarehouseFull;
+                        for (int i = 0; i < args.Count; i++)
+                            client.Warehouses.TryAdd(args.Warehouse, await StoreAsync(client.ID, client.Character.Name));
+                        return null;
+                    }
                     if (client.Inventory.FreeSlots < args.Count)
                         return AdminErrors.InventoryFull;
                     for (int i = 0; i < args.Count; i++)
@@ -408,6 +431,14 @@ namespace Fetih.Game
                 async saved =>
                 {
                     var items = await ItemsRepository.LoadAsync(saved.CharacterID);
+                    if (args.Warehouse != 0)
+                    {
+                        if (items.Count(i => i.Position == (byte)ItemPosition.Warehouse && i.Package == args.Warehouse) + args.Count > Warehouses.Capacity)
+                            return AdminErrors.WarehouseFull;
+                        for (int i = 0; i < args.Count; i++)
+                            await StoreAsync(saved.CharacterID, saved.Name);
+                        return null;
+                    }
                     if (Inventory.Capacity - items.Count(i => i.Position == (byte)ItemPosition.Inventory) < args.Count)
                         return AdminErrors.InventoryFull;
                     for (int i = 0; i < args.Count; i++)
@@ -430,18 +461,24 @@ namespace Fetih.Game
                 async client =>
                 {
                     var item = client.Inventory.Find(args.ItemID);
-                    if (item == null)
+                    if (item != null)
+                    {
+                        client.Inventory.Remove(item);
+                        await client.SendAsync(MsgItem.Removed(item.ItemID));
+                    }
+                    else if ((item = client.Warehouses.Items.FirstOrDefault(i => i.ItemID == args.ItemID)) != null)
+                        client.Warehouses.Remove(item.Package, item);
+                    else
                         return AdminErrors.NotFound;
-                    client.Inventory.Remove(item);
                     await ItemsRepository.DeleteAsync(item.ItemID);
-                    await client.SendAsync(MsgItem.Removed(item.ItemID));
                     LogSpent(client.Character.Name, item);
                     return null;
                 },
                 async saved =>
                 {
                     var item = (await ItemsRepository.LoadAsync(saved.CharacterID))
-                        .FirstOrDefault(i => i.ItemID == args.ItemID && i.Position == (byte)ItemPosition.Inventory);
+                        .FirstOrDefault(i => i.ItemID == args.ItemID &&
+                            (i.Position == (byte)ItemPosition.Inventory || i.Position == (byte)ItemPosition.Warehouse));
                     if (item == null)
                         return AdminErrors.NotFound;
                     await ItemsRepository.DeleteAsync(item.ItemID);
@@ -504,6 +541,103 @@ namespace Fetih.Game
                     return null;
                 });
             return Logged(LogEvents.GmLevel, args, args.CharacterID, $"level {args.Level}", result);
+        }
+
+        public async Task<AdminResult> Rename(RenameArgs args)
+        {
+            static string Error(string error) => error switch
+            {
+                null => null,
+                "name_taken" => AdminErrors.NameTaken,
+                _ => AdminErrors.Invalid,
+            };
+            var result = await OnCharacterAsync(args.CharacterID,
+                async client => Error(await NameChange.AdminRenameAsync(client, client.Character, args.Name, Reason)),
+                async saved => Error(await NameChange.AdminRenameAsync(null, saved, args.Name, Reason)));
+            return Logged(LogEvents.GmRename, args, args.CharacterID, args.Name ?? "", result);
+        }
+
+        public async Task<AdminResult> EditCharacter(EditCharacterArgs args)
+        {
+            string detail = string.Join(" ", new (string Name, object Value)[]
+            {
+                ("class", args.Class), ("pk", args.KillPoints), ("str", args.Strength), ("agi", args.Agility),
+                ("vit", args.Vitality), ("spi", args.Spirit), ("points", args.AttributePoints),
+            }.Where(v => v.Value != null).Select(v => $"{v.Name} {v.Value}"));
+            if (args.Class is byte wanted && !Promotion.Exists(wanted))
+                return Logged(LogEvents.GmEditCharacter, args, args.CharacterID, detail, AdminResult.Fail(AdminErrors.Invalid));
+
+            var result = await OnCharacterAsync(args.CharacterID,
+                async client =>
+                {
+                    var character = client.Character;
+                    if (args.Class is byte currentClass && currentClass != character.CurrentClass)
+                        await Progress.SetClassAsync(client, currentClass);
+                    if (args.KillPoints is ushort points && points != character.KillPoints)
+                        await Pk.Pking.ChangePointsAsync(client, points - character.KillPoints, Reason);
+                    foreach (var (stat, value) in new (Progress.Stat, ushort?)[]
+                    {
+                        (Progress.Stat.Strength, args.Strength), (Progress.Stat.Agility, args.Agility),
+                        (Progress.Stat.Vitality, args.Vitality), (Progress.Stat.Spirit, args.Spirit),
+                        (Progress.Stat.Points, args.AttributePoints),
+                    })
+                        if (value is ushort v)
+                            await Progress.SetStatAsync(client, stat, v, false, Reason);
+                    return null;
+                },
+                async saved =>
+                {
+                    saved.CurrentClass = args.Class ?? saved.CurrentClass;
+                    saved.KillPoints = args.KillPoints ?? saved.KillPoints;
+                    saved.Strength = args.Strength ?? saved.Strength;
+                    saved.Agility = args.Agility ?? saved.Agility;
+                    saved.Vitality = args.Vitality ?? saved.Vitality;
+                    saved.Spirit = args.Spirit ?? saved.Spirit;
+                    saved.AttributePoints = args.AttributePoints ?? saved.AttributePoints;
+                    await CharactersRepository.SaveAsync(saved);
+                    return null;
+                });
+            return Logged(LogEvents.GmEditCharacter, args, args.CharacterID, detail, result);
+        }
+
+        public async Task<AdminResult> SetMagic(SkillArgs args)
+        {
+            string detail = args.Remove ? $"forget {args.Type}" : $"{args.Type} level {args.Level} exp {args.Experience}";
+            if (!args.Remove && !Kernel.Magics.TryGet(args.Type, args.Level, out _))
+                return Logged(LogEvents.GmMagic, args, args.CharacterID, detail, AdminResult.Fail(AdminErrors.OutOfRange));
+            var result = await OnCharacterAsync(args.CharacterID,
+                async client => args.Remove
+                    ? await Magic.Casting.ForgetAsync(client, args.Type, Reason) ? null : AdminErrors.NotFound
+                    : await Magic.Casting.LearnAsync(client, args.Type, args.Level, Reason, args.Experience) ? null : AdminErrors.OutOfRange,
+                async saved =>
+                {
+                    if (args.Remove)
+                        return await SkillsRepository.ForgetSpellAsync(saved.CharacterID, args.Type) ? null : AdminErrors.NotFound;
+                    await SkillsRepository.SetSpellAsync(saved.CharacterID, args.Type, args.Level, args.Experience);
+                    return null;
+                });
+            return Logged(LogEvents.GmMagic, args, args.CharacterID, detail, result);
+        }
+
+        public async Task<AdminResult> SetProficiency(SkillArgs args)
+        {
+            string detail = $"{args.Type} level {args.Level} exp {args.Experience}";
+            if (args.Remove || args.Type == 0 || args.Level > Kernel.Proficiencies.MaxLevel)
+                return Logged(LogEvents.GmProficiency, args, args.CharacterID, detail, AdminResult.Fail(AdminErrors.OutOfRange));
+            var result = await OnCharacterAsync(args.CharacterID,
+                async client =>
+                {
+                    client.Skills.TryGetProficiency(args.Type, out var current);
+                    await Magic.Proficiency.SetAsync(client, args.Type, new Magic.SkillLevel(args.Level, args.Experience),
+                        current?.Level ?? 0, Reason);
+                    return null;
+                },
+                async saved =>
+                {
+                    await SkillsRepository.SetProficiencyAsync(saved.CharacterID, args.Type, args.Level, args.Experience);
+                    return null;
+                });
+            return Logged(LogEvents.GmProficiency, args, args.CharacterID, detail, result);
         }
 
         // A whisper from MessageSender; only to a player online

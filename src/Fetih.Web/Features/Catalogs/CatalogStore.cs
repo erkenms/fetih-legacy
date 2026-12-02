@@ -47,6 +47,8 @@ public sealed class CatalogStore
     public FacesCatalogResponse Faces => this.Snapshot.Value.Faces;
     public IReadOnlyList<ShopCatalogEntry> Shops => this.Snapshot.Value.Shops;
     public IReadOnlyList<string> ShopSources => this.Snapshot.Value.ShopSources;
+    public IReadOnlyDictionary<ushort, WeaponSkillCatalogEntry> WeaponSkills => this.Snapshot.Value.WeaponSkills;
+    public IReadOnlyList<WarehouseCatalogEntry> Warehouses => this.Snapshot.Value.Warehouses;
 
     public string? MapDisplayName(uint mapId) =>
         this.MapsById.TryGetValue(mapId, out var m)
@@ -73,7 +75,39 @@ public sealed class CatalogStore
             maps.ToDictionary(m => m.Id),
             faces,
             shops,
-            shops.Select(s => s.Source).Distinct(StringComparer.Ordinal).ToArray());
+            shops.Select(s => s.Source).Distinct(StringComparer.Ordinal).ToArray(),
+            this.LoadWeaponSkills(),
+            this.LoadWarehouses(maps));
+    }
+
+    // The warehousemen: NPCs with role 3 (storage) in npcs.json, named after their map
+    private WarehouseCatalogEntry[] LoadWarehouses(MapCatalogEntry[] maps)
+    {
+        var npcsPath = ResolveExisting(this.DataDir, "npcs.json");
+        if (npcsPath == null || TryReadJsonNode(npcsPath)?["npcs"] is not JsonArray arr)
+            return [];
+        var names = maps.ToDictionary(m => m.Id, m => !string.IsNullOrWhiteSpace(m.Name) ? m.Name : m.ServerName);
+        return arr.OfType<JsonObject>()
+            .Where(o => UInt(o["role"]) == 3 && UInt(o["id"]) != null)
+            .Select(o => new WarehouseCatalogEntry(UInt(o["id"])!.Value, UInt(o["map"]) ?? 0,
+                names.GetValueOrDefault(UInt(o["map"]) ?? 0)))
+            .OrderBy(w => w.NpcId)
+            .ToArray();
+    }
+
+    // weaponSkills.json: { "410": { "name": "Kılıç", "icon": "icons/weapon/410.png" } }
+    private Dictionary<ushort, WeaponSkillCatalogEntry> LoadWeaponSkills()
+    {
+        var path = ResolveExisting(this.AssetsDir, "weaponSkills.json");
+        var result = new Dictionary<ushort, WeaponSkillCatalogEntry>();
+        if (path == null || TryReadJsonNode(path) is not JsonObject obj)
+            return result;
+        foreach (var (key, value) in obj)
+        {
+            if (ushort.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out ushort type) && value is JsonObject entry)
+                result[type] = new WeaponSkillCatalogEntry(type, Str(entry["name"]) ?? key, Str(entry["icon"]));
+        }
+        return result;
     }
 
     private MonsterCatalogEntry[] LoadMonsters()
@@ -454,5 +488,7 @@ public sealed class CatalogStore
         Dictionary<uint, MapCatalogEntry> MapsById,
         FacesCatalogResponse Faces,
         ShopCatalogEntry[] Shops,
-        string[] ShopSources);
+        string[] ShopSources,
+        Dictionary<ushort, WeaponSkillCatalogEntry> WeaponSkills,
+        WarehouseCatalogEntry[] Warehouses);
 }

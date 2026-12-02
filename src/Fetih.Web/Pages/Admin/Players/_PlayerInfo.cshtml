@@ -1,0 +1,110 @@
+@model Fetih.Web.Pages.Admin.Players.DetailModel
+@* What the game windows don't show, in short lines between them and the bags *@
+@{
+    var acc = Model.Account;
+    var ch = Model.Character;
+}
+<div class="player-info">
+    @if (ch != null)
+    {
+        <dl>
+            <dt>Tecrübe</dt><dd>@PlayerText.Number(ch.Experience)</dd>
+            <dt>Doğuş</dt>
+            <dd>
+                @ch.Rebirths
+                @if (ch.Rebirths > 0)
+                {
+                    <span class="muted">(@string.Join(" → ", new[] { ch.AncestorClass, ch.PreviousClass }.Where(c => c != 0).Select(PlayerText.Profession)))</span>
+                }
+            </dd>
+            <dt>Erdem · VIP</dt><dd>@PlayerText.Number(ch.Virtue) · @ch.VipLevel</dd>
+            @if (ch.Guild != null)
+            {
+                <dt>Lonca</dt>
+                <dd><a href="/lonca/@ch.Guild.SyndicateId">@ch.Guild.Name</a> <span class="muted">bağış @PlayerText.Number(ch.Guild.SilverDonation) gümüş, @PlayerText.Number(ch.Guild.ConquerPointsDonation) FP</span></dd>
+            }
+            @if (ch.Family != null)
+            {
+                <dt>Klan</dt>
+                <dd>@ch.Family.Name <span class="muted">@GameLabels.ClanRankName(ch.Family.Rank) · bağış @PlayerText.Number(ch.Family.Donation)</span></dd>
+            }
+            @if (ch.Nobility?.Donation > 0)
+            {
+                <dt>Asalet</dt><dd>@PlayerText.Number(ch.Nobility.Donation) gümüş</dd>
+            }
+            @if (ch.Flowers != null)
+            {
+                <dt>Çiçek</dt><dd>Gül @ch.Flowers.RedRoses · Zambak @ch.Flowers.Lilies · Orkide @ch.Flowers.Orchids · Lale @ch.Flowers.Tulips</dd>
+            }
+            @if (ch.Arena != null)
+            {
+                <dt>Arena</dt><dd>@ch.Arena.Points puan · @ch.Arena.WinsTotal G / @ch.Arena.LossesTotal M · onur @ch.Arena.HonorPoints</dd>
+            }
+            @foreach (var (title, list) in new[] { ("Arkadaş", ch.Friends), ("Düşman", ch.Enemies), ("Ticaret", ch.TradePartners) })
+            {
+                <dt>@title <span class="muted">@list.Length</span></dt>
+                <dd>
+                    @if (list.Length == 0) { <span class="muted">Yok</span> }
+                    @for (int i = 0; i < list.Length; i++)
+                    {
+                        var r = list[i];
+                        <a href="/admin/characters/@r.CharacterId" title="Sv. @r.Level @PlayerText.Profession(r.CurrentClass)">@r.Name</a>@(i < list.Length - 1 ? ", " : "")
+                    }
+                </dd>
+            }
+            <dt>Oluşturma</dt><dd>@WebTime.Format(ch.Registered)</dd>
+            @if (ch.LoggedInAt != null)
+            {
+                <dt>Giriş</dt>
+                <dd>
+                    @WebTime.Format(ch.LoggedInAt)
+                    @if (!string.IsNullOrEmpty(ch.IpAddress))
+                    {
+                        <a href="/admin/players?ip=@Uri.EscapeDataString(ch.IpAddress)">@ch.IpAddress</a>
+                    }
+                </dd>
+            }
+        </dl>
+    }
+    <dl>
+        <dt>E-posta</dt><dd>@(acc.Email ?? "—")</dd>
+        @if (!string.IsNullOrEmpty(acc.Name))
+        {
+            <dt>İsim</dt><dd>@acc.Name</dd>
+        }
+        <dt>Kayıt</dt><dd>@WebTime.Format(acc.Registered)</dd>
+        <dt>Son IP</dt>
+        <dd>
+            @if (!string.IsNullOrEmpty(acc.IpAddress))
+            {
+                <a href="/admin/players?ip=@Uri.EscapeDataString(acc.IpAddress)">@acc.IpAddress</a>
+            }
+            else { <span>—</span> }
+        </dd>
+        <dt>Aynı IP</dt>
+        <dd>
+            @if (acc.SameIpAccounts.Length == 0) { <span class="muted">Yok</span> }
+            @foreach (var other in acc.SameIpAccounts)
+            {
+                <div>
+                    <a href="/admin/players/@other.AccountId">@other.Username</a>
+                    <span class="tag @PlayerText.StatusTag(other.StatusId)">@PlayerText.Status(other.StatusId)</span>
+                    <span class="muted">@string.Join(", ", other.SharedIps)</span>
+                </div>
+            }
+        </dd>
+    </dl>
+    <details>
+        <summary>Girişler (@acc.Logins.Length)</summary>
+        <div class="scroll short">
+            @foreach (var entry in acc.Logins)
+            {
+                <div>@WebTime.Format(entry.Timestamp) · <a href="/admin/players?ip=@Uri.EscapeDataString(entry.IpAddress)">@entry.IpAddress</a></div>
+            }
+            @if (acc.Logins.Length == 0)
+            {
+                <span class="muted">Kayıtlı giriş yok.</span>
+            }
+        </div>
+    </details>
+</div>

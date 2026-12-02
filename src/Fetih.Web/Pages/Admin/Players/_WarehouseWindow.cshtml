@@ -1,0 +1,10 @@
+@model Fetih.Web.Pages.Admin.Players.WarehouseView
+@*
+    One warehouseman's warehouse (GUI.ini dialog 161, Warehouse1BG over Warehouse2BG): the
+    stored silver, which every warehouse shares, and 60 slots, 40 to a page.
+*@
+<div class="gw warehouse-window" data-slot-window>
+    <span class="depot-name">@Model.Name</span>
+    <span class="money stored" title="Depodaki gümüş">@PlayerText.Number(Model.StoredSilver)</span>
+    <partial name="_Slots" model="new Fetih.Web.Pages.Admin.Players.SlotGrid(Model.Items, 60, Model.NpcId, Model.CanManage)" />
+</div>

@@ -1,0 +1,52 @@
+@model Fetih.Web.Pages.Admin.Players.SkillPage
+@using System.Text.Json
+@*
+    A skill page of the status window (GUI.ini dialogs 163, 134): the info box on top, six rows,
+    arrows to page, and three buttons under them that pick which rows show.
+*@
+@{
+    string Fill(SkillRow? row) => JsonSerializer.Serialize(new Dictionary<string, object>
+    {
+        ["Type"] = row?.Type.ToString() ?? "",
+        ["Level"] = row?.Level ?? 0,
+        ["Experience"] = row?.Experience ?? 0,
+        ["title"] = row?.Name ?? "Yeni",
+    });
+    char first = Model.Pages.FirstOrDefault(p => Model.Rows.Any(r => r.Page == p));
+    if (first == default)
+        first = Model.Pages[0];
+}
+<div class="skill-page" data-skill-page data-first="@first">
+    <div class="skill-info" data-info-box></div>
+    @if (Model.Dialog != null)
+    {
+        <span class="skill-add edit" data-dialog="@Model.Dialog" data-fill="@Fill(null)" title="Ekle">+</span>
+    }
+    <div class="skill-rows">
+        @foreach (var row in Model.Rows)
+        {
+            string exp = row.Need > 0 ? $"{PlayerText.Number(row.Experience)} / {PlayerText.Number(row.Need)}" : PlayerText.Number(row.Experience);
+            string level = row.MaxLevel > row.Level ? $"Seviye {row.Level} / {row.MaxLevel}" : $"Seviye {row.Level}";
+            <div class="skill-row @(Model.Dialog != null ? "edit" : null)" data-page="@row.Page" hidden
+                 data-info="@row.Name&#10;@level&#10;Tecrübe: @exp"
+                 data-dialog="@Model.Dialog" data-fill="@(Model.Dialog != null ? Fill(row) : null)">
+                <span class="skill-icon @(row.Magic ? "magic" : null)">
+                    @if (row.Icon != null)
+                    {
+                        <img src="/assets/@row.Icon" alt="">
+                    }
+                </span>
+                <span class="skill-text">@row.Name<br><em>Seviye @row.Level</em></span>
+            </div>
+        }
+    </div>
+    <span class="skill-up" hidden></span>
+    <span class="skill-down" hidden></span>
+    @for (int i = 0; i < Model.Pages.Length; i++)
+    {
+        string button = Model.Pages[i] switch { 'Z' => "QuerySkillBtnZ", 'M' => "QuerySkillBtnM", 'J' => "QuerySkillBtnJ", 'S' => "WeaponBtnS", 'D' => "WeaponBtnD", _ => "WeaponBtnO" };
+        int count = Model.Rows.Count(r => r.Page == Model.Pages[i]);
+        <span class="skill-button b@(i)" data-show="@Model.Pages[i]" title="@count kayıt"
+              style="--off: url('/assets/ui/@(button).png'); --on: url('/assets/ui/@(button)Click.png')"></span>
+    }
+</div>

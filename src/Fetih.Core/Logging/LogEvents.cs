@@ -379,6 +379,10 @@ public static class LogEvents
     public const string GmSilver = "gm.silver";
     public const string GmConquerPoints = "gm.conquer_points";
     public const string GmLevel = "gm.level";
+    public const string GmRename = "gm.rename";
+    public const string GmEditCharacter = "gm.edit_character";
+    public const string GmMagic = "gm.magic";
+    public const string GmProficiency = "gm.proficiency";
     public const string GmMessage = "gm.message";
     public const string GmBroadcast = "gm.broadcast";
     public const string GmGuildWar = "gm.guild_war";

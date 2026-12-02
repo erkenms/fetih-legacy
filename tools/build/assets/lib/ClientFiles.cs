@@ -8,6 +8,7 @@ sealed class ClientFiles : IDisposable {
     private readonly List<(WdfPackage Package, string Stamp)> packages = new();
 
     public static readonly Encoding Gbk = CreateGbk();
+    public static readonly Encoding Turkish = Encoding.GetEncoding(1254);
 
     public ClientFiles(string root) {
         Root = root;

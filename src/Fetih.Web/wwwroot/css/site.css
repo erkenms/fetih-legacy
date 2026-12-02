@@ -497,7 +497,9 @@ dialog > form {
   color: #3b2614;
 }
 
-/* <item-icon>: the icon with the game's tooltip on hover */
+/* <item-icon>: the icon; site.js shows its .tip beside it on hover, as the client's item tip:
+   plain lines on a see-through dark box, the name and quality in the quality's color. A super
+   item's icon flashes every three seconds; that look is ours, the client's isn't known. */
 
 .item-icon {
   position: relative;
@@ -515,33 +517,488 @@ dialog > form {
 
 .item-icon > .tip {
   display: none;
+}
+
+.item-icon > .count {
   position: absolute;
-  z-index: 10;
-  left: 36px;
-  top: 0;
-  min-width: 160px;
-  max-width: 300px;
-  width: max-content;
-  padding: 4px 8px;
-  background: rgb(0 0 0 / 78%);
-  border: 1px solid #c8c8c8;
+  right: 2px;
+  bottom: 0;
+  font: 12px Arial, sans-serif;
   color: #fff;
-  font: 12px/1.35 Tahoma, Verdana, Arial, sans-serif;
-  white-space: normal;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.item-icon.q-super {
+  overflow: hidden;
+}
+
+.item-icon.q-super::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 246, 190, 0.75) 50%, transparent 65%) no-repeat;
+  background-size: 300% 100%;
+  animation: item-flash 3s linear infinite;
   pointer-events: none;
 }
 
-.item-icon:hover > .tip {
+@keyframes item-flash {
+  0% { background-position: 100% 0; }
+  25%, 100% { background-position: 0 0; }
+}
+
+.game-tip {
+  position: fixed;
+  z-index: 100;
+  min-width: 160px;
+  max-width: 300px;
+  padding: 4px 8px;
+  border: 1px solid #c8c8c8;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font: 12px/1.35 Arial, sans-serif;
+  pointer-events: none;
+}
+
+.game-tip .good { color: #8ef06a; }
+.game-tip .gem { color: #f7eb94; }
+.game-tip .bad { color: #ff7a66; }
+
+.game-tip .tip-desc,
+.game-tip .tip-id {
   display: block;
-}
-
-.item-icon .tip b {
-  font-weight: bold;
-}
-
-.item-icon .tip .tip-desc {
   margin-top: 2px;
   white-space: pre-wrap;
+}
+
+.game-tip .tip-id {
+  color: #9bb7c9;
+  font-size: 11px;
+}
+
+/* Game windows: the client's window art from /assets/ui (tools/build/assets), with text and
+   items at the places ini/GUI.ini gives its controls ([dialog-control] x,y,w,h), in the
+   client's font (ini/Font.ini: Arial 12). */
+
+.gw {
+  position: relative;
+  flex-shrink: 0;
+  color: #fff;
+  font: 12px/16px Arial, sans-serif;
+  -webkit-font-smoothing: none;
+  background-repeat: no-repeat;
+}
+
+.gw .item-icon,
+.gw .item-icon > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+}
+
+.gw [hidden] {
+  display: none !important;
+}
+
+.gw .edit {
+  cursor: pointer;
+}
+
+.gw .edit:hover {
+  outline: 1px solid #f7eb94;
+}
+
+.gw .gold { color: #f7eb94; }
+.gw .red { color: #ff4a3a; }
+.gw .black { color: #8a8a8a; }
+
+/* The status window (dialog 131): battle power on the globe, round tabs, a page at 43,54 */
+
+.status-window {
+  width: 265px;
+  height: 494px;
+  background-image: url('/assets/ui/status.png');
+}
+
+.status-window .bp {
+  position: absolute;
+  left: 30px;
+  top: 31px;
+  display: flex;
+  transform: translate(-50%, -50%);
+}
+
+.status-window .bp img {
+  width: 26px;
+  height: 26px;
+  margin-right: -16px;
+}
+
+.status-window .bp img:last-child {
+  margin-right: 0;
+}
+
+.gw-tab {
+  position: absolute;
+  left: 0;
+  width: 40px;
+  height: 39px;
+  background: 0 0 no-repeat;
+}
+
+.tab-stats { top: 67px; background-image: url('/assets/ui/tab-stats.png'); }
+.tab-equipment { top: 126px; background-image: url('/assets/ui/tab-equipment.png'); }
+.tab-skills { top: 242px; background-image: url('/assets/ui/tab-skills.png'); }
+.tab-proficiencies { top: 302px; background-image: url('/assets/ui/tab-proficiencies.png'); }
+.tab-subclass { top: 362px; background-image: url('/assets/ui/tab-subclass.png'); }
+.tab-achievement { top: 417px; background-image: url('/assets/ui/tab-achievement.png'); }
+.tab-stats.on { background-image: url('/assets/ui/tab-stats-on.png'); }
+.tab-equipment.on { background-image: url('/assets/ui/tab-equipment-on.png'); }
+.tab-skills.on { background-image: url('/assets/ui/tab-skills-on.png'); }
+.tab-proficiencies.on { background-image: url('/assets/ui/tab-proficiencies-on.png'); }
+
+.gw-page {
+  position: absolute;
+  left: 43px;
+  top: 54px;
+  width: 204px;
+  height: 322px;
+  background: 0 0 no-repeat;
+}
+
+.page-stats { background-image: url('/assets/ui/status-stats.png'); }
+.page-equipment { height: 381px; background-image: url('/assets/ui/status-equipment.png'); }
+.page-skills { background-image: url('/assets/ui/status-skills.png'); }
+
+/* Dialog 132, DialogQuery_Role. The attributes go after the art's Turkish labels, which are
+   longer than the places GUI.ini gives. */
+
+.page-stats .v {
+  position: absolute;
+  left: 72px;
+  max-width: 122px;
+  height: 16px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.page-stats .name { top: 12px; }
+.page-stats .level { top: 34px; }
+.page-stats .class { top: 58px; }
+.page-stats .pk { top: 79px; }
+.page-stats .spouse { top: 100px; }
+.page-stats .guild { top: 123px; }
+.page-stats .position { top: 145px; }
+.page-stats .title { top: 167px; }
+.page-stats .strength { left: 60px; top: 202px; max-width: 40px; }
+.page-stats .agility { left: 156px; top: 202px; max-width: 46px; }
+.page-stats .vitality { left: 68px; top: 232px; max-width: 40px; }
+.page-stats .spirit { left: 156px; top: 232px; max-width: 46px; }
+.page-stats .points { left: 102px; top: 259px; max-width: 90px; }
+
+/* Dialog 135, DialogQuery1BG: 38×38 inside each 40×40 slot; the left hand's two frames are
+   a picture of their own (DialogQuery_Mission1). The rank's name sits squeezed in 60×40. */
+
+.page-equipment .nobility {
+  position: absolute;
+  left: 52px;
+  top: 4px;
+  width: 60px;
+  height: 40px;
+}
+
+.page-equipment .left-hand {
+  position: absolute;
+  left: 54px;
+  top: 245px;
+  width: 82px;
+  height: 43px;
+  background: url('/assets/ui/status-left-hand.png');
+}
+
+.eq { position: absolute; width: 38px; height: 38px; }
+.eq-head { left: 154px; top: 9px; }
+.eq-neck { left: 154px; top: 58px; }
+.eq-right { left: 154px; top: 113px; }
+.eq-armor { left: 154px; top: 209px; }
+.eq-garment { left: 154px; top: 249px; }
+.eq-ring { left: 8px; top: 56px; }
+.eq-bottle { left: 8px; top: 106px; }
+.eq-boots { left: 8px; top: 156px; }
+.eq-steed { left: 8px; top: 206px; }
+.eq-left { left: 56px; top: 247px; }
+
+/* Dialogs 163 and 134: the info box on top, six rows of icon and text 38 apart, arrows on
+   the right, three buttons under them */
+
+.skill-info {
+  position: absolute;
+  left: 22px;
+  top: 6px;
+  width: 157px;
+  height: 52px;
+  padding: 2px 6px;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: pre-line;
+  line-height: 16px;
+}
+
+.skill-add {
+  position: absolute;
+  left: 164px;
+  top: 8px;
+  width: 14px;
+  height: 14px;
+  color: #f7eb94;
+  font-weight: bold;
+  line-height: 14px;
+  text-align: center;
+}
+
+.skill-rows {
+  position: absolute;
+  left: 0;
+  top: 67px;
+  width: 204px;
+}
+
+.skill-row {
+  position: relative;
+  height: 38px;
+}
+
+.skill-icon {
+  position: absolute;
+  left: 17px;
+  width: 35px;
+  height: 35px;
+  overflow: hidden;
+}
+
+.skill-icon img {
+  display: block;
+  width: 35px;
+  height: 35px;
+}
+
+/* Spell pictures are 64×64 with the art in the top left 50×50 */
+.skill-icon.magic img {
+  width: 45px;
+  height: 45px;
+}
+
+.skill-text {
+  position: absolute;
+  left: 82px;
+  top: 1px;
+  width: 98px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.skill-text em {
+  font-style: normal;
+  color: #f7eb94;
+}
+
+.skill-up,
+.skill-down {
+  position: absolute;
+  left: 183px;
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+}
+
+.skill-up { top: 230px; }
+.skill-down { top: 264px; }
+
+.skill-up::after,
+.skill-down::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  border: 5.5px solid transparent;
+}
+
+.skill-up::after { top: 0; border-bottom: 9px solid #f7eb94; }
+.skill-down::after { top: 5px; border-top: 9px solid #f7eb94; }
+
+.skill-button {
+  position: absolute;
+  top: 297px;
+  width: 64px;
+  height: 21px;
+  background: var(--off) 0 0 no-repeat;
+  cursor: pointer;
+}
+
+.skill-button.on { background-image: var(--on); }
+.skill-button.b0 { left: 4px; }
+.skill-button.b1 { left: 70px; }
+.skill-button.b2 { left: 136px; }
+
+/* The attribute window (dialog 451, DialogQuery_Role1BG), 265,30 from the status window's
+   corner: blocks under its gold lines, 13px lines (SpaceBetween in ini/info.ini) */
+
+.attributes-window {
+  position: absolute;
+  left: 265px;
+  top: 30px;
+  width: 205px;
+  height: 508px;
+  background-image: url('/assets/ui/attributes.png');
+}
+
+.attr-block {
+  position: absolute;
+  left: 20px;
+  width: 170px;
+  line-height: 13px;
+}
+
+.attr-block > div {
+  white-space: nowrap;
+}
+
+.attr-block.first { top: 34px; }
+.attr-block.second { top: 129px; }
+
+/* The inventory (dialog 153, DialogMpcGoods): 5×8 slots 43 apart, then silver and CPs */
+
+.inventory-window {
+  width: 268px;
+  height: 492px;
+  background-image: url('/assets/ui/inventory.png');
+}
+
+.gw .slots {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(5, 40px);
+  grid-auto-rows: 40px;
+  gap: 3px;
+}
+
+.gw .slot {
+  position: relative;
+}
+
+.inventory-window .slots {
+  left: 28px;
+  top: 28px;
+}
+
+.money-icon {
+  position: absolute;
+  width: 40px;
+  height: 18px;
+  background: 0 0 no-repeat;
+}
+
+.money-icon.silver { left: 70px; top: 374px; background-image: url('/assets/ui/silver.png'); }
+.money-icon.cps { left: 74px; top: 402px; background-image: url('/assets/ui/cps.png'); }
+
+.gw .money {
+  position: absolute;
+  height: 16px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.money.silver { left: 120px; top: 376px; width: 70px; }
+.money.cps { left: 118px; top: 405px; width: 66px; }
+
+/* The warehouse (dialog 161, Warehouse1BG over Warehouse2BG): the stored silver, 5×8 slots
+   at a time, and the page arrows */
+
+.warehouse-window {
+  width: 270px;
+  height: 546px;
+  background-image: url('/assets/ui/warehouse.png'), url('/assets/ui/warehouse-bottom.png');
+  background-position: 0 0, 0 512px;
+}
+
+.warehouse-window .depot-name {
+  position: absolute;
+  left: 26px;
+  top: 38px;
+  width: 218px;
+  color: #f7eb94;
+  text-align: center;
+}
+
+.gw .money.stored {
+  left: 143px;
+  top: 79px;
+  width: 81px;
+}
+
+.warehouse-window .slots {
+  left: 21px;
+  top: 157px;
+}
+
+.slot-prev,
+.slot-next {
+  position: absolute;
+  top: 510px;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+.slot-prev { left: 85px; }
+.slot-next { left: 160px; }
+
+.slot-prev::after,
+.slot-next::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  border: 6px solid transparent;
+}
+
+.slot-prev::after { left: -2px; border-right: 10px solid #f7eb94; }
+.slot-next::after { left: 6px; border-left: 10px solid #f7eb94; }
+
+.slot-page {
+  position: absolute;
+  left: 123px;
+  top: 510px;
+  width: 34px;
+  text-align: center;
+}
+
+/* Other things in slots, in the tip frame (TipBG) */
+
+.tip-window {
+  width: 218px;
+  padding: 2px 4px 4px;
+  border-style: solid;
+  border-width: 12px 10px 16px;
+  border-image: url('/assets/ui/tip.png') 12 10 40 10 fill / 12px 10px 16px stretch;
+}
+
+.tip-window h4 {
+  margin: 0 0 4px;
+  font: bold 12px Arial, sans-serif;
+  color: #f7eb94;
+}
+
+.tip-window .slots {
+  position: static;
+  margin-bottom: 6px;
+}
+
+.tip-window .slot {
+  padding: 1px;
+  background: url('/assets/ui/item-slot.png') 0 0 / 100% 100%;
 }
 
 /* Collapsible sections (shops, spell levels) */

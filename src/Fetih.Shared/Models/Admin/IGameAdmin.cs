@@ -25,6 +25,10 @@ namespace Fetih.Shared.Models.Admin
         Task<AdminResult> AddSilver(AmountArgs args);
         Task<AdminResult> AddConquerPoints(AmountArgs args);
         Task<AdminResult> SetLevel(LevelArgs args);
+        Task<AdminResult> Rename(RenameArgs args);
+        Task<AdminResult> EditCharacter(EditCharacterArgs args);
+        Task<AdminResult> SetMagic(SkillArgs args);
+        Task<AdminResult> SetProficiency(SkillArgs args);
         Task<AdminResult> Message(MessageArgs args);
         Task<AdminResult> Broadcast(BroadcastArgs args);
         Task<bool> IsPacketTraced(uint accountID);

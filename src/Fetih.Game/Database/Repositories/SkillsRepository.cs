@@ -12,6 +12,27 @@ public static class SkillsRepository
         return new Skills(spells, proficiencies);
     }
 
+    // For a character offline; online, the player's Skills are saved instead
+    public static async Task SetSpellAsync(uint characterID, ushort type, ushort level, uint experience)
+    {
+        using var db = new ServerDbContext();
+        await db.Database.ExecuteSqlAsync(
+            $"INSERT INTO magic (CharacterID, Type, Level, Experience, OldLevel) VALUES ({characterID}, {type}, {level}, {experience}, 0) ON CONFLICT(CharacterID, Type) DO UPDATE SET Level = excluded.Level, Experience = excluded.Experience");
+    }
+
+    public static async Task<bool> ForgetSpellAsync(uint characterID, ushort type)
+    {
+        using var db = new ServerDbContext();
+        return await db.Magics.Where(x => x.CharacterID == characterID && x.Type == type).ExecuteDeleteAsync() > 0;
+    }
+
+    public static async Task SetProficiencyAsync(uint characterID, ushort type, ushort level, uint experience)
+    {
+        using var db = new ServerDbContext();
+        await db.Database.ExecuteSqlAsync(
+            $"INSERT INTO proficiency (CharacterID, Type, Level, Experience) VALUES ({characterID}, {type}, {level}, {experience}) ON CONFLICT(CharacterID, Type) DO UPDATE SET Level = excluded.Level, Experience = excluded.Experience");
+    }
+
     // Writes every skill as it is now, and deletes the spells forgotten
     public static async Task SaveAsync(uint characterID, SkillsSnapshot skills)
     {

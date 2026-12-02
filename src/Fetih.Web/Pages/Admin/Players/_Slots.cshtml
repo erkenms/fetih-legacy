@@ -1,0 +1,50 @@
+@model Fetih.Web.Pages.Admin.Players.SlotGrid
+@using System.Text.Json
+@*
+    A grid of item slots, as many as the window has, 40 to a page. Warehouse is the NPC an
+    empty slot gives into (0 the inventory); with no right to change, slots only show.
+*@
+@{
+    var items = Model.Items;
+    int count = Math.Max(Model.Slots, items.Length);
+    int pages = (count + 39) / 40;
+    string giveFill = JsonSerializer.Serialize(new Dictionary<string, object>
+    {
+        ["warehouse"] = Model.Warehouse,
+        ["title"] = Model.Warehouse != 0 ? "depoya eşya koy" : "eşya ver",
+    });
+}
+@for (int p = 0; p < pages; p++)
+{
+    <div class="slots" data-slot-page="@p" hidden="@(p > 0)">
+        @for (int i = p * 40; i < Math.Min(count, p * 40 + 40); i++)
+        {
+            if (i < items.Length)
+            {
+                var item = items[i];
+                string? fill = Model.CanManage
+                    ? JsonSerializer.Serialize(new Dictionary<string, object>
+                    {
+                        ["itemId"] = item.ItemId,
+                        ["title"] = (item.Catalog?.Name ?? $"#{item.TypeId}") + (item.Plus > 0 ? $"(+{item.Plus})" : ""),
+                    })
+                    : null;
+                <div class="slot @(Model.CanManage ? "edit" : null)" data-dialog="@(Model.CanManage ? "dlg-item" : null)" data-fill="@fill"><item-icon entry="item" /></div>
+            }
+            else if (Model.CanManage)
+            {
+                <div class="slot edit" data-dialog="dlg-give-item" data-fill="@giveFill" title="@(Model.Warehouse != 0 ? "Depoya eşya koy" : "Eşya ver")"></div>
+            }
+            else
+            {
+                <div class="slot"></div>
+            }
+        }
+    </div>
+}
+@if (pages > 1)
+{
+    <span class="slot-prev" data-slot-step="-1"></span>
+    <span class="slot-page" data-slot-of="@pages">1/@pages</span>
+    <span class="slot-next" data-slot-step="1"></span>
+}

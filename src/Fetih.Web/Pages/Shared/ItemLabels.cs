@@ -28,12 +28,13 @@ public static class ItemLabels
     public static string Category(ItemCategory category) =>
         Categories.FirstOrDefault(c => c.Category == category).Text ?? category.ToString();
 
+    // StrRes.ini 10076-10080
     public static string Quality(ItemQuality quality) => quality switch
     {
         ItemQuality.None => "Genel",
         ItemQuality.Normal => "Normal",
         ItemQuality.Refined => "Rafine",
-        ItemQuality.Unique => "Benzersiz",
+        ItemQuality.Unique => "Yekta",
         ItemQuality.Elite => "Elit",
         ItemQuality.Super => "Süper",
         _ => quality.ToString(),
@@ -186,22 +187,26 @@ public static class ItemLabels
         return effect == null ? $"{gradeText} {kindText}" : $"{gradeText} {kindText} ({effect})";
     }
 
-    public static (string Label, string Value)? Durability(CatalogItem item)
+    public static (string Label, string Value)? Durability(CatalogItem item) =>
+        Durability(item, item.Amount, item.AmountLimit);
+
+    // The client's "Sağlamlık: %d/%d", in hundredths like it draws them
+    public static (string Label, string Value)? Durability(CatalogItem item, ushort amount, ushort amountLimit)
     {
-        if (item.AmountLimit == 0)
+        if (amountLimit == 0)
             return null;
         bool wearable = item.Category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Headwear
             or ItemCategory.Necklace or ItemCategory.Ring or ItemCategory.Boots or ItemCategory.Shield
             or ItemCategory.Garment or ItemCategory.Steed or ItemCategory.Crop or ItemCategory.Arrow;
         if (!wearable)
             return null;
-        ushort current = item.Amount > 0 ? item.Amount : item.AmountLimit;
+        ushort current = amount > 0 ? amount : amountLimit;
         if (item.Category == ItemCategory.Arrow)
-            return ("Ok", $"{current}/{item.AmountLimit}");
-        int max = item.AmountLimit / 100;
+            return ("Ok", $"{current}/{amountLimit}");
+        int max = amountLimit / 100;
         if (max <= 0)
             return null;
-        return ("Dayanıklılık", $"{current / 100}/{max}");
+        return ("Sağlamlık", $"{current / 100}/{max}");
     }
 
     public static string Currency(string? currency) => currency switch

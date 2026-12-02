@@ -1,0 +1,17 @@
+@model Fetih.Web.Pages.Admin.Players.DetailModel
+@*
+    The client's inventory (GUI.ini dialog 153, DialogMpcGoods): 5×8 slots 43 apart, then silver
+    and CPs. An empty slot gives an item, an item opens dlg-item, the money its own dialog.
+*@
+@{
+    var ch = Model.Character!;
+    bool canManage = User.Has(Permission.ManageCharacters);
+    const int Slots = 40;
+}
+<div class="gw inventory-window" data-slot-window>
+    <partial name="_Slots" model="new Fetih.Web.Pages.Admin.Players.SlotGrid(ch.Inventory, Slots, 0, canManage)" />
+    <span class="money-icon silver" title="Gümüş"></span>
+    <span class="money-icon cps" title="FP"></span>
+    <span class="money silver @(canManage ? "edit" : null)" data-dialog="@(canManage ? "dlg-silver" : null)" title="Gümüş ver / al">@PlayerText.Number(ch.Silver)</span>
+    <span class="money cps @(canManage ? "edit" : null)" data-dialog="@(canManage ? "dlg-cp" : null)" title="FP ver / al">@PlayerText.Number(ch.ConquerPoints)</span>
+</div>

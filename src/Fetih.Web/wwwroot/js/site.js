@@ -1,7 +1,8 @@
-// The only script every page loads, beside htmx. It wires three HTML attributes:
+// The only script every page loads, beside htmx. It wires:
 //   <button data-dialog="id">     opens <dialog id="id">; <dialog class="open"> opens on load
-//   <form data-confirm="Sure?">   asks with confirm() before it posts
+//   <form data-confirm="Sure?">   asks with confirm() before it posts; so does a submit button
 //   .picker list buttons          fill the picker's hidden input (see Pages/Shared/Pickers)
+//   <item-icon>                   shows its .tip in the game's tip frame beside it on hover
 
 document.addEventListener('click', (e) => {
   document.querySelectorAll('.picker-list').forEach((list) => {
@@ -26,8 +27,28 @@ document.addEventListener('click', (e) => {
 })
 
 document.addEventListener('submit', (e) => {
-  const message = e.target.dataset.confirm
+  const message = e.submitter?.dataset.confirm ?? e.target.dataset.confirm
   if (message && !confirm(message)) e.preventDefault()
 })
 
 document.querySelectorAll('dialog.open').forEach((d) => d.showModal())
+
+const gameTip = document.createElement('div')
+gameTip.className = 'game-tip'
+gameTip.hidden = true
+document.body.append(gameTip)
+
+document.addEventListener('mouseover', (e) => {
+  const icon = e.target.closest('.item-icon')
+  const tip = icon?.querySelector('.tip')
+  if (!tip) {
+    gameTip.hidden = true
+    return
+  }
+  gameTip.innerHTML = tip.innerHTML
+  gameTip.hidden = false
+  const at = icon.getBoundingClientRect()
+  const left = at.right + 4 + gameTip.offsetWidth > innerWidth ? at.left - 4 - gameTip.offsetWidth : at.right + 4
+  gameTip.style.left = Math.max(0, left) + 'px'
+  gameTip.style.top = Math.max(0, Math.min(at.top, innerHeight - gameTip.offsetHeight)) + 'px'
+})

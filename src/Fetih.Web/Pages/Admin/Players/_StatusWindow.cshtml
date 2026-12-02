@@ -1,0 +1,81 @@
+@model Fetih.Web.Pages.Admin.Players.DetailModel
+@using Fetih.Web.Pages.Admin.Players
+@*
+    The client's status window (GUI.ini dialog 131, DialogQuery_Mission2BG): battle power on the
+    globe, seven round tabs, and the page they open at 43,54 (dialogs 132, 135, 163, 134).
+    Places are GUI.ini's, in site.css under "Game windows". A click on a value edits it.
+*@
+@{
+    var ch = Model.Character!;
+    bool canManage = User.Has(Permission.ManageCharacters);
+    string None(string? s) => string.IsNullOrEmpty(s) || s == "None" ? "Yok" : s;
+    string? Edit(string dialog) => canManage ? dialog : null;
+    string? edit = canManage ? "edit" : null;
+    var equipment = ch.Equipment.GroupBy(i => i.Position).ToDictionary(g => g.Key, g => g.First());
+    int gender = ch.Mesh % 10000 >= 2000 ? 2 : 1;
+    int nobility = (int)(ch.Nobility?.Rank ?? 0) * 10 + gender;
+    var proficiencies = ch.Proficiencies
+        .Select(p => new SkillRow(p.Type, p.Name ?? "#" + p.Type, p.Icon, false, p.Level, p.Level, p.Experience, 0,
+            p.Type is >= 400 and < 500 ? 'S' : p.Type is >= 500 and < 600 ? 'D' : 'O'))
+        .ToArray();
+    var skills = ch.Magics
+        .Select(m => new SkillRow(m.Type, m.Name ?? "#" + m.Type, m.Icon, true, m.Level, m.MaxLevel, m.Experience, m.NeedExperience, m.Page))
+        .ToArray();
+    var skillPage = new SkillPage(skills, ['Z', 'M', 'J'], canManage ? "dlg-magic" : null);
+    var proficiencyPage = new SkillPage(proficiencies, ['S', 'D', 'O'], canManage ? "dlg-proficiency" : null);
+}
+<div class="gw status-window" data-status-window>
+    <span class="bp" title="Savaş Gücü: @ch.BattlePower">
+        @foreach (char d in ch.BattlePower.ToString())
+        {
+            <img src="/assets/ui/bp-@(d).png" alt="">
+        }
+    </span>
+    <a class="gw-tab tab-stats" href="#stats" data-page="stats" title="Karakter"></a>
+    <a class="gw-tab tab-equipment" href="#equipment" data-page="equipment" title="Ekipman"></a>
+    <a class="gw-tab tab-skills" href="#skills" data-page="skills" title="Yetenekler"></a>
+    <a class="gw-tab tab-proficiencies" href="#proficiencies" data-page="proficiencies" title="Silah Ustalıkları"></a>
+    <span class="gw-tab tab-subclass" title="Yan meslek: bu sunucuda yok"></span>
+    <span class="gw-tab tab-achievement" title="Başarımlar: bu sunucuda yok"></span>
+
+    <div class="gw-page page-stats" data-page="stats">
+        <span class="v name @edit" data-dialog="@Edit("dlg-rename")" title="@(canManage ? "İsmi değiştir" : null)">@ch.Name</span>
+        <span class="v level @edit" data-dialog="@Edit("dlg-level")" title="@(canManage ? "Seviye ayarla" : null)">@ch.Level</span>
+        <span class="v class @edit" data-dialog="@Edit("dlg-class")" title="@(canManage ? "Sınıfı değiştir" : null)">@PlayerText.Profession(ch.CurrentClass)</span>
+        <span class="v pk @edit @(ch.KillPoints >= 100 ? "black" : ch.KillPoints >= 30 ? "red" : null)" data-dialog="@Edit("dlg-pk")" title="@(canManage ? "OÖ puanını değiştir" : null)">@ch.KillPoints</span>
+        <span class="v spouse">@None(ch.Spouse)</span>
+        <span class="v guild">@(ch.Guild?.Name ?? "Yok")</span>
+        <span class="v position">@(ch.Guild != null ? GameLabels.GuildRankName(ch.Guild.Rank) : "Yok")</span>
+        <span class="v title">Yok</span>
+        @foreach (var (css, value) in new[]
+        {
+            ("strength", ch.Strength), ("agility", ch.Agility), ("vitality", ch.Vitality),
+            ("spirit", ch.Spirit), ("points", ch.AttributePoints),
+        })
+        {
+            <span class="v @css @edit" data-dialog="@Edit("dlg-attributes")" title="@(canManage ? "Nitelikleri değiştir" : null)">@value</span>
+        }
+    </div>
+
+    <div class="gw-page page-equipment" data-page="equipment" hidden>
+        <img class="nobility" src="/assets/ui/nobility-@(nobility).png" alt="" title="Asalet bağışı: @PlayerText.Number(ch.Nobility?.Donation ?? 0) gümüş">
+        <span class="left-hand"></span>
+        @foreach (var (pos, css) in PlayerText.EquipmentSlots)
+        {
+            <div class="eq @css" title="@(equipment.ContainsKey(pos) ? null : PlayerText.Slot(pos))">
+                @if (equipment.TryGetValue(pos, out var item))
+                {
+                    <item-icon entry="item" />
+                }
+            </div>
+        }
+    </div>
+
+    <div class="gw-page page-skills" data-page="skills" hidden>
+        <partial name="_SkillRows" model="skillPage" />
+    </div>
+
+    <div class="gw-page page-skills" data-page="proficiencies" hidden>
+        <partial name="_SkillRows" model="proficiencyPage" />
+    </div>
+</div>

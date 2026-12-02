@@ -1,0 +1,64 @@
+@model Fetih.Web.Features.Characters.CharacterDetailResponse
+@*
+    The client's attribute window (GUI.ini dialog 451, DialogQuery_Role1BG) in three blocks split
+    by its gold lines: HP, mana, attack and defense always, the others only above zero, as the
+    user's screenshot shows (STR_PLAYER_* in Cn_Res.ini). The third block, the five resists,
+    stays empty: nothing sets them.
+*@
+@{
+    var s = Model.Stats;
+    var common = new List<(string, string)>();
+    var extra = new List<(string, string)>();
+    if (s != null)
+    {
+        common.Add(("HP:", s.MaxHealth.ToString()));
+        common.Add(("Büyü:", s.MaxMana.ToString()));
+        common.Add(("Saldırı:", $"{s.MinAttack}---{s.MaxAttack}"));
+        common.Add(("Savunma:", s.Defense.ToString()));
+        if (s.MagicAttack > 0)
+            common.Add(("Büyü-saldırı:", s.MagicAttack.ToString()));
+        if (s.MagicDefense > 0)
+            common.Add(("Büyü-defans:", s.MagicDefense.ToString()));
+
+        void Extra(string label, int value, string text)
+        {
+            if (value > 0)
+                extra.Add((label, text));
+        }
+        Extra("Sıyrılma:", s.Dodge, s.Dodge.ToString());
+        Extra("Çeviklik:", s.Agility, s.Agility.ToString());
+        Extra("Saldırı:", s.AttackPercent, $"{s.AttackPercent}%");
+        Extra("B-Saldırı:", s.MagicAttackPercent, $"{s.MagicAttackPercent}%");
+        Extra("Hasar:", s.DamageTakenOffPercent, $"{s.DamageTakenOffPercent}%");
+        Extra("Kutsanmış:", s.BlessPercent, $"{s.BlessPercent}%");
+        Extra("Kritik Darbe:", s.CriticalStrike, $"{s.CriticalStrike:0.00}%");
+        Extra("Blok:", s.Block, $"{s.Block:0.00}%");
+        Extra("Yarma:", s.Breakthrough, $"{s.Breakthrough:0.0}%");
+        Extra("Karşıeylem:", s.Counteraction, $"{s.Counteraction:0.0}%");
+        Extra("Y-Kritik Darbe:", s.SkillCriticalStrike, $"{s.SkillCriticalStrike:0.00}%");
+        Extra("Korunma:", s.Immunity, $"{s.Immunity:0.00}%");
+        Extra("Penetrasyon:", s.Penetration, $"{s.Penetration:0.00}%");
+        Extra("Panzehirleme:", s.Detoxication, $"{s.Detoxication}%");
+    }
+}
+<div class="gw attributes-window">
+    @if (s == null)
+    {
+        <div class="attr-block first"><span class="gold">Oyun sunucusu kapalı:</span> nitelikler hesaplanamadı.</div>
+    }
+    else
+    {
+        <div class="attr-block first">
+            @foreach (var (label, value) in common)
+            {
+                <div><span class="gold">@label</span> @value</div>
+            }
+        </div>
+        <div class="attr-block second">
+            @foreach (var (label, value) in extra)
+            {
+                <div><span class="gold">@label</span> @value</div>
+            }
+        </div>
+    }
+</div>

@@ -402,14 +402,23 @@ public sealed class PlayerService(
         var magics = rawMagics.Select(m =>
         {
             catalogs.SpellsByType.TryGetValue(m.Type, out var spell);
-            return new CharacterMagicEntry(m.Type, spell?.Name, m.Level, m.Experience, m.OldLevel);
+            bool top = spell == null || spell.Levels.All(l => l.Level <= m.Level);
+            uint need = top ? 0 : spell!.Levels.FirstOrDefault(l => l.Level == m.Level)?.NeedExperience ?? 0;
+            char page = spell == null ? 'M' : spell.UseXp > 0 ? 'J' : spell.WeaponSubtype > 0 || spell.AutoActive > 0 ? 'Z' : 'M';
+            ushort max = spell?.Levels.Select(l => (ushort)l.Level).DefaultIfEmpty(m.Level).Max() ?? m.Level;
+            return new CharacterMagicEntry(m.Type, spell?.Name, spell?.Icon, m.Level, max, m.Experience, need, m.OldLevel, page);
         }).ToArray();
 
-        var proficiencies = await gameDb.Proficiencies.AsNoTracking()
+        var proficiencies = (await gameDb.Proficiencies.AsNoTracking()
             .Where(p => p.CharacterID == id)
             .OrderBy(p => p.Type)
-            .Select(p => new CharacterProficiencyEntry(p.Type, p.Level, p.Experience))
-            .ToArrayAsync(ct);
+            .ToArrayAsync(ct))
+            .Select(p =>
+            {
+                catalogs.WeaponSkills.TryGetValue(p.Type, out var skill);
+                return new CharacterProficiencyEntry(p.Type, skill?.Name, skill?.Icon, p.Level, p.Experience);
+            })
+            .ToArray();
 
         var friendIds = await gameDb.Friends.AsNoTracking()
             .Where(f => f.CharacterID == id)
@@ -480,9 +489,9 @@ public sealed class PlayerService(
         }
 
         var nob = await gameDb.Nobility.AsNoTracking().SingleOrDefaultAsync(n => n.CharacterID == id, ct);
-        var nobility = nob != null ? new CharacterNobilitySummary(nob.Donation) : null;
         var nobilityBoard = await PublicSiteService.GetCachedNobilityBoardAsync(cache);
         var nobilityRank = nobilityBoard.Standings.TryGetValue(id, out var standing) ? standing.Rank : NobilityRank.Commoner;
+        var nobility = new CharacterNobilitySummary(nob?.Donation ?? 0, nobilityRank);
         byte level = live?.Level ?? dbChar.Level;
         byte rebirths = live?.Rebirths ?? dbChar.Rebirths;
         uint battlePower = level + rebirths * 5u + (uint)nobilityRank + GearBattlePower(equipment);
@@ -791,13 +800,15 @@ public sealed class PlayerService(
             Bless = request.Bless,
             Gem1 = request.Gem1,
             Gem2 = request.Gem2,
+            Warehouse = request.Warehouse,
         });
         if (!result.Ok)
             return result.Error ?? "failed";
 
         await audit.WriteAsync("character.give_item", "character", characterId.ToString(CultureInfo.InvariantCulture),
             after: request,
-            summary: $"Gave {request.Count}x item {request.TypeId} (+{request.Plus} -{request.Bless}) to #{characterId}");
+            summary: $"Gave {request.Count}x item {request.TypeId} (+{request.Plus} -{request.Bless}) to #{characterId}" +
+                (request.Warehouse != 0 ? $" in warehouse {request.Warehouse}" : ""));
         return null;
     }
 
@@ -882,6 +893,55 @@ public sealed class PlayerService(
         await audit.WriteAsync("character.set_level", "character", characterId.ToString(CultureInfo.InvariantCulture),
             after: new { level },
             summary: $"Set level of #{characterId} to {level}");
+        return null;
+    }
+
+    public Task<string?> RenameAsync(uint characterId, string? name, ClaimsPrincipal user) =>
+        this.CallAsync(characterId, user, "Rename", new RenameArgs { Name = name?.Trim() }, "character.rename",
+            new { name }, $"Renamed #{characterId} to {name}");
+
+    public Task<string?> EditCharacterAsync(uint characterId, EditCharacterRequest request, ClaimsPrincipal user) =>
+        this.CallAsync(characterId, user, "EditCharacter", new EditCharacterArgs
+            {
+                Class = request.Class,
+                KillPoints = request.KillPoints,
+                Strength = request.Strength,
+                Agility = request.Agility,
+                Vitality = request.Vitality,
+                Spirit = request.Spirit,
+                AttributePoints = request.AttributePoints,
+            }, "character.edit", request, $"Edited #{characterId}");
+
+    public Task<string?> SetMagicAsync(uint characterId, SkillRequest request, ClaimsPrincipal user) =>
+        this.CallAsync(characterId, user, "SetMagic", SkillArgs(request), "character.magic", request,
+            request.Remove ? $"Took magic {request.Type} from #{characterId}"
+                : $"Set magic {request.Type} of #{characterId} to level {request.Level}");
+
+    public Task<string?> SetProficiencyAsync(uint characterId, SkillRequest request, ClaimsPrincipal user) =>
+        this.CallAsync(characterId, user, "SetProficiency", SkillArgs(request), "character.proficiency", request,
+            $"Set proficiency {request.Type} of #{characterId} to level {request.Level}");
+
+    private static SkillArgs SkillArgs(SkillRequest request) => new()
+    {
+        Type = request.Type,
+        Level = request.Level,
+        Experience = request.Experience,
+        Remove = request.Remove,
+    };
+
+    // One game call on a character the user outranks, audited when it's done
+    private async Task<string?> CallAsync<TArgs>(uint characterId, ClaimsPrincipal user, string method, TArgs args,
+        string auditAction, object after, string summary) where TArgs : CharacterArgs
+    {
+        if (await CheckCharacterRankAsync(characterId, user) is { } err)
+            return err;
+        args.ActorAccountID = user.AccountId();
+        args.CharacterID = characterId;
+        var result = await rpc.CallAsync<AdminResult>(method, args);
+        if (!result.Ok)
+            return result.Error ?? "failed";
+        await audit.WriteAsync(auditAction, "character", characterId.ToString(CultureInfo.InvariantCulture),
+            after: after, summary: summary);
         return null;
     }
 

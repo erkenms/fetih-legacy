@@ -13,11 +13,9 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 public class DetailModel(PlayerService players) : PageModel
 {
     [BindProperty(SupportsGet = true)] public uint Id { get; set; }
-    [BindProperty(SupportsGet = true, Name = "sekme")] public string? Sekme { get; set; }
 
     public AccountDetailResponse Account { get; private set; } = null!;
     public CharacterDetailResponse? Character { get; private set; }
-    public string ActiveTab { get; private set; } = "account";
     public string? OpenDialog { get; private set; }
     public string? DialogError { get; private set; }
 
@@ -92,26 +90,47 @@ public class DetailModel(PlayerService players) : PageModel
             "Özel mesaj gönderildi.", "dlg-message", ct);
 
     [Requires(Permission.ManageCharacters)]
-    public Task<IActionResult> OnPostGiveItemAsync(
-        uint characterId, uint typeId, int count, byte plus, byte bless, byte? gem1, byte? gem2, CancellationToken ct) =>
-        this.HandleAsync(() => players.GiveItemAsync(
-                characterId, new GiveItemRequest(typeId, Math.Clamp(count, 1, 40), plus, bless, gem1, gem2), this.User),
-            "Eşya verildi.", "dlg-give-item", ct);
+    public Task<IActionResult> OnPostGiveItemAsync(uint characterId, uint typeId, int count, byte plus, byte bless,
+        byte? gem1, byte? gem2, uint warehouse, CancellationToken ct) =>
+        this.HandleAsync(() => players.GiveItemAsync(characterId,
+                new GiveItemRequest(typeId, Math.Clamp(count, 1, 40), plus, bless, gem1, gem2, warehouse), this.User),
+            warehouse != 0 ? "Eşya depoya kondu." : "Eşya verildi.", "dlg-give-item", ct);
 
     [Requires(Permission.ManageCharacters)]
     public Task<IActionResult> OnPostTakeItemAsync(uint characterId, uint itemId, CancellationToken ct) =>
         this.HandleAsync(() => players.TakeItemAsync(characterId, itemId, this.User),
-            "Eşya envanterden alındı.", null, ct, tab: "items");
+            "Eşya alındı.", null, ct);
 
     [Requires(Permission.ManageCharacters)]
-    public Task<IActionResult> OnPostSilverAsync(uint characterId, long amount, CancellationToken ct) =>
-        this.HandleAsync(() => players.AdjustSilverAsync(characterId, amount, this.User),
-            "Gümüş güncellendi.", "dlg-silver", ct);
+    public Task<IActionResult> OnPostRenameAsync(uint characterId, string? name, CancellationToken ct) =>
+        this.HandleAsync(() => players.RenameAsync(characterId, name, this.User),
+            "İsim değişti.", "dlg-rename", ct);
+
+    // One dialog per field of the stats page: the ones sent change, the rest stay
+    [Requires(Permission.ManageCharacters)]
+    public Task<IActionResult> OnPostEditAsync(uint characterId, EditCharacterRequest edit, string dialog, CancellationToken ct) =>
+        this.HandleAsync(() => players.EditCharacterAsync(characterId, edit, this.User),
+            "Karakter güncellendi.", dialog is "dlg-class" or "dlg-pk" or "dlg-attributes" ? dialog : null, ct);
 
     [Requires(Permission.ManageCharacters)]
-    public Task<IActionResult> OnPostConquerPointsAsync(uint characterId, long amount, CancellationToken ct) =>
-        this.HandleAsync(() => players.AdjustConquerPointsAsync(characterId, amount, this.User),
-            "Fetih Puanı güncellendi.", "dlg-cp", ct);
+    public Task<IActionResult> OnPostMagicAsync(uint characterId, SkillRequest skill, CancellationToken ct) =>
+        this.HandleAsync(() => players.SetMagicAsync(characterId, skill, this.User),
+            skill.Remove ? "Yetenek silindi." : "Yetenek güncellendi.", "dlg-magic", ct);
+
+    [Requires(Permission.ManageCharacters)]
+    public Task<IActionResult> OnPostProficiencyAsync(uint characterId, SkillRequest skill, CancellationToken ct) =>
+        this.HandleAsync(() => players.SetProficiencyAsync(characterId, skill, this.User),
+            "Silah ustalığı güncellendi.", "dlg-proficiency", ct);
+
+    [Requires(Permission.ManageCharacters)]
+    public Task<IActionResult> OnPostSilverAsync(uint characterId, long amount, int sign, CancellationToken ct) =>
+        this.HandleAsync(() => players.AdjustSilverAsync(characterId, Signed(amount, sign), this.User),
+            sign < 0 ? "Gümüş alındı." : "Gümüş verildi.", "dlg-silver", ct);
+
+    [Requires(Permission.ManageCharacters)]
+    public Task<IActionResult> OnPostConquerPointsAsync(uint characterId, long amount, int sign, CancellationToken ct) =>
+        this.HandleAsync(() => players.AdjustConquerPointsAsync(characterId, Signed(amount, sign), this.User),
+            sign < 0 ? "Fetih Puanı alındı." : "Fetih Puanı verildi.", "dlg-cp", ct);
 
     [Requires(Permission.ManageCharacters)]
     public Task<IActionResult> OnPostLevelAsync(uint characterId, byte level, CancellationToken ct) =>
@@ -123,14 +142,17 @@ public class DetailModel(PlayerService players) : PageModel
         this.HandleAsync(() => players.TeleportAsync(characterId, mapId, x, y, this.User),
             "Karakter ışınlandı.", "dlg-teleport", ct);
 
+    // The dialogs' Ekle/Al buttons give the sign; the amount is typed without one
+    private static long Signed(long amount, int sign) => sign < 0 ? -Math.Abs(amount) : Math.Abs(amount);
+
     private async Task<IActionResult> HandleAsync(
-        Func<Task<string?>> action, string successMessage, string? dialogId, CancellationToken ct, string? tab = null)
+        Func<Task<string?>> action, string successMessage, string? dialogId, CancellationToken ct)
     {
         string? error = await action();
         if (error == null)
         {
             this.Flash(successMessage);
-            return this.RedirectToPage(new { id = this.Id, sekme = tab ?? this.Sekme });
+            return this.RedirectToPage(new { id = this.Id });
         }
 
         if (error == "not_found")
@@ -146,7 +168,7 @@ public class DetailModel(PlayerService players) : PageModel
         }
 
         this.FlashError(PlayerText.Error(error));
-        return this.RedirectToPage(new { id = this.Id, sekme = tab ?? this.Sekme });
+        return this.RedirectToPage(new { id = this.Id });
     }
 
     private async Task<bool> LoadAsync(CancellationToken ct)
@@ -161,19 +183,6 @@ public class DetailModel(PlayerService players) : PageModel
 
         if (account.Characters.Length > 0)
             this.Character = await players.GetCharacterAsync(account.Characters[0].CharacterId, ct);
-
-        bool hasChar = this.Character != null;
-        string requested = (this.Sekme ?? "").Trim().ToLowerInvariant();
-        this.ActiveTab = requested switch
-        {
-            "profile" when hasChar => "profile",
-            "items" when hasChar => "items",
-            "skills" when hasChar => "skills",
-            "relations" when hasChar => "relations",
-            "account" => "account",
-            "logins" => "logins",
-            _ => hasChar ? "profile" : "account",
-        };
         return true;
     }
 }

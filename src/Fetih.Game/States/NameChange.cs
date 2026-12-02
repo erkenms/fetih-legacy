@@ -70,7 +70,7 @@ public static class NameChange
         uint jewelsAfter = character.Jewels - CostCPs;
         try
         {
-            await CharactersRepository.RenameAsync(character.CharacterID, oldName, newName, jewelsAfter);
+            await CharactersRepository.RenameAsync(character.CharacterID, oldName, newName, jewelsAfter, true);
         }
         catch (DbUpdateException e) when (CharactersRepository.IsDuplicateName(e))
         {
@@ -83,7 +83,7 @@ public static class NameChange
         character.Rename(newName);
         character.NameChanged = true;
         Kernel.Players.Rename(client.ID, oldName, newName, client);
-        await UpdateCachesAsync(client, oldName, newName);
+        await UpdateCachesAsync(client.ID, oldName, newName);
 
         await client.SendAsync(MsgChangeName.Success());
         await Talk.NoticeAsync(client,
@@ -95,27 +95,62 @@ public static class NameChange
         return null;
     }
 
-    private static async Task UpdateCachesAsync(Client client, string oldName, string newName)
+    // An admin's rename: free, and the player's own change stays as it was. Client is null
+    // when the character is offline.
+    public static async Task<string> AdminRenameAsync(Client client, DbCharacter character, string rawName, string reason)
+    {
+        string newName = rawName?.Trim() ?? string.Empty;
+        string oldName = character.Name;
+        if (CharacterRules.CheckName(newName) is string nameError)
+            return nameError;
+        if (newName == oldName)
+            return "same_name";
+        if (!string.Equals(newName, oldName, StringComparison.OrdinalIgnoreCase) && await CharactersRepository.ExistsAsync(newName))
+            return "name_taken";
+        try
+        {
+            await CharactersRepository.RenameAsync(character.CharacterID, oldName, newName, character.Jewels, character.NameChanged);
+        }
+        catch (DbUpdateException e) when (CharactersRepository.IsDuplicateName(e))
+        {
+            return "name_taken";
+        }
+
+        character.Rename(newName);
+        if (client != null)
+        {
+            Kernel.Players.Rename(client.ID, oldName, newName, client);
+            await Talk.NoticeAsync(client,
+                $"İsmin {newName} olarak değiştirildi. Yeni ismini görmek için çıkış yapıp tekrar gir.");
+        }
+        await UpdateCachesAsync(character.CharacterID, oldName, newName);
+        LogEvents.For(typeof(NameChange), LogEvents.CharacterRenamed).Information(
+            "{OldName} changed name to {Name} (character {CharacterId}, {Reason})",
+            oldName, newName, character.CharacterID, reason);
+        return null;
+    }
+
+    private static async Task UpdateCachesAsync(uint characterID, string oldName, string newName)
     {
         foreach (var other in Kernel.Players.Values)
         {
-            if (other.Character == null || other == client)
+            if (other.Character == null || other.ID == characterID)
                 continue;
             if (string.Equals(other.Character.Spouse, oldName, StringComparison.OrdinalIgnoreCase))
                 other.Character.Spouse = newName;
-            if (other.Friends != null && other.Friends.ContainsKey(client.ID))
-                other.Friends[client.ID] = newName;
-            if (other.Enemies != null && other.Enemies.TryGetValue(client.ID, out var enemy))
-                other.Enemies[client.ID] = (newName, enemy.Mesh);
-            if (other.TradePartners != null && other.TradePartners.TryGetValue(client.ID, out var partner))
-                other.TradePartners[client.ID] = partner with { Name = newName };
+            if (other.Friends != null && other.Friends.ContainsKey(characterID))
+                other.Friends[characterID] = newName;
+            if (other.Enemies != null && other.Enemies.TryGetValue(characterID, out var enemy))
+                other.Enemies[characterID] = (newName, enemy.Mesh);
+            if (other.TradePartners != null && other.TradePartners.TryGetValue(characterID, out var partner))
+                other.TradePartners[characterID] = partner with { Name = newName };
         }
 
-        await Guilds.RenameAsync(client.ID, newName);
-        await Clans.RenameAsync(client.ID, newName);
-        Peerage.Rename(client.ID, newName);
-        FlowerRanking.Rename(client.ID, newName);
-        Qualifier.Rename(client.ID, newName);
+        await Guilds.RenameAsync(characterID, newName);
+        await Clans.RenameAsync(characterID, newName);
+        Peerage.Rename(characterID, newName);
+        FlowerRanking.Rename(characterID, newName);
+        Qualifier.Rename(characterID, newName);
     }
 
     private static void Reject(string name, string requested, string reason) =>

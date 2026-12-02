@@ -41,12 +41,12 @@ public static partial class Casting
                 client.Character.Name, magicType, fromLevel, spell.Level, reason);
     }
 
-    public static async Task<bool> LearnAsync(Client client, ushort magicType, ushort level, string reason)
+    public static async Task<bool> LearnAsync(Client client, ushort magicType, ushort level, string reason, uint experience = 0)
     {
         if (client.Character == null || !Kernel.Magics.TryGet(magicType, level, out var spell))
             return false;
-        client.Skills.SetSpell(magicType, new SkillLevel(level, 0));
-        await client.SendAsync(new MsgMagicInfo(magicType, level, 0));
+        client.Skills.SetSpell(magicType, new SkillLevel(level, experience));
+        await client.SendAsync(new MsgMagicInfo(magicType, level, experience));
         LogEvents.For(typeof(Casting), LogEvents.MagicLearned).Information(
             "{Name} learned {MagicName} {MagicType} at level {Level} ({Reason})",
             client.Character.Name, spell.Name, magicType, level, reason);

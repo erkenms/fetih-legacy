@@ -67,7 +67,7 @@ public static class CharactersRepository
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.Spouse, none));
     }
 
-    public static async Task RenameAsync(uint characterID, string oldName, string newName, uint jewels)
+    public static async Task RenameAsync(uint characterID, string oldName, string newName, uint jewels, bool nameChanged)
     {
         using var db = new ServerDbContext();
         using var tx = await db.Database.BeginTransactionAsync();
@@ -75,7 +75,7 @@ public static class CharactersRepository
             .Where(x => x.CharacterID == characterID)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(x => x.Name, newName)
-                .SetProperty(x => x.NameChanged, true)
+                .SetProperty(x => x.NameChanged, nameChanged)
                 .SetProperty(x => x.Jewels, jewels));
         await db.Characters
             .Where(x => x.Spouse == oldName)
