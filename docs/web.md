@@ -39,8 +39,8 @@ target (rank, ownership) go in the handler. Hide buttons with `User.Has(...)`.
   partials in `Pages/Shared/Game/` (art from `/assets/ui/`, places from the client's
   `ini/GUI.ini`, "Game windows" in `site.css`, `game.js`). The admin player page edits it,
   Hesabım only shows it. The equipment page shows the character in its gear, drawn from the
-  asset build's `players/` by `/look/player.png` (`Features/Looks/PlayerLooks.cs`); a drag or
-  the arrow keys turn it through the client's 8 directions (`game.js`).
+  asset build's `players/` by `/look/player.png` (`Features/Looks/PlayerLooks.cs`), an animated
+  PNG of its standing loop.
 - Plain `<table class="grid">`, `<button>` (`class="plain"` for the quiet one), `.form-row`,
   tabs as `<nav class="tabs"><a class="on" href="?sekme=…">`, `<span class="tag good">`.
 - `<dialog id="x">` opened by `data-dialog="x"`, closed by `data-close`, reopened after a
