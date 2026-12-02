@@ -7,8 +7,8 @@ using System.Numerics;
 //
 // Body: the look, mesh % 10 (1, 2 the small and big woman 2001, 2002; 3, 4 the men 1003,
 // 1004, as the c3/0001-0004 bodies show), and the armor, or the garment over it, make the armor.ini key
-// look * 1000000 + type % 1000000 / 10 * 10 (no armor: look * 1000000). The dye color is the
-// hundreds digit of the texture key. Its C3 has dummies v_armet, v_l_weapon, v_r_weapon and
+// look * 1000000 + type % 1000000 / 10 * 10 (no armor: look * 1000000). A dye color's texture
+// is in ItemTexture.ini by that key, else the hundreds digit of the texture key. Its C3 has dummies v_armet, v_l_weapon, v_r_weapon and
 // v_body, posed by the MOTI chunks of the body motion in the same order.
 // Head: armet.ini look * 1000000 + helmet % 1000000 / 10 * 10 on v_armet; types 117, 118, 123,
 // 141-145, 177, 178 aren't drawn, and without a drawn helmet the hair is
@@ -17,15 +17,17 @@ using System.Numerics;
 // Motion: 3dmotion.ini look (4 digits), stance (C3DRole::GetWeaponActionData), action 100.
 sealed class PlayerLook(Func<string, byte[]?> read)
 {
-    // Facing the viewer, a little to the right. The client's own equipment page isn't traced.
-    public const int DefaultDirection = 6;
+    // Facing the viewer: the equipment page's figure (Mac 1133 CDlgSubWeapon::OnOpenWindow
+    // SetDir(7), drawn by ShowDummy at -45 * (direction + 1) degrees, so not turned at all)
+    public const int DefaultDirection = 7;
     private const int Margin = 4;
     private const float Oblique = -30;
 
     public sealed record Gear(uint Mesh, uint Hair, uint Armor, int ArmorColor, uint Helmet, int HelmetColor,
-        uint Garment, uint RightWeapon, uint LeftWeapon);
+        uint Garment, uint RightWeapon, uint LeftWeapon, int LeftColor = 0);
 
-    private sealed record Part(string Mesh, string Texture);
+    // A part of an armor.ini, armet.ini or weapon.ini section, by the section's key
+    private sealed record Part(ulong Key, string Mesh, string Texture);
 
     private readonly Lazy<Dictionary<ulong, List<Part>>> armor = new(() => PartsIni(read, "ini/armor.ini"));
     private readonly Lazy<Dictionary<ulong, List<Part>>> armet = new(() => PartsIni(read, "ini/armet.ini"));
@@ -33,6 +35,7 @@ sealed class PlayerLook(Func<string, byte[]?> read)
     private readonly Lazy<Dictionary<ulong, string>> objects = new(() => Table(read, "ini/3dobj.ini"));
     private readonly Lazy<Dictionary<ulong, string>> textures = new(() => Table(read, "ini/3dtexture.ini"));
     private readonly Lazy<Dictionary<ulong, string>> motions = new(() => Table(read, "ini/3dmotion.ini"));
+    private readonly Lazy<Dictionary<ulong, Dictionary<int, string>>> dyes = new(() => Dyes(read));
 
     // Every file a look can use, for the asset build's copy
     public IEnumerable<string> Files()
@@ -43,6 +46,11 @@ sealed class PlayerLook(Func<string, byte[]?> read)
         yield return "ini/3dobj.ini";
         yield return "ini/3dtexture.ini";
         yield return "ini/3dmotion.ini";
+        yield return "ini/ItemTexture.ini";
+        foreach (var colors in dyes.Value.Values)
+            foreach (var key in colors.Values)
+                if (Texture(key) is { } dyed)
+                    yield return dyed;
         foreach (var parts in armor.Value.Values.Concat(armet.Value.Values).Concat(weapon.Value.Values))
             foreach (var part in parts)
             {
@@ -80,7 +88,7 @@ sealed class PlayerLook(Func<string, byte[]?> read)
         foreach (var part in bodyParts)
         {
             var color = gear.Garment != 0 ? 0 : gear.ArmorColor;
-            if (C3(Mesh(part.Mesh)) is not { } file || Picture(part.Texture, color) is not { } texture)
+            if (C3(Mesh(part.Mesh)) is not { } file || Picture(part, color) is not { } texture)
                 continue;
             for (var m = 0; m < file.Meshes.Count; m++)
             {
@@ -107,7 +115,7 @@ sealed class PlayerLook(Func<string, byte[]?> read)
         if (gear.RightWeapon != 0)
             Attach(triangles, weapon.Value.GetValueOrDefault(gear.RightWeapon % 1000000), 0, dummies.GetValueOrDefault("v_r_weapon", Matrix4x4.Identity), view);
         if (gear.LeftWeapon != 0)
-            Attach(triangles, weapon.Value.GetValueOrDefault(gear.LeftWeapon % 1000000), 0, dummies.GetValueOrDefault("v_l_weapon", Matrix4x4.Identity), view);
+            Attach(triangles, weapon.Value.GetValueOrDefault(gear.LeftWeapon % 1000000), gear.LeftColor, dummies.GetValueOrDefault("v_l_weapon", Matrix4x4.Identity), view);
 
         if (triangles.Count == 0)
             return null;
@@ -154,7 +162,7 @@ sealed class PlayerLook(Func<string, byte[]?> read)
     {
         foreach (var part in parts ?? [])
         {
-            if (C3(Mesh(part.Mesh)) is not { } file || Picture(part.Texture, color) is not { } texture)
+            if (C3(Mesh(part.Mesh)) is not { } file || Picture(part, color) is not { } texture)
                 continue;
             for (var m = 0; m < file.Meshes.Count; m++)
                 Add(triangles, file.Meshes[m], file.Motions.ElementAtOrDefault(m) ?? file.Motions.FirstOrDefault(), dummy, texture, view);
@@ -189,13 +197,14 @@ sealed class PlayerLook(Func<string, byte[]?> read)
     private string? Texture(string key) => ulong.TryParse(key, out var k) ? textures.Value.GetValueOrDefault(k) : null;
 
     // The part's texture in a dye color (2-9), else as the ini names it
-    private Rgba? Picture(string key, int color)
+    private Rgba? Picture(Part part, int color)
     {
-        if (!ulong.TryParse(key, out var k))
+        if (!ulong.TryParse(part.Texture, out var k))
             return null;
-        var path = color is >= 2 and <= 9 && textures.Value.GetValueOrDefault(k / 1000 * 1000 + (ulong)color * 100 + k % 100) is { } dyed
-            ? dyed
-            : textures.Value.GetValueOrDefault(k);
+        var path = color is < 2 or > 9 ? null
+            : dyes.Value.GetValueOrDefault(part.Key)?.GetValueOrDefault(color) is { } listed ? Texture(listed)
+            : textures.Value.GetValueOrDefault(k / 1000 * 1000 + (ulong)color * 100 + k % 100);
+        path ??= textures.Value.GetValueOrDefault(k);
         if (path == null || read(path) is not { } data)
             return null;
         try
@@ -239,6 +248,37 @@ sealed class PlayerLook(Func<string, byte[]?> read)
     private static Dictionary<ulong, List<Part>> PartsIni(Func<string, byte[]?> read, string path)
     {
         var parts = new Dictionary<ulong, List<Part>>();
+        foreach (var (key, values) in Sections(read, path))
+        {
+            var count = int.TryParse(values.GetValueOrDefault("Part"), out var n) ? n : 1;
+            var list = new List<Part>();
+            for (var i = 0; i < count; i++)
+                if (values.GetValueOrDefault($"Mesh{i}") is { } mesh && values.GetValueOrDefault($"Texture{i}") is { } texture)
+                    list.Add(new Part(key, mesh, texture));
+            parts.TryAdd(key, list);
+        }
+        return parts;
+    }
+
+    // ItemTexture.ini: per part key, Amount pairs of Color<n> and Texture<n> (a 3dtexture.ini key)
+    private static Dictionary<ulong, Dictionary<int, string>> Dyes(Func<string, byte[]?> read)
+    {
+        var dyes = new Dictionary<ulong, Dictionary<int, string>>();
+        foreach (var (key, values) in Sections(read, "ini/ItemTexture.ini"))
+        {
+            var colors = new Dictionary<int, string>();
+            var amount = int.TryParse(values.GetValueOrDefault("Amount"), out var n) ? n : 0;
+            for (var i = 0; i < amount; i++)
+                if (int.TryParse(values.GetValueOrDefault($"Color{i}"), out var color) && values.GetValueOrDefault($"Texture{i}") is { } texture)
+                    colors.TryAdd(color, texture);
+            dyes.TryAdd(key, colors);
+        }
+        return dyes;
+    }
+
+    // [number] sections of an ini file, in order
+    private static List<(ulong Key, Dictionary<string, string> Values)> Sections(Func<string, byte[]?> read, string path)
+    {
         Dictionary<string, string>? section = null;
         var sections = new List<(ulong Key, Dictionary<string, string> Values)>();
         foreach (var raw in ClientFiles.Gbk.GetString(read(path) ?? []).Split('\n'))
@@ -255,15 +295,6 @@ sealed class PlayerLook(Func<string, byte[]?> read)
             if (section != null && eq > 0)
                 section.TryAdd(line[..eq].Trim(), line[(eq + 1)..].Trim());
         }
-        foreach (var (key, values) in sections)
-        {
-            var count = int.TryParse(values.GetValueOrDefault("Part"), out var n) ? n : 1;
-            var list = new List<Part>();
-            for (var i = 0; i < count; i++)
-                if (values.GetValueOrDefault($"Mesh{i}") is { } mesh && values.GetValueOrDefault($"Texture{i}") is { } texture)
-                    list.Add(new Part(mesh, texture));
-            parts.TryAdd(key, list);
-        }
-        return parts;
+        return sections;
     }
 }

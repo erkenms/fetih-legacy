@@ -752,6 +752,9 @@ dialog > form {
   position: absolute;
   left: 48px;
   top: 48px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
 }
 
 .eq { position: absolute; width: 38px; height: 38px; }

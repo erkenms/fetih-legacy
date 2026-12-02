@@ -40,12 +40,13 @@ public sealed class PlayerLooks : IDisposable
         }
     }
 
+    // Direction is the client's 0-7, 7 facing the viewer
     public record Gear(uint Mesh, uint Hair, uint Armor, byte ArmorColor, uint Head, byte HeadColor,
-        uint Garment, uint Right, uint Left);
+        uint Garment, uint Right, uint Left, byte LeftColor = 0, int Direction = PlayerLook.DefaultDirection);
 
     public static string Url(Gear gear) => string.Create(CultureInfo.InvariantCulture,
         $"/look/player.png?mesh={gear.Mesh}&hair={gear.Hair}&armor={gear.Armor}&armorColor={gear.ArmorColor}" +
-        $"&head={gear.Head}&headColor={gear.HeadColor}&garment={gear.Garment}&right={gear.Right}&left={gear.Left}");
+        $"&head={gear.Head}&headColor={gear.HeadColor}&garment={gear.Garment}&right={gear.Right}&left={gear.Left}&leftColor={gear.LeftColor}&dir={gear.Direction}");
 
     // The character as it stands, with what it wears
     public static string Url(CharacterDetailResponse ch)
@@ -53,12 +54,15 @@ public sealed class PlayerLooks : IDisposable
         CharacterItemEntry? Worn(ItemPosition position) => ch.Equipment.FirstOrDefault(i => i.Position == (byte)position);
         var head = Worn(ItemPosition.Headwear);
         var armor = Worn(ItemPosition.Armor);
+        var left = Worn(ItemPosition.LeftHand);
         return Url(new Gear(ch.Mesh, ch.Hairstyle, armor?.TypeId ?? 0, armor?.Color ?? 0, head?.TypeId ?? 0, head?.Color ?? 0,
-            Worn(ItemPosition.Garment)?.TypeId ?? 0, Worn(ItemPosition.RightHand)?.TypeId ?? 0, Worn(ItemPosition.LeftHand)?.TypeId ?? 0));
+            Worn(ItemPosition.Garment)?.TypeId ?? 0, Worn(ItemPosition.RightHand)?.TypeId ?? 0, left?.TypeId ?? 0, left?.Color ?? 0));
     }
 
     public async Task<byte[]?> PngAsync(Gear gear, CancellationToken ct)
     {
+        if (gear.Direction is < 0 or > 7)
+            return null;
         if (this.Looks() is not { } looks)
             return null;
         var key = Url(gear);
@@ -70,7 +74,7 @@ public sealed class PlayerLooks : IDisposable
             if (this.cache.TryGetValue(key, out cached))
                 return cached;
             var drawn = looks.Draw(new PlayerLook.Gear(gear.Mesh, gear.Hair, gear.Armor, gear.ArmorColor,
-                gear.Head, gear.HeadColor, gear.Garment, gear.Right, gear.Left));
+                gear.Head, gear.HeadColor, gear.Garment, gear.Right, gear.Left, gear.LeftColor), gear.Direction);
             var png = drawn is { } d ? Images.Png(Frame(d.Image, d.X, d.Y)) : null;
             if (this.cache.Count >= CacheLimit)
                 this.cache.Clear();
