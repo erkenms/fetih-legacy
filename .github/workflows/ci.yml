@@ -43,6 +43,13 @@ jobs:
             .local/client/co_5619
             .local/client/fo_3105
           key: client-sources-${{ vars.SOURCES_VERSION || '1' }}
+      # The asset build redraws only what changed since the outputs it finds (.build.json)
+      - name: Web assets (cache)
+        uses: actions/cache@v4
+        with:
+          path: .local/assets
+          key: web-assets-${{ github.sha }}
+          restore-keys: web-assets-
       - name: Client sources (R2)
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
