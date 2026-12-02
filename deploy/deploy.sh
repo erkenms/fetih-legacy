@@ -90,7 +90,8 @@ if [[ "$CODE_ONLY" == "false" ]]; then
   echo "Uploading client ini/maps and web assets to ${TARGET}..."
   rsync -az --delete "${ROOT}/.local/client/fetih/ini/" "${TARGET}:/opt/fetih/client/ini/"
   rsync -az --delete "${ROOT}/.local/client/fetih/map/" "${TARGET}:/opt/fetih/client/map/"
-  rsync -az --delete "${ROOT}/.local/assets/" "${TARGET}:/opt/fetih/assets/"
+  # Map tiles are rendered only with --maps: a build without them mustn't take the server's away
+  rsync -az --delete --filter 'P /maps/*/' "${ROOT}/.local/assets/" "${TARGET}:/opt/fetih/assets/"
 
   if [[ -n "${R2_ACCESS_KEY_ID:-}" && -n "${R2_SECRET_ACCESS_KEY:-}" ]]; then
     echo "Uploading patches to R2..."

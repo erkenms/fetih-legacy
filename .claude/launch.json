@@ -3,13 +3,7 @@
   "configurations": [
     {
       "name": "web",
-      "runtimeExecutable": "dotnet",
-      "runtimeArgs": [
-        "run",
-        "--project",
-        "src/Fetih.Web"
-      ],
-      "port": 5820
+      "url": "http://127.0.0.1:5820"
     },
     {
       "name": "studio",

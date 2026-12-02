@@ -1,0 +1,212 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# The Mac's development servers, on a copy of the live databases where every account signs in
+# with one password. The web runs under `dotnet watch`, so a change shows in seconds; account and
+# game run as built (`./dev restart game` after changing it). Three watches would rebuild the
+# shared libraries at once and lock each other's files.
+# Each checkout runs its own: the main one is slot 0 (ports as configured, mihenk.fetihoyun.com),
+# a worktree the first free slot 1-5 (ports + 100 × slot, mihenk-<slot>.fetihoyun.com, its own
+# databases copied from the main checkout's, the main checkout's client and assets).
+# The tunnel (./dev tunnel-setup, once) runs with slot 0 and serves every slot.
+# Usage: ./dev up|down|restart [service]|status|logs <account|game|web|tunnel>|db|accounts|password|tunnel-setup
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MAIN="$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)")"
+DEV="${ROOT}/.local/dev"
+DB="${ROOT}/.local/db"
+DOMAIN=fetihoyun.com
+SLOTS=5
+TUNNEL="${MAIN}/.local/dev/cloudflared.yml"
+mkdir -p "${DEV}/logs" "$DB"
+[[ -f "${MAIN}/deploy/.env" ]] && set -a && source "${MAIN}/deploy/.env" && set +a
+
+host() { [[ "$1" == 0 ]] && echo "mihenk.${DOMAIN}" || echo "mihenk-$1.${DOMAIN}"; }
+
+# The slot this checkout has, or the first one no other worktree holds
+slot() {
+  [[ "$ROOT" == "$MAIN" ]] && { echo 0; return; }
+  [[ -f "${DEV}/slot" ]] && { cat "${DEV}/slot"; return; }
+  local taken="" line s
+  while read -r line; do
+    [[ "$line" == worktree\ * && -f "${line#worktree }/.local/dev/slot" ]] &&
+      taken+=" $(cat "${line#worktree }/.local/dev/slot")"
+  done < <(git -C "$MAIN" worktree list --porcelain)
+  for s in $(seq 1 $SLOTS); do
+    [[ " $taken " == *" $s "* ]] || { echo "$s" > "${DEV}/slot"; echo "$s"; return; }
+  done
+  echo "All $SLOTS worktree slots are taken" >&2
+  exit 1
+}
+SLOT="$(slot)"
+OFF=$((SLOT * 100))
+WEB_PORT=$((5820 + OFF))
+
+services() {
+  echo account game web
+  if [[ "$SLOT" == 0 && -f "$TUNNEL" ]]; then echo tunnel; fi
+}
+
+project() {
+  case "$1" in account) echo Fetih.Account ;; game) echo Fetih.Game ;; web) echo Fetih.Web ;; esac
+}
+
+running() { [[ -f "${DEV}/$1.pid" ]] && kill -0 "$(cat "${DEV}/$1.pid")" 2>/dev/null; }
+
+password() {
+  local file="${MAIN}/.local/dev/password"
+  mkdir -p "$(dirname "$file")"
+  [[ -f "$file" ]] || LC_ALL=C tr -dc 'a-z0-9' < /dev/urandom | head -c 12 > "$file"
+  cat "$file"
+}
+
+# A worktree's ports, the main checkout's client and assets, its own databases
+slot_env() {
+  [[ "$SLOT" == 0 ]] && return
+  export FETIH_ACCOUNT_Network__Port=$((9960 + OFF))
+  export FETIH_GAME_GameNetwork__Port=$((5816 + OFF))
+  export FETIH_GAME_RpcNetwork__Port=$((5817 + OFF))
+  export FETIH_GAME_Maps__ClientDirectory="${MAIN}/.local/client/fetih"
+  export FETIH_WEB_Web__Urls="http://127.0.0.1:${WEB_PORT}"
+  export FETIH_WEB_GameRpc__Port=$((5817 + OFF))
+  export FETIH_WEB_Paths__AssetsDirectory="${MAIN}/.local/assets"
+  export FETIH_WEB_Paths__ClientDirectory="${MAIN}/.local/client/fetih"
+  local d
+  for d in game account; do
+    if [[ ! -f "${DB}/$d.db" && -f "${MAIN}/.local/db/$d.db" ]]; then
+      sqlite3 "${MAIN}/.local/db/$d.db" ".backup '${DB}/$d.db'"
+    fi
+  done
+}
+
+# Every account here has the same known password, so the tunnel opens only once Cloudflare
+# answers each name with the Access sign-in (it does that at its edge, tunnel or not)
+guarded() {
+  local s
+  for s in $(seq 0 $SLOTS); do
+    curl -s -o /dev/null -w '%{redirect_url}' --max-time 5 "https://$(host "$s")/" |
+      grep -q 'cloudflareaccess.com' || return 1
+  done
+}
+
+up() {
+  slot_env
+  local s only="${1:-}"
+  for s in account game web; do
+    if [[ -z "$only" || "$only" == "$s" ]] && ! running "$s"; then
+      dotnet build "${ROOT}/src/$(project "$s")" -v quiet --nologo | grep -E " error |rror\(s\)" | grep -v " 0 Error" || true
+    fi
+  done
+  for s in $(services); do
+    if [[ -n "$only" && "$only" != "$s" ]] || running "$s"; then continue; fi
+    if [[ "$s" == tunnel ]] && ! guarded; then
+      echo "Tunnel not started: Cloudflare Access doesn't guard every mihenk name yet (docs/dev.md)."
+      continue
+    fi
+    local cmd=(dotnet run --no-build --project "src/$(project "$s")")
+    [[ "$s" == web ]] && cmd=(dotnet watch --non-interactive --project "src/$(project "$s")")
+    [[ "$s" == tunnel ]] && cmd=(cloudflared tunnel --config "$TUNNEL" run)
+    # Its own process group, so down stops watch and the server it runs
+    (cd "$ROOT" && exec perl -e 'setpgrp; exec @ARGV' "${cmd[@]}" > "${DEV}/logs/$s.log" 2>&1) &
+    echo $! > "${DEV}/$s.pid"
+  done
+  printf 'Waiting for the web'
+  for _ in $(seq 1 120); do
+    curl -s -o /dev/null --max-time 1 "http://127.0.0.1:${WEB_PORT}/" && break
+    printf '.'
+    sleep 1
+  done
+  echo
+  status
+}
+
+down() {
+  local s
+  for s in ${1:-account game web tunnel}; do
+    if running "$s"; then kill -- -"$(cat "${DEV}/$s.pid")" 2>/dev/null || true; fi
+    rm -f "${DEV}/$s.pid"
+  done
+}
+
+status() {
+  local s
+  for s in $(services); do
+    printf '%-8s %s\n' "$s" "$(running "$s" && echo "up (./dev logs $s)" || echo down)"
+  done
+  echo "Slot ${SLOT}: http://127.0.0.1:${WEB_PORT}, https://$(host "$SLOT")"
+  echo "Password (every account, after ./dev db): $(password)"
+}
+
+# A copy of the live databases (sqlite .backup on the server, so a consistent snapshot),
+# then every account's password set to the dev one. Only the copy changes.
+db() {
+  : "${DEPLOY_HOST:?Set DEPLOY_HOST in deploy/.env}"
+  local target="${DEPLOY_USER:-root}@${DEPLOY_HOST}" was_up=false d email pw
+  running web && was_up=true
+  down
+  echo "Copying the live databases (the ones they replace go to .local/db/previous)..."
+  mkdir -p "${DB}/previous"
+  for d in game account; do
+    if [[ -f "${DB}/$d.db" ]]; then sqlite3 "${DB}/$d.db" ".backup '${DB}/previous/$d.db'"; fi
+  done
+  ssh "$target" 'for d in game account; do sqlite3 /var/lib/fetih/$d.db ".backup /tmp/fetih-dev-$d.db"; done'
+  for d in game account; do
+    scp -q "$target:/tmp/fetih-dev-$d.db" "${DB}/$d.db"
+    rm -f "${DB}/$d.db-wal" "${DB}/$d.db-shm"
+  done
+  ssh "$target" 'rm -f /tmp/fetih-dev-*.db'
+  pw="$(password)"
+  echo "Setting every account's password..."
+  dotnet build "${ROOT}/src/Fetih.Account" -v quiet --nologo > /dev/null
+  sqlite3 "${DB}/account.db" "SELECT Email FROM account" | while read -r email; do
+    FETIH_ACCOUNT_Database__Path="${DB}/account.db" \
+      dotnet run --no-build --project "${ROOT}/src/Fetih.Account" -- set-password "$email" "$pw" > /dev/null
+  done
+  accounts
+  if $was_up; then up; fi
+}
+
+accounts() {
+  echo "Accounts (password $(password)):"
+  sqlite3 -separator '  ' "${DB}/account.db" \
+    "SELECT Email, CASE AuthorityID WHEN 5 THEN 'admin' WHEN 4 THEN 'project admin' WHEN 3 THEN 'GM'
+       WHEN 2 THEN 'moderator' ELSE 'player' END FROM account ORDER BY AuthorityID DESC" | sed 's/^/  /'
+}
+
+# The tunnel and a DNS name per slot; Cloudflare Access on the names is set in the dashboard
+tunnel_setup() {
+  command -v cloudflared > /dev/null || brew install cloudflared
+  [[ -f ~/.cloudflared/cert.pem ]] || cloudflared tunnel login
+  local id s
+  id="$(cloudflared tunnel list -o json | jq -r '.[]? | select(.name == "fetih-dev") | .id')"
+  if [[ -z "$id" ]]; then
+    cloudflared tunnel create fetih-dev
+    id="$(cloudflared tunnel list -o json | jq -r '.[]? | select(.name == "fetih-dev") | .id')"
+  fi
+  {
+    echo "tunnel: fetih-dev"
+    echo "credentials-file: ${HOME}/.cloudflared/${id}.json"
+    echo "ingress:"
+    for s in $(seq 0 $SLOTS); do
+      cloudflared tunnel route dns fetih-dev "$(host "$s")" > /dev/null 2>&1 || true
+      echo "  - hostname: $(host "$s")"
+      echo "    service: http://127.0.0.1:$((5820 + s * 100))"
+    done
+    echo "  - service: http_status:404"
+  } > "$TUNNEL"
+  echo "Tunnel ready for $(host 0) and $(host 1) to $(host $SLOTS)."
+  echo "Put Cloudflare Access on them (docs/dev.md), then ./dev restart in the main checkout."
+}
+
+case "${1:-status}" in
+  up) up ;;
+  down) down ;;
+  restart) down "${2:-}"; up "${2:-}" ;;
+  status) status ;;
+  logs) tail -n 100 -f "${DEV}/logs/${2:?account, game, web or tunnel}.log" ;;
+  db) db ;;
+  accounts) accounts ;;
+  password) password; echo ;;
+  tunnel-setup) tunnel_setup ;;
+  *) echo "Usage: ./dev up|down|restart|status|logs <service>|db|accounts|password|tunnel-setup"; exit 2 ;;
+esac

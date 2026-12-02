@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# The client sources the build needs and git can't hold (the repo is public): the 5619 client
+# (.local/client/co_5619) and the old Turkish client's art (fo_3105), one .tar.zst each in the
+# private R2 bucket fetih-sources. push uploads them from this Mac; pull fetches the ones
+# missing here (GitHub, cloud agents, a new machine).
+# Reads deploy/.env (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, with access to the bucket).
+# Usage: ./deploy/sources.sh push|pull
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+[[ -f "${ROOT}/deploy/.env" ]] && set -a && source "${ROOT}/deploy/.env" && set +a
+: "${R2_ACCESS_KEY_ID:?Set R2_ACCESS_KEY_ID}" "${R2_SECRET_ACCESS_KEY:?Set R2_SECRET_ACCESS_KEY}"
+export RCLONE_CONFIG_R2_TYPE=s3
+export RCLONE_CONFIG_R2_PROVIDER=Cloudflare
+export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID"
+export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
+export RCLONE_CONFIG_R2_ENDPOINT="${R2_ENDPOINT:-https://c5d0a890b5bb2397e192cef5873bdd90.r2.cloudflarestorage.com}"
+export RCLONE_CONFIG_R2_REGION=auto
+export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+BUCKET="r2:${R2_SOURCES_BUCKET:-fetih-sources}"
+CLIENT="${ROOT}/.local/client"
+NAMES=(co_5619 fo_3105)
+
+case "${1:-}" in
+  push)
+    for n in "${NAMES[@]}"; do
+      echo "Packing and uploading ${n}..."
+      tar -C "$CLIENT" -cf - "$n" | zstd -T0 -10 -q | rclone --config /dev/null rcat "${BUCKET}/${n}.tar.zst"
+    done
+    ;;
+  pull)
+    mkdir -p "$CLIENT"
+    for n in "${NAMES[@]}"; do
+      if [[ -d "${CLIENT}/${n}" ]]; then echo "${n}: already here"; continue; fi
+      echo "Downloading ${n}..."
+      rclone --config /dev/null cat "${BUCKET}/${n}.tar.zst" | zstd -d -q | tar -C "$CLIENT" -xf -
+    done
+    ;;
+  *) echo "Usage: ./deploy/sources.sh push|pull"; exit 2 ;;
+esac

@@ -11,18 +11,17 @@ Conquer Online server for the 5619 client.
 | `client/`, `tools/build/` | Build the playable client with the launcher (`Fetih.Launcher`), web assets, patches |
 | `tools/Fetih.Studio/` | Local visual editor for `data/` (`:5830`, not deployed) |
 | `sql/` | Schemas and `migrations/` (applied at startup) |
-| `deploy/` | Ubuntu server deploy, backup, and client publish scripts |
+| `deploy/` | Deploy (servers, client, assets, patches), backup, client sources in R2 |
 
 ## Run
 
 Everything runs natively with zero external database services — account, game, and logs all live
 in local SQLite WAL files under `.local/db/` (`account.db`, `game.db`, `logs.db`), created automatically on startup.
-Start each server in its own terminal (`dotnet watch` restarts on code changes):
+`./dev up` runs account, game and web under `dotnet watch` ([dev.md](dev.md)):
 
 ```bash
-dotnet watch --project src/Fetih.Account
-dotnet watch --project src/Fetih.Game
-dotnet watch --project src/Fetih.Web
+./dev up
+./dev db                                    # copy of the live databases, one password for all
 dotnet watch --project tools/Fetih.Studio   # local visual editor (:5830), not deployed
 dotnet test Fetih.slnx
 dotnet run tools/build/build.cs all --ip <ip> --url <site> --patch-url <patch host>   # client, web assets, patches
@@ -54,6 +53,7 @@ Strongest first:
 ## More
 
 - [design/vision.md](design/vision.md): where the game is going (progression, roles, beta); [design/quests.md](design/quests.md): the quest engine
+- [dev.md](dev.md): the Mac's dev servers, reaching them from the phone, the agent loop
 - [deploy.md](deploy.md): public server
 - [launcher.md](launcher.md): `Fetih.exe`, and testing it from a Windows VM
 - [web-style.md](web-style.md): the site's look

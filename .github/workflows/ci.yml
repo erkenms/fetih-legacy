@@ -19,11 +19,13 @@ jobs:
       - name: Test
         run: dotnet test Fetih.slnx
 
+  # main goes live in full: client, assets and patches built from the sources in R2
+  # (fetih-sources, cached here between runs), then the servers. See docs/deploy.md.
   deploy:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.DEPLOY_HOST != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     concurrency:
       group: deploy
       cancel-in-progress: false
@@ -32,14 +34,30 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
+      - name: Tools
+        run: sudo apt-get install -y rclone zstd jq
+      - name: Client sources (cache)
+        uses: actions/cache@v4
+        with:
+          path: |
+            .local/client/co_5619
+            .local/client/fo_3105
+          key: client-sources-${{ vars.SOURCES_VERSION || '1' }}
+      - name: Client sources (R2)
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: ./deploy/sources.sh pull
       - name: Deploy
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
           KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519
-          ./deploy/deploy.sh --code "root@${DEPLOY_HOST}"
+          ./deploy/deploy.sh "root@${DEPLOY_HOST}"
