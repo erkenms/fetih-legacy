@@ -33,8 +33,11 @@ slot() {
     [[ "$line" == worktree\ * && -f "${line#worktree }/.local/dev/slot" ]] &&
       taken+=" $(cat "${line#worktree }/.local/dev/slot")"
   done < <(git -C "$MAIN" worktree list --porcelain)
+  # A slot is free when no worktree holds it and nothing (an agent's own servers) uses its web port
   for s in $(seq 1 $SLOTS); do
-    [[ " $taken " == *" $s "* ]] || { echo "$s" > "${DEV}/slot"; echo "$s"; return; }
+    [[ " $taken " == *" $s "* ]] && continue
+    lsof -iTCP:$((5820 + s * 100)) -sTCP:LISTEN > /dev/null 2>&1 && continue
+    echo "$s" > "${DEV}/slot"; echo "$s"; return
   done
   echo "All $SLOTS worktree slots are taken" >&2
   exit 1
@@ -133,12 +136,23 @@ up() {
   status
 }
 
+# dotnet watch outlives a TERM (it stops the app it runs and waits), so what's left after a few
+# seconds is killed
 down() {
-  local s
+  local s g groups=()
   for s in ${1:-account game web tunnel}; do
-    if [[ -f "${DEV}/$s.pid" ]]; then kill -- -"$(cat "${DEV}/$s.pid")" 2>/dev/null || true; fi
+    if [[ -f "${DEV}/$s.pid" ]]; then
+      g="$(cat "${DEV}/$s.pid")"
+      kill -- -"$g" 2>/dev/null && groups+=("$g")
+    fi
     rm -f "${DEV}/$s.pid"
   done
+  alive() { for g in ${groups[@]+"${groups[@]}"}; do kill -0 -- -"$g" 2>/dev/null && return 0; done; return 1; }
+  for _ in 1 2 3 4 5; do
+    alive || return 0
+    sleep 1
+  done
+  for g in ${groups[@]+"${groups[@]}"}; do kill -9 -- -"$g" 2>/dev/null || true; done
 }
 
 status() {
@@ -237,9 +251,7 @@ clean() {
     done < <(git -C "$MAIN" worktree list --porcelain)
   fi
   [[ -n "$path" ]] || { echo "No checkout holds slot ${target}"; return 1; }
-  for p in "${path}"/.local/dev/*.pid; do
-    [[ -f "$p" ]] && { kill -- -"$(cat "$p")" 2>/dev/null || true; rm -f "$p"; }
-  done
+  DEV="${path}/.local/dev" down
   echo "Slot ${target} stopped (${path})"
   [[ "$path" == "$MAIN" ]] && return
   rm -rf "${path}/.local/db" "${path}/.local/dev"
