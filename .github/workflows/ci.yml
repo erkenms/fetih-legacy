@@ -37,8 +37,8 @@ jobs:
       - name: Tools
         # Times New Roman for the client's channel buttons (tools/build/ChannelButtons.cs)
         run: |
-          echo ttf-mscorefonts-installer msttcorefonts/accept-mscorefonts-eula select true | sudo debconf-set-selections
-          sudo apt-get install -y rclone zstd jq ttf-mscorefonts-installer
+          echo ttf-mscorefonts-installer msttcorefonts/accept-mscorefonts-eula boolean true | sudo debconf-set-selections
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y rclone zstd jq ttf-mscorefonts-installer
           fc-list | grep -q "Times New Roman"
       - name: Client sources (cache)
         uses: actions/cache@v4
