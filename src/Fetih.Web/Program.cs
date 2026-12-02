@@ -11,6 +11,7 @@ using Fetih.Web.Features.Board;
 using Fetih.Web.Features.Broadcasts;
 using Fetih.Web.Features.Catalogs;
 using Fetih.Web.Features.Items;
+using Fetih.Web.Features.Looks;
 using Fetih.Web.Features.Players;
 using Fetih.Web.Features.PublicAccount;
 using Fetih.Web.Features.PublicSite;
@@ -96,6 +97,7 @@ builder.Services.AddSingleton<PublicAccountService>();
 builder.Services.AddSingleton<PublicSiteService>();
 builder.Services.AddSingleton<ItemCatalog>();
 builder.Services.AddSingleton<CatalogStore>();
+builder.Services.AddSingleton<PlayerLooks>();
 builder.Services.AddSingleton<PickerSearch>();
 builder.Services.AddSingleton<PlayerService>();
 builder.Services.AddSingleton<AdminAnalyticsService>();
@@ -152,6 +154,17 @@ app.MapGet("/healthz", async (IDbContextFactory<WebDbContext> factory, GameRpc g
     bool accDb = await ProbeAsync(async () => { await using var a = new Fetih.Account.Database.ServerDbContext(); return await a.Database.CanConnectAsync(); });
     string[] down = [.. gameDb ? [] : new[] { "game database" }, .. accDb ? [] : new[] { "account database" }, .. game.Connected ? [] : new[] { "game server" }];
     return down.Length == 0 ? Results.Text("ok") : Results.Text("down: " + string.Join(", ", down), statusCode: StatusCodes.Status503ServiceUnavailable);
+}).AllowAnonymous();
+
+app.MapGet("/look/player.png", async (uint mesh, uint? hair, uint? armor, byte? armorColor, uint? head, byte? headColor,
+    uint? garment, uint? right, uint? left, PlayerLooks looks, HttpContext http, CancellationToken ct) =>
+{
+    var png = await looks.PngAsync(new PlayerLooks.Gear(mesh, hair ?? 0, armor ?? 0, armorColor ?? 0, head ?? 0, headColor ?? 0,
+        garment ?? 0, right ?? 0, left ?? 0), ct);
+    if (png == null)
+        return Results.NotFound();
+    http.Response.Headers.CacheControl = "public, max-age=86400";
+    return Results.File(png, "image/png");
 }).AllowAnonymous();
 
 app.MapRazorPages();

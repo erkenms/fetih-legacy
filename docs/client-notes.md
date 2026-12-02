@@ -78,6 +78,13 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   `g_nObliqueAngle` (-30). An NPC's angle is -45 * (direction + 1) (`C3DTaskNpcEx::SetPos`).
   A skinned vertex is position * the mesh's initial matrix * its bone's matrix. The asset
   build's look pictures (`tools/assets/Looks/`) use this.
+- **Player parts** (2026-12-02, Mac 1133 `C3DRole::SetShowArmor`, `SetShowArmet`, `SetRWeapon`,
+  `GetWeaponActionData`): `ini/RolePart.ini` names the parts. A role's look is its mesh % 10
+  (1, 2 women, 3, 4 men). Armor or garment, helmet and hair go by look * 1000000 plus the item
+  type in `armor.ini`/`armet.ini`, hair as helmet 119000 + hair; helmet types 117, 118, 123,
+  141-145, 177, 178 aren't drawn and leave the hair. Weapons hang on the body's `v_r_weapon`,
+  `v_l_weapon` dummies, head parts on `v_armet`. `tools/build/assets/Looks/PlayerLook.cs`
+  has the keys; not checked against the Windows client.
 - **Role scale** (2026-11-26, Mac 1133): `CRole::Show` draws a role at
   ZoomPercent * `g_fRoleScale` / 100 * a mount factor, on top of the camera above.
   `g_fRoleScale` is 0.75, `CRole::Init` sets ZoomPercent to 100 and the mount factor to 1

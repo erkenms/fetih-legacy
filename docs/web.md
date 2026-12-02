@@ -37,6 +37,8 @@ target (rank, ownership) go in the handler. Hide buttons with `User.Has(...)`.
   `<item-icon item="@id">` (`entry="@item"` for a character's item, with its plus and sockets).
 - The admin player page draws the client's own windows (`Pages/Admin/Players/_*Window`, art
   from `/assets/ui/`, places from the client's `ini/GUI.ini`, "Game windows" in `site.css`).
+  The equipment page shows the character in its gear, drawn from the asset build's
+  `players/` by `/look/player.png` (`Features/Looks/PlayerLooks.cs`).
 - Plain `<table class="grid">`, `<button>` (`class="plain"` for the quiet one), `.form-row`,
   tabs as `<nav class="tabs"><a class="on" href="?sekme=…">`, `<span class="tag good">`.
 - `<dialog id="x">` opened by `data-dialog="x"`, closed by `data-close`, reopened after a
