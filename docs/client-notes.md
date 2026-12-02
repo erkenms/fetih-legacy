@@ -333,3 +333,11 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   space ends it; outside a Chinese client `~` becomes a space. The other fields follow by
   fscanf in the file's order. `Conquer.exe` takes type = lookface / 10, from npc.ini below
   5000; a type it doesn't have isn't drawn as itself.
+- **Item lights and tip** (2026-12-02, Windows 5619 `Conquer.exe`): the item grid draws a light
+  over a slot (0x5a0b3d), an 8-frame `effect.ani` picture stretched to the cell, a frame each
+  100 ms. 0x6bea15 picks it: below type 1000000 and outside 700000-800000 by the last digit,
+  9 FireLight, 8 RedLight, 7 BlueLight, 6 RoyalBlueLight; none for 200xxx and 350xxx-380xxx;
+  YellowLight for 1088000-1088002, 1100003, 1100006, 1100009; gems a light from a table by
+  type (not traced). The item tip (`CDlgItemTip`) fills 0x80000000 with a 0xffffffff frame
+  (`[DlgItemTip]` BgColor, BgRecColor in `ini/Info.ini`, unset there) 30 px right of and below
+  the mouse, 500 wide at most (`[MouseTip]`); its lines follow `[DlgItemTip]` attr1-77.

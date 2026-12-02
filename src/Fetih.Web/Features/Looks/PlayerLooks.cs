@@ -13,19 +13,30 @@ public sealed class PlayerLooks : IDisposable
     private const int CacheLimit = 500;
     public const int Width = 104, Height = 196, Feet = 6;
 
-    private readonly ClientFiles? files;
-    private readonly PlayerLook? looks;
+    private readonly string? root;
+    private readonly Lock loading = new();
+    private ClientFiles? files;
+    private PlayerLook? looks;
     private readonly ConcurrentDictionary<string, byte[]?> cache = new();
     private readonly SemaphoreSlim drawing = new(2);
 
     public PlayerLooks(WebConfiguration config)
     {
         var assets = WebConfiguration.PathsSection.Resolve(config.Paths.AssetsDirectory);
-        var root = assets != null ? Path.Combine(assets, "players") : null;
-        if (root != null && File.Exists(Path.Combine(root, "ini", "armor.ini")))
+        this.root = assets != null ? Path.Combine(assets, "players") : null;
+    }
+
+    // Looked for again while missing: the asset sync may land after the web starts
+    private PlayerLook? Looks()
+    {
+        lock (this.loading)
         {
-            this.files = new ClientFiles(root);
-            this.looks = new PlayerLook(this.files.Read);
+            if (this.looks == null && this.root != null && File.Exists(Path.Combine(this.root, "ini", "armor.ini")))
+            {
+                this.files = new ClientFiles(this.root);
+                this.looks = new PlayerLook(this.files.Read);
+            }
+            return this.looks;
         }
     }
 
@@ -48,7 +59,7 @@ public sealed class PlayerLooks : IDisposable
 
     public async Task<byte[]?> PngAsync(Gear gear, CancellationToken ct)
     {
-        if (this.looks == null)
+        if (this.Looks() is not { } looks)
             return null;
         var key = Url(gear);
         if (this.cache.TryGetValue(key, out var cached))
@@ -58,7 +69,7 @@ public sealed class PlayerLooks : IDisposable
         {
             if (this.cache.TryGetValue(key, out cached))
                 return cached;
-            var drawn = this.looks.Draw(new PlayerLook.Gear(gear.Mesh, gear.Hair, gear.Armor, gear.ArmorColor,
+            var drawn = looks.Draw(new PlayerLook.Gear(gear.Mesh, gear.Hair, gear.Armor, gear.ArmorColor,
                 gear.Head, gear.HeadColor, gear.Garment, gear.Right, gear.Left));
             var png = drawn is { } d ? Images.Png(Frame(d.Image, d.X, d.Y)) : null;
             if (this.cache.Count >= CacheLimit)

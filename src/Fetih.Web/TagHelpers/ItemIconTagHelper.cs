@@ -115,7 +115,28 @@ public class ItemIconTagHelper(ItemCatalog catalog) : TagHelper
 
         string icon = string.IsNullOrEmpty(item.Icon) ? "/assets/icons/items/default.png" : "/assets/" + item.Icon;
         string count = entry?.StackAmount > 1 ? $"<span class=\"count\">{entry.StackAmount}</span>" : "";
+        string light = Light(typeId) is { } l ? $"<span class=\"light {l}\"></span>" : "";
         output.Content.SetHtmlContent(
-            $"<img src=\"{WebUtility.HtmlEncode(icon)}\" alt=\"\">{count}<span class=\"tip\">{tip}</span>");
+            $"<img src=\"{WebUtility.HtmlEncode(icon)}\" alt=\"\">{light}{count}<span class=\"tip\">{tip}</span>");
+    }
+
+    // The light the client's item grid draws over a slot (Conquer.exe 0x6bea15): by the type's
+    // last digit below 1000000 outside the gems' 700000-800000, none for 200xxx and the
+    // 350xxx-380xxx accessories; yellow for dragon balls and meteors (1088000-1088002) and
+    // 1100003, 1100006, 1100009. Gems' own lights (a table by type) aren't drawn.
+    public static string? Light(uint type)
+    {
+        if (type is >= 1088000 and <= 1088002 or 1100003 or 1100006 or 1100009)
+            return "yellow";
+        if (type >= 1000000 || type is >= 700000 and <= 800000 || type / 1000 % 1000 is 200 or 350 or 360 or 370 or 380)
+            return null;
+        return (type % 10) switch
+        {
+            9 => "fire",
+            8 => "red",
+            7 => "blue",
+            6 => "royal-blue",
+            _ => null,
+        };
     }
 }

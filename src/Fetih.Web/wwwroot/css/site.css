@@ -496,8 +496,10 @@ dialog > form {
   color: #3b2614;
 }
 
-/* <item-icon>: the icon; site.js shows its .tip beside it on hover, as the client's item tip:
-   plain lines on a see-through dark box, the name and quality in the quality's color. */
+/* <item-icon>: the icon; site.js shows its .tip by the mouse, as the client's item tip
+   (CDlgItemTip): a fill of 0x80000000 and a white 0xffffffff frame ([DlgItemTip] BgColor and
+   BgRecColor in ini/Info.ini, unset there, so the code's defaults), 500px wide at most
+   ([MouseTip] Width), the name and quality in the quality's color. */
 
 .item-icon {
   position: relative;
@@ -517,6 +519,26 @@ dialog > form {
   display: none;
 }
 
+/* The client's item light (CMyGrid, Conquer.exe 0x5a0b3d): an 8-frame effect.ani picture
+   stretched over the slot, a frame each 100 ms. Which light comes from the type (0x6bea15). */
+.item-icon > .light {
+  position: absolute;
+  inset: 0;
+  background-size: 800% 100%;
+  animation: item-light 0.8s steps(8, jump-none) infinite;
+  pointer-events: none;
+}
+
+.light.fire { background-image: url('/assets/ui/light-fire.png'); }
+.light.red { background-image: url('/assets/ui/light-red.png'); }
+.light.blue { background-image: url('/assets/ui/light-blue.png'); }
+.light.royal-blue { background-image: url('/assets/ui/light-royal-blue.png'); }
+.light.yellow { background-image: url('/assets/ui/light-yellow.png'); }
+
+@keyframes item-light {
+  to { background-position-x: 100%; }
+}
+
 .item-icon > .count {
   position: absolute;
   right: 2px;
@@ -529,13 +551,13 @@ dialog > form {
 .game-tip {
   position: fixed;
   z-index: 100;
-  min-width: 160px;
-  max-width: 300px;
-  padding: 4px 8px;
-  border: 1px solid #c8c8c8;
-  background: rgba(0, 0, 0, 0.72);
+  max-width: 500px;
+  padding: 4px 6px;
+  border: 1px solid #fff;
+  background: rgb(0 0 0 / 50%);
   color: #fff;
-  font: 12px/1.35 Arial, sans-serif;
+  font: 12px/16px Arial, sans-serif;
+  white-space: nowrap;
   pointer-events: none;
 }
 

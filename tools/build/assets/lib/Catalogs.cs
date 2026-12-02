@@ -87,7 +87,27 @@ sealed class Catalogs(ClientFiles files, Output output, string serverData) {
                     () => crop != null ? crop(Images.Decode(files.Read(source)!)) : Images.Decode(files.Read(source)!)))
                 written++;
         }
+        // The item grid's lights (effect.ani RedLight and the rest, 8 frames of 64×64), each as one
+        // strip the CSS steps through
+        foreach (var (light, name) in new[] { ("FireLight", "fire"), ("RedLight", "red"), ("BlueLight", "blue"),
+                     ("RoyalBlueLight", "royal-blue"), ("YellowLight", "yellow") }) {
+            var frames = Enumerable.Range(1, 8).Select(f => $"Data/Pic/{light}/{f:00}.dds").ToArray();
+            var stamps = frames.Select(files.Stamp).ToArray();
+            if (stamps.All(s => s != null) && output.Image($"ui/light-{name}.png", string.Join('|', stamps),
+                    () => Strip(frames.Select(f => Images.Decode(files.Read(f)!)).ToArray())))
+                written++;
+        }
         Summary.Add($"ui: {written} window pictures");
+    }
+
+    private static Rgba Strip(Rgba[] frames) {
+        int width = frames[0].Width, height = frames[0].Height;
+        var pixels = new byte[width * frames.Length * height * 4];
+        for (var f = 0; f < frames.Length; f++)
+            for (var row = 0; row < height; row++)
+                frames[f].Pixels.AsSpan(row * width * 4, width * 4)
+                    .CopyTo(pixels.AsSpan((row * width * frames.Length + f * width) * 4));
+        return new Rgba(width * frames.Length, height, pixels);
     }
 
     // ini/WeaponSkillName.ini names each proficiency ("410,Kılıç", Windows-1254 in the built

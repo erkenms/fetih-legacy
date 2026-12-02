@@ -40,19 +40,28 @@ gameTip.className = 'game-tip'
 gameTip.hidden = true
 document.body.append(gameTip)
 
+// The client puts its item tip 30px right of and below the mouse ([MouseTip] in ini/Info.ini),
+// on the other side when it would leave the screen
+const placeTip = (e) => {
+  const x = e.clientX + 30 + gameTip.offsetWidth > innerWidth ? e.clientX - 30 - gameTip.offsetWidth : e.clientX + 30
+  const y = e.clientY + 30 + gameTip.offsetHeight > innerHeight ? innerHeight - gameTip.offsetHeight : e.clientY + 30
+  gameTip.style.left = Math.max(0, x) + 'px'
+  gameTip.style.top = Math.max(0, y) + 'px'
+}
+
 document.addEventListener('mouseover', (e) => {
-  const icon = e.target.closest('.item-icon')
-  const tip = icon?.querySelector('.tip')
+  const tip = e.target.closest('.item-icon')?.querySelector('.tip')
   if (!tip) {
     gameTip.hidden = true
     return
   }
   gameTip.innerHTML = tip.innerHTML
   gameTip.hidden = false
-  const at = icon.getBoundingClientRect()
-  const left = at.right + 4 + gameTip.offsetWidth > innerWidth ? at.left - 4 - gameTip.offsetWidth : at.right + 4
-  gameTip.style.left = Math.max(0, left) + 'px'
-  gameTip.style.top = Math.max(0, Math.min(at.top, innerHeight - gameTip.offsetHeight)) + 'px'
+  placeTip(e)
+})
+
+document.addEventListener('mousemove', (e) => {
+  if (!gameTip.hidden) placeTip(e)
 })
 
 // Each clock keeps how far the server's time was from ours when it came, so one htmx swaps in
