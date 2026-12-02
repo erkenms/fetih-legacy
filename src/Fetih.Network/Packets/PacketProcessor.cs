@@ -11,8 +11,6 @@ public class PacketProcessor<TClient> : BackgroundService
     protected readonly Channel<Message>[] Channels;
     protected readonly Partition[] Partitions;
     protected readonly Func<TClient, byte[], Task> Process;
-    protected CancellationToken CancelReads;
-    protected CancellationToken CancelWrites;
 
     public PacketProcessor(
         Func<TClient, byte[], Task> process,
@@ -20,8 +18,6 @@ public class PacketProcessor<TClient> : BackgroundService
     {
         count = count == 0 ? Environment.ProcessorCount : count;
         this.BackgroundTasks = new Task[count];
-        this.CancelReads = new CancellationToken();
-        this.CancelWrites = new CancellationToken();
         this.Channels = new Channel<Message>[count];
         this.Partitions = new Partition[count];
         this.Process = process;
@@ -35,38 +31,36 @@ public class PacketProcessor<TClient> : BackgroundService
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
         for (int i = 0; i < this.BackgroundTasks.Length; i++)
-            this.BackgroundTasks[i] = DequeueAsync(this.Channels[i]);
+            this.BackgroundTasks[i] = DequeueAsync(this.Channels[i], stoppingToken);
 
         return Task.WhenAll(this.BackgroundTasks);
     }
 
     public void Queue(TClient actor, byte[] packet)
     {
-        if (!this.CancelWrites.IsCancellationRequested)
-            this.Channels[actor.Partition].Writer.TryWrite(new Message
-            {
-                Actor = actor,
-                Packet = packet
-            });
+        this.Channels[actor.Partition].Writer.TryWrite(new Message
+        {
+            Actor = actor,
+            Packet = packet
+        });
     }
 
     // Work for the actor that runs in order with its packets, so it never runs alongside
     // them. The caller should catch the work's exceptions to log them with its context.
     public void Queue(TClient actor, Func<Task> work)
     {
-        if (!this.CancelWrites.IsCancellationRequested)
-            this.Channels[actor.Partition].Writer.TryWrite(new Message
-            {
-                Actor = actor,
-                Work = work
-            });
+        this.Channels[actor.Partition].Writer.TryWrite(new Message
+        {
+            Actor = actor,
+            Work = work
+        });
     }
 
-    protected async Task DequeueAsync(Channel<Message> channel)
+    protected async Task DequeueAsync(Channel<Message> channel, CancellationToken stoppingToken)
     {
-        while (!this.CancelReads.IsCancellationRequested)
+        while (!stoppingToken.IsCancellationRequested)
         {
-            var msg = await channel.Reader.ReadAsync(this.CancelReads);
+            var msg = await channel.Reader.ReadAsync(stoppingToken);
             if (msg == null)
                 continue;
 
@@ -85,15 +79,6 @@ public class PacketProcessor<TClient> : BackgroundService
                     "Queued message for connection {ConnId} threw", msg.Actor?.ConnId);
             }
         }
-    }
-
-    public new async Task StopAsync(CancellationToken cancellationToken)
-    {
-        this.CancelWrites = new CancellationToken(true);
-        foreach (var channel in this.Channels)
-            await channel.Reader.Completion;
-        this.CancelReads = new CancellationToken(true);
-        await base.StopAsync(cancellationToken);
     }
 
     public uint SelectPartition()
