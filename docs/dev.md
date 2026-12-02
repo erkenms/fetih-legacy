@@ -58,4 +58,4 @@ plays against slot 0's game server.
 ## Client sources
 
 `.local/client/co_5619` and `fo_3105` aren't in git. `./deploy/sources.sh pull` fetches them from
-the private R2 bucket `fetih-sources` (`push` uploads them from the Mac).
+the private R2 bucket `fetih` (`client-base/`; `push` uploads them from the Mac).

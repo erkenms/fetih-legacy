@@ -20,7 +20,7 @@ jobs:
         run: dotnet test Fetih.slnx
 
   # main goes live in full: client, assets and patches built from the sources in R2
-  # (fetih-sources, cached here between runs), then the servers. See docs/deploy.md.
+  # (fetih/client-base, cached here between runs), then the servers. See docs/deploy.md.
   deploy:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.DEPLOY_HOST != ''

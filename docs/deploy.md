@@ -78,9 +78,9 @@ One script, one order, so the servers never run ahead of what they read:
    (or from `/admin/server`).
 
 A push to `main` does the same on GitHub: it fetches the client sources from the private R2
-bucket `fetih-sources` (`./deploy/sources.sh`, cached between runs) and runs `deploy.sh`. It needs
+bucket `fetih` (`client-base/`, `./deploy/sources.sh`, cached between runs) and runs `deploy.sh`. It needs
 secrets `DEPLOY_KEY`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (a key for `fetih-indir` and
-`fetih-sources`) and variables `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`; raise `SOURCES_VERSION` after
+`fetih`) and variables `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`; raise `SOURCES_VERSION` after
 a new `./deploy/sources.sh push`. Without the sources (or with `--code`) it ships code only.
 
 ## Backups
