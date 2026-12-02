@@ -103,6 +103,9 @@ if [[ "$CODE_ONLY" == "false" ]]; then
     export RCLONE_CONFIG_R2_ENDPOINT="${R2_ENDPOINT:-https://c5d0a890b5bb2397e192cef5873bdd90.r2.cloudflarestorage.com}"
     export RCLONE_CONFIG_R2_REGION=auto
     export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+    # R2 keeps versions, and rclone 1.60 (apt) then checks an upload with HEAD ?versionId=,
+    # which R2 answers 501: the upload counts as failed and the whole command runs again
+    export RCLONE_CONFIG_R2_NO_HEAD=true
     BUCKET="${R2_INDIR_BUCKET:-fetih-indir}"
     PATCH="${ROOT}/.local/client/patch"
     IMMUTABLE="Cache-Control: public, max-age=31536000, immutable"

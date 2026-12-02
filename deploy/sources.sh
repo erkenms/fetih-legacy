@@ -20,6 +20,9 @@ export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY"
 export RCLONE_CONFIG_R2_ENDPOINT="${R2_ENDPOINT:-https://c5d0a890b5bb2397e192cef5873bdd90.r2.cloudflarestorage.com}"
 export RCLONE_CONFIG_R2_REGION=auto
 export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+# R2 keeps versions, and rclone 1.60 (apt) then checks an upload with HEAD ?versionId=,
+# which R2 answers 501: the upload counts as failed and the whole command runs again
+export RCLONE_CONFIG_R2_NO_HEAD=true
 BUCKET="r2:${R2_SOURCES:-fetih/client-base}"
 CLIENT="${ROOT}/.local/client"
 NAMES=(co_5619 fo_3105)
