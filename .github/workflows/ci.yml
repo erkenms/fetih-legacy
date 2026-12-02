@@ -42,4 +42,4 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519
-          ./deploy/deploy.sh "root@${DEPLOY_HOST}"
+          ./deploy/deploy.sh --code "root@${DEPLOY_HOST}"

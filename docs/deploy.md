@@ -59,26 +59,27 @@ Copy `deploy/env.example` to `deploy/.env` (gitignored) with `DEPLOY_HOST`, `R2_
 and `R2_SECRET_ACCESS_KEY`, then:
 
 ```bash
-./deploy/deploy.sh        # stages game for 04:00 restart; restarts account & web now
-./deploy/deploy.sh --now  # urgent fix: restarts game immediately too
+./deploy/deploy.sh               # everything; game staged for its 04:00 restart
+./deploy/deploy.sh --now         # urgent fix: restarts game immediately too
+./deploy/deploy.sh --maps all    # also renders map tiles (slow the first time)
+./deploy/deploy.sh --code        # binaries and data only
 ```
 
-Publishes self-contained `linux-x64` binaries for all three servers, `rsync`s them plus
-`data/` to `/opt/fetih/`, and restarts `fetih-account` + `fetih-web`. `fetih-game` picks up
-the staged binary on its daily `04:00` maintenance restart (`systemctl restart fetih-game` via
-cron or systemd timer), or immediately with `--now` (or from `/admin/server`).
+One script, one order, so the servers never run ahead of what they read:
 
-To auto-deploy on push to `main`, set `DEPLOY_KEY` (secret), `DEPLOY_HOST`, and
-`DEPLOY_KNOWN_HOSTS` (variables) in GitHub.
+1. Builds the client, web assets and launcher patches (`tools/build/build.cs all`,
+   incremental, so seconds when nothing changed) and publishes self-contained `linux-x64`
+   binaries for all three servers.
+2. Uploads the client's `ini/` and `map/` to `/opt/fetih/client`, the web assets to
+   `/opt/fetih/assets`, and the patches and `Fetih.exe` to R2 (`fetih-indir`, served as
+   `indir.fetihoyun.com`).
+3. Uploads the binaries and `data/` to `/opt/fetih/`, restarts `fetih-account` and `fetih-web`.
+   `fetih-game` picks up the staged binary on its daily `04:00` restart, or now with `--now`
+   (or from `/admin/server`).
 
-## Client & patches (`indir.fetihoyun.com`)
-
-```bash
-./deploy/publish-client.sh
-```
-
-Builds client, web assets, and patches locally using `deploy/.env`, syncs maps + web assets to
-the VPS, and uploads patches + `Fetih.exe` to R2 (`fetih-indir`).
+Without the client sources (`.local/client/co_5619`, `fo_3105`) it ships code only. That is
+what a push to `main` does on GitHub (`--code`), with `DEPLOY_KEY` (secret), `DEPLOY_HOST` and
+`DEPLOY_KNOWN_HOSTS` (variables) set; client and asset changes need a local run.
 
 ## Backups
 
