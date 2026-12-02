@@ -4,7 +4,7 @@ using Fetih.Patch;
 // Publishes src/Fetih.Launcher for Windows with launcher.json and the old Play art baked in.
 // Returns the files the client build adds: Fetih.exe and launcher.json.
 static class LauncherBuild {
-    public static Dictionary<string, byte[]>? Run(string repoRoot, string artDir, string? url, string? patchUrl) {
+    public static Dictionary<string, byte[]>? Run(string repoRoot, string artDir, string? url, string? patchUrl, string? channel = null) {
         if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")) {
             Console.Error.WriteLine($"The site's address is required for the launcher: pass --url https://<domain> or set FETIH_URL (got '{url}')");
             return null;
@@ -20,7 +20,7 @@ static class LauncherBuild {
 
         var work = Path.Combine(repoRoot, "src", "Fetih.Launcher", "obj", "build");
         Directory.CreateDirectory(work);
-        var settings = new LauncherSettings { Url = url.TrimEnd('/'), Patch = patchUrl.TrimEnd('/') }.ToJson();
+        var settings = new LauncherSettings { Url = url.TrimEnd('/'), Patch = patchUrl.TrimEnd('/'), Channel = channel }.ToJson();
         var settingsPath = Path.Combine(work, LauncherSettings.FileName);
         File.WriteAllBytes(settingsPath, settings);
 

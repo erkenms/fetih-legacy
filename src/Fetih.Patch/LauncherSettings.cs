@@ -15,6 +15,11 @@ public sealed record LauncherSettings
     [JsonPropertyName("patch")]
     public required string Patch { get; init; }
 
+    // Unset for the live game; "dev" for the Mac's test servers, which installs beside it
+    [JsonPropertyName("channel")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Channel { get; init; }
+
     public Uri PatchBase => new($"{this.Patch.TrimEnd('/')}/");
 
     public static LauncherSettings Parse(ReadOnlySpan<byte> utf8Json) =>

@@ -47,6 +47,8 @@ public class WebConfiguration
         public string? AssetsDirectory { get; set; }
         public string? ClientDirectory { get; set; }
         public string? KeysDirectory { get; set; }
+        // The dev client's launcher patches, served at /patch (./dev on the Mac; unset live)
+        public string? PatchDirectory { get; set; }
 
         public static string? Resolve(string? path) =>
             string.IsNullOrEmpty(path) ? null : Path.GetFullPath(path, AppContext.BaseDirectory);

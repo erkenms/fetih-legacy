@@ -141,6 +141,20 @@ if (assets != null)
     });
 }
 
+string? patches = WebConfiguration.PathsSection.Resolve(config.Paths.PatchDirectory);
+if (patches != null)
+{
+    Directory.CreateDirectory(patches);
+    // Objects are named by their hash, without an extension
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(patches),
+        RequestPath = "/patch",
+        ServeUnknownFileTypes = true,
+        DefaultContentType = "application/octet-stream",
+    });
+}
+
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();

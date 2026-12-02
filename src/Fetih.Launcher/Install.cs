@@ -3,14 +3,24 @@ using Microsoft.Win32;
 
 namespace Fetih.Launcher;
 
-// %LOCALAPPDATA%\Programs\Fetih, shortcuts and an uninstall entry under HKCU; no admin
+// %LOCALAPPDATA%\Programs\Fetih, shortcuts and an uninstall entry under HKCU; no admin. A
+// channel (launcher.json "channel") installs beside it as "Fetih Dev", with its own folder,
+// shortcuts, uninstall entry and single-launcher lock.
 static class Install
 {
-    public const string Name = "Fetih Online";
-    const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Fetih";
+    public static string? Channel { get; set; }
+
+    static string Suffix => string.IsNullOrEmpty(Channel) ? "" : " " + char.ToUpperInvariant(Channel[0]) + Channel[1..];
+
+    public static string Name => string.IsNullOrEmpty(Channel) ? "Fetih Online" : "Fetih" + Suffix;
+
+    // The window class and the mutex
+    public static string Id => "FetihLauncher" + Suffix.Trim();
+
+    static string UninstallKey => @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Fetih" + Suffix;
 
     public static string Folder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Fetih");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Fetih" + Suffix);
 
     public static string Exe => Path.Combine(Folder, "Fetih.exe");
 

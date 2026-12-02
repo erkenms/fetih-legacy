@@ -9,6 +9,15 @@ using static Fetih.Launcher.Native;
 // Fetih.exe [--after <pid>] [--repair] | --uninstall
 var self = Environment.ProcessPath!;
 var root = Path.GetDirectoryName(self)!;
+var embedded = Art.Bytes(LauncherSettings.FileName);
+try
+{
+    Install.Channel = embedded != null ? LauncherSettings.Parse(embedded).Channel : null;
+}
+catch (JsonException)
+{
+    // An unreadable baked-in launcher.json fails later with its own message
+}
 
 try
 {
@@ -21,7 +30,7 @@ try
     // One launcher per user. Two at once fight over Fetih.exe and the game files, and players
     // click again when nothing seems to happen. After a self-update (--after) the new one waits
     // for the old one to close; any other start brings the open one forward.
-    using var single = new Mutex(false, @"Local\FetihLauncher");
+    using var single = new Mutex(false, @"Local\" + Install.Id);
     int? previous = args is ["--after", var afterText, ..] && int.TryParse(afterText, out var parsedPid) ? parsedPid : null;
     if (previous != null)
         args = args[2..];
@@ -36,7 +45,7 @@ try
     }
     if (!owned)
     {
-        var open = FindWindow("FetihLauncher", null);
+        var open = FindWindow(Install.Id, null);
         if (open != 0)
         {
             if (IsIconic(open) != 0)
@@ -60,8 +69,6 @@ try
                 // Already gone or inaccessible
             }
         }
-
-        var embedded = Art.Bytes(LauncherSettings.FileName);
 
         // First start, from wherever the browser saved it
         if (!Install.IsInstalledCopy(self))

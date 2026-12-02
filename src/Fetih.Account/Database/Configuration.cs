@@ -14,6 +14,8 @@ public class ServerConfiguration
     public class RealmConfiguration
     {
         public string Name { get; set; } = "Altay";
+        // Another name the client may send for this realm (a dev server list's "Mihenk-1")
+        public string ClientName { get; set; }
         public string GameIPAddress { get; set; }
         public uint? GamePort { get; set; }
         public string RpcIPAddress { get; set; }

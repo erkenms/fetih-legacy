@@ -33,7 +33,7 @@ static class ClientBuild {
         return 0;
     }
 
-    public static int Run(string clientInputsDir, string dataDir, string source, string turkishClient, string output, string? accountIp, IReadOnlyDictionary<string, byte[]> generated) {
+    public static int Run(string clientInputsDir, string dataDir, string source, string turkishClient, string output, string? accountIp, IReadOnlyDictionary<string, byte[]> generated, string? channel = null) {
         if (string.IsNullOrWhiteSpace(accountIp))
             return Fail("Account server IP is required: pass --ip <ipv4> or set FETIH_ACCOUNT_IP");
         if (!IPAddress.TryParse(accountIp, out var parsedIp) || parsedIp.AddressFamily != AddressFamily.InterNetwork || accountIp.Length > 15)
@@ -125,7 +125,7 @@ static class ClientBuild {
             Directory.CreateDirectory(Path.Combine(output, key));
 
         var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip };
-        var serverListPath = Path.Combine(clientInputsDir, "servers.json");
+        var serverListPath = Path.Combine(clientInputsDir, channel == null ? "servers.json" : $"servers.{channel}.json");
         var servers = JsonSerializer.Deserialize<ServerList>(File.ReadAllText(serverListPath), jsonOptions)
             ?? throw new InvalidOperationException($"Invalid {serverListPath}");
         if (servers.Realms.Count == 0)

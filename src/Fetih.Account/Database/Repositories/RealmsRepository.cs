@@ -39,5 +39,9 @@ public static class RealmsRepository
             var task = realm.Rpc.ConnectAsync(
                 realm.RpcIPAddress, (int)realm.RpcPort, "Account Server");
         }
+
+        if (!string.IsNullOrWhiteSpace(realmOverride?.ClientName) &&
+            Kernel.Realms.TryGetValue(realmOverride.Name, out var named))
+            Kernel.Realms.TryAdd(realmOverride.ClientName, named);
     }
 }

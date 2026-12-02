@@ -9,7 +9,7 @@ set -euo pipefail
 # a worktree the first free slot 1-5 (ports + 100 × slot, mihenk-<slot>.fetihoyun.com, its own
 # databases copied from the main checkout's, the main checkout's client and assets).
 # The tunnel (./dev tunnel-setup, once) runs with slot 0 and serves every slot.
-# Usage: ./dev up|down|restart [service]|status|logs <account|game|web|tunnel>|db|accounts|password|tunnel-setup
+# Usage: ./dev up|down|restart [service]|status|logs <service>|db|accounts|password|client|clean [slot]|tunnel-setup
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MAIN="$(dirname "$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir)")"
@@ -22,6 +22,7 @@ mkdir -p "${DEV}/logs" "$DB"
 [[ -f "${MAIN}/deploy/.env" ]] && set -a && source "${MAIN}/deploy/.env" && set +a
 
 host() { [[ "$1" == 0 ]] && echo "mihenk.${DOMAIN}" || echo "mihenk-$1.${DOMAIN}"; }
+realm() { [[ "$1" == 0 ]] && echo Mihenk || echo "Mihenk-$1"; }
 
 # The slot this checkout has, or the first one no other worktree holds
 slot() {
@@ -51,7 +52,9 @@ project() {
   case "$1" in account) echo Fetih.Account ;; game) echo Fetih.Game ;; web) echo Fetih.Web ;; esac
 }
 
-running() { [[ -f "${DEV}/$1.pid" ]] && kill -0 "$(cat "${DEV}/$1.pid")" 2>/dev/null; }
+# Each service runs in its own process group; the group outlives its first process (dotnet watch
+# hands over to the dotnet-watch it starts), so it's the group that is checked and stopped
+running() { [[ -f "${DEV}/$1.pid" ]] && kill -0 -- -"$(cat "${DEV}/$1.pid")" 2>/dev/null; }
 
 password() {
   local file="${MAIN}/.local/dev/password"
@@ -62,7 +65,17 @@ password() {
 
 # A worktree's ports, the main checkout's client and assets, its own databases
 slot_env() {
-  [[ "$SLOT" == 0 ]] && return
+  # The dev client's server list names each slot (client/servers.dev.json); its account server
+  # sends the game client to this slot's game server on the Mac, as the Windows VM sees it
+  export FETIH_ACCOUNT_Realm__ClientName="$(realm "$SLOT")"
+  export FETIH_ACCOUNT_Realm__GameIPAddress="${DEV_GAME_IP:-172.16.60.1}"
+  export FETIH_ACCOUNT_Realm__GamePort=$((5816 + OFF))
+  export FETIH_ACCOUNT_Realm__RpcIPAddress=127.0.0.1
+  export FETIH_ACCOUNT_Realm__RpcPort=$((5817 + OFF))
+  if [[ "$SLOT" == 0 ]]; then
+    export FETIH_WEB_Paths__PatchDirectory="${MAIN}/.local/dev-client/patch"
+    return
+  fi
   export FETIH_ACCOUNT_Network__Port=$((9960 + OFF))
   export FETIH_GAME_GameNetwork__Port=$((5816 + OFF))
   export FETIH_GAME_RpcNetwork__Port=$((5817 + OFF))
@@ -123,7 +136,7 @@ up() {
 down() {
   local s
   for s in ${1:-account game web tunnel}; do
-    if running "$s"; then kill -- -"$(cat "${DEV}/$s.pid")" 2>/dev/null || true; fi
+    if [[ -f "${DEV}/$s.pid" ]]; then kill -- -"$(cat "${DEV}/$s.pid")" 2>/dev/null || true; fi
     rm -f "${DEV}/$s.pid"
   done
 }
@@ -133,7 +146,7 @@ status() {
   for s in $(services); do
     printf '%-8s %s\n' "$s" "$(running "$s" && echo "up (./dev logs $s)" || echo down)"
   done
-  echo "Slot ${SLOT}: http://127.0.0.1:${WEB_PORT}, https://$(host "$SLOT")"
+  echo "Slot ${SLOT}: http://127.0.0.1:${WEB_PORT}, https://$(host "$SLOT"), $(realm "$SLOT") in the dev client"
   echo "Password (every account, after ./dev db): $(password)"
 }
 
@@ -198,6 +211,50 @@ tunnel_setup() {
   echo "Put Cloudflare Access on them (docs/dev.md), then ./dev restart in the main checkout."
 }
 
+# The dev client: its Server.dat lists Mihenk and Mihenk-1 to -5 (client/servers.dev.json) at
+# the Mac as the Windows VM sees it, and its launcher installs as "Fetih Dev" beside the live
+# game, patching from slot 0's https://mihenk.fetihoyun.com/patch
+client() {
+  local out="${MAIN}/.local/dev-client"
+  local src=(--base "${MAIN}/.local/client/co_5619" --art "${MAIN}/.local/client/fo_3105")
+  cd "$ROOT"
+  dotnet run tools/build/build.cs client "${src[@]}" --channel dev --ip "${DEV_GAME_IP:-172.16.60.1}" \
+    --url "https://$(host 0)" --patch-url "https://$(host 0)/patch" --out "${out}/fetih"
+  dotnet run tools/build/build.cs patch "${src[@]}" --out "${out}/fetih" --patch "${out}/patch"
+  echo "Install once on Windows: ${out}/patch/download/Fetih.exe (or https://$(host 0)/patch/download/Fetih.exe)"
+}
+
+# A slot down completely: its servers stop; a worktree's databases and logs go, then the
+# worktree and its branch as far as git agrees (nothing uncommitted, the branch merged)
+clean() {
+  local target="${1:-$SLOT}" path="" line p branch
+  if [[ "$target" == 0 ]]; then
+    path="$MAIN"
+  else
+    while read -r line; do
+      p="${line#worktree }"
+      [[ "$line" == worktree\ * && -f "${p}/.local/dev/slot" && "$(cat "${p}/.local/dev/slot")" == "$target" ]] && path="$p"
+    done < <(git -C "$MAIN" worktree list --porcelain)
+  fi
+  [[ -n "$path" ]] || { echo "No checkout holds slot ${target}"; return 1; }
+  for p in "${path}"/.local/dev/*.pid; do
+    [[ -f "$p" ]] && { kill -- -"$(cat "$p")" 2>/dev/null || true; rm -f "$p"; }
+  done
+  echo "Slot ${target} stopped (${path})"
+  [[ "$path" == "$MAIN" ]] && return
+  rm -rf "${path}/.local/db" "${path}/.local/dev"
+  branch="$(git -C "$path" branch --show-current)"
+  if git -C "$MAIN" worktree remove "$path"; then
+    echo "Worktree removed"
+    if [[ -n "$branch" ]]; then
+      git -C "$MAIN" branch -d "$branch" > /dev/null 2>&1 && echo "Branch ${branch} deleted" ||
+        echo "Branch ${branch} kept: not merged into $(git -C "$MAIN" branch --show-current)"
+    fi
+  else
+    echo "Worktree kept: it has uncommitted changes"
+  fi
+}
+
 case "${1:-status}" in
   up) up ;;
   down) down ;;
@@ -208,5 +265,7 @@ case "${1:-status}" in
   accounts) accounts ;;
   password) password; echo ;;
   tunnel-setup) tunnel_setup ;;
-  *) echo "Usage: ./dev up|down|restart|status|logs <service>|db|accounts|password|tunnel-setup"; exit 2 ;;
+  client) client ;;
+  clean) clean "${2:-}" ;;
+  *) echo "Usage: ./dev up|down|restart [service]|status|logs <service>|db|accounts|password|client|clean [slot]|tunnel-setup"; exit 2 ;;
 esac

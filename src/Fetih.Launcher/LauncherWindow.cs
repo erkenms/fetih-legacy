@@ -73,7 +73,7 @@ sealed unsafe class LauncherWindow
     int Loop()
     {
         var instance = GetModuleHandle(0);
-        fixed (char* className = "FetihLauncher")
+        fixed (char* className = Install.Id)
         {
             var wc = new WNDCLASSEXW
             {
@@ -90,7 +90,7 @@ sealed unsafe class LauncherWindow
         this.LoadArt();
         var x = (GetSystemMetrics(SM_CXSCREEN) - _width) / 2;
         var y = (GetSystemMetrics(SM_CYSCREEN) - _height) / 2;
-        _hwnd = CreateWindowEx(WS_EX_APPWINDOW, "FetihLauncher", Install.Name, WS_POPUP | WS_MINIMIZEBOX | WS_SYSMENU,
+        _hwnd = CreateWindowEx(WS_EX_APPWINDOW, Install.Id, Install.Name, WS_POPUP | WS_MINIMIZEBOX | WS_SYSMENU,
             x, y, _width, _height, 0, 0, instance, 0);
         if (_region != 0)
             SetWindowRgn(_hwnd, _region, 0);
