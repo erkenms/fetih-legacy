@@ -163,8 +163,12 @@ app.MapGet("/look/player.png", async (uint mesh, uint? hair, uint? armor, byte? 
         garment ?? 0, right ?? 0, left ?? 0, leftColor ?? 0, dir ?? PlayerLook.DefaultDirection), ct);
     if (png == null)
         return Results.NotFound();
-    http.Response.Headers.CacheControl = "public, max-age=86400";
-    return Results.File(png, "image/png");
+    // Not stored by Cloudflare, and checked by the browser on each use: the same gear draws
+    // differently once the drawing or the client's files change. The ETag makes the check a 304.
+    var etag = new Microsoft.Net.Http.Headers.EntityTagHeaderValue(
+        '"' + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(png), 0, 8) + '"');
+    http.Response.Headers.CacheControl = "private, no-cache";
+    return Results.File(png, "image/png", entityTag: etag);
 }).AllowAnonymous();
 
 app.MapRazorPages();
