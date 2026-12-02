@@ -21,7 +21,7 @@
 
   <!-- Player looks, drawn as the asset build draws them -->
   <ItemGroup>
-    <Compile Include="..\..\tools\build\assets\lib\Wdf.cs;..\..\tools\build\assets\lib\ClientFiles.cs;..\..\tools\build\assets\lib\C3.cs;..\..\tools\build\assets\lib\Dds.cs;..\..\tools\build\assets\lib\Png.cs;..\..\tools\build\assets\Looks\Raster.cs;..\..\tools\build\assets\Looks\PlayerLook.cs" LinkBase="AssetLib" />
+    <Compile Include="..\..\tools\build\assets\lib\Wdf.cs;..\..\tools\build\assets\lib\ClientFiles.cs;..\..\tools\build\assets\lib\C3.cs;..\..\tools\build\assets\lib\C3Wdb.cs;..\..\tools\build\assets\lib\Dds.cs;..\..\tools\build\assets\lib\Png.cs;..\..\tools\build\assets\Looks\Raster.cs;..\..\tools\build\assets\Looks\PlayerLook.cs" LinkBase="AssetLib" />
   </ItemGroup>
 
   <ItemGroup>

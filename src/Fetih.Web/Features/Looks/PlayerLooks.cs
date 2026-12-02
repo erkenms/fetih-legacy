@@ -6,11 +6,15 @@ using Fetih.Game.Items;
 using Fetih.Web.Features.Characters;
 
 // A player's look as a picture, drawn by the asset build's PlayerLook from assets/players/.
-// The URL names the whole look, so a picture is cached by it. Every picture is the same frame,
+// The URL names the whole look, so a picture is cached by it. It is an animated PNG of the
+// standing motion, as the client's equipment page loops it. Every picture is the same frame,
 // the role standing on its bottom middle at one model unit to a pixel; what sticks out is cut.
 public sealed class PlayerLooks : IDisposable
 {
-    private const int CacheLimit = 500;
+    private const int CacheLimit = 200;
+    // The client's frame time for standing (C3DRoleDataX::GetActionTimeInterval: actions
+    // 100-103 66 ms, others 33), which the equipment page loops its figure at
+    private const int FrameTime = 66;
     public const int Width = 104, Height = 196, Feet = 6;
 
     private readonly string? root;
@@ -73,9 +77,9 @@ public sealed class PlayerLooks : IDisposable
         {
             if (this.cache.TryGetValue(key, out cached))
                 return cached;
-            var drawn = looks.Draw(new PlayerLook.Gear(gear.Mesh, gear.Hair, gear.Armor, gear.ArmorColor,
+            var frames = looks.Animate(new PlayerLook.Gear(gear.Mesh, gear.Hair, gear.Armor, gear.ArmorColor,
                 gear.Head, gear.HeadColor, gear.Garment, gear.Right, gear.Left, gear.LeftColor), gear.Direction);
-            var png = drawn is { } d ? Images.Png(Frame(d.Image, d.X, d.Y)) : null;
+            var png = frames.Count > 0 ? Images.Apng(frames.Select(d => Frame(d.Image, d.X, d.Y)).ToList(), FrameTime) : null;
             if (this.cache.Count >= CacheLimit)
                 this.cache.Clear();
             this.cache[key] = png;

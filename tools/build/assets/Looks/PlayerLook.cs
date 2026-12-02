@@ -15,12 +15,13 @@ using System.Numerics;
 // look * 1000000 + 119000 + hair.
 // Weapons: weapon.ini by type % 1000000 on v_r_weapon and v_l_weapon.
 // Motion: 3dmotion.ini look (4 digits), stance (C3DRole::GetWeaponActionData), action 100.
-sealed class PlayerLook(Func<string, byte[]?> read)
+sealed class PlayerLook
 {
     // Facing the viewer: the equipment page's figure (Mac 1133 CDlgSubWeapon::OnOpenWindow
     // SetDir(7), drawn by ShowDummy at -45 * (direction + 1) degrees, so not turned at all)
     public const int DefaultDirection = 7;
     private const int Margin = 4;
+    private const ulong Stand = 100;
     private const float Oblique = -30;
 
     public sealed record Gear(uint Mesh, uint Hair, uint Armor, int ArmorColor, uint Helmet, int HelmetColor,
@@ -29,17 +30,35 @@ sealed class PlayerLook(Func<string, byte[]?> read)
     // A part of an armor.ini, armet.ini or weapon.ini section, by the section's key
     private sealed record Part(ulong Key, string Mesh, string Texture);
 
-    private readonly Lazy<Dictionary<ulong, List<Part>>> armor = new(() => PartsIni(read, "ini/armor.ini"));
-    private readonly Lazy<Dictionary<ulong, List<Part>>> armet = new(() => PartsIni(read, "ini/armet.ini"));
-    private readonly Lazy<Dictionary<ulong, List<Part>>> weapon = new(() => PartsIni(read, "ini/weapon.ini"));
-    private readonly Lazy<Dictionary<ulong, string>> objects = new(() => Table(read, "ini/3dobj.ini"));
-    private readonly Lazy<Dictionary<ulong, string>> textures = new(() => Table(read, "ini/3dtexture.ini"));
-    private readonly Lazy<Dictionary<ulong, string>> motions = new(() => Table(read, "ini/3dmotion.ini"));
-    private readonly Lazy<Dictionary<ulong, Dictionary<int, string>>> dyes = new(() => Dyes(read));
+    private readonly Func<string, byte[]?> read;
+    private readonly Lazy<Dictionary<ulong, List<Part>>> armor, armet, weapon;
+    private readonly Lazy<Dictionary<ulong, string>> objects, textures, motions;
+    private readonly Lazy<Dictionary<ulong, Dictionary<int, string>>> dyes;
+
+    // Each list from ini/c3.wdb first, as the client reads it, else the loose ini
+    public PlayerLook(Func<string, byte[]?> read)
+    {
+        this.read = read;
+        var wdb = new Lazy<C3Wdb?>(() => C3Wdb.Read(read("ini/c3.wdb")));
+        Lazy<Dictionary<ulong, List<Part>>> Parts(string name) => new(() =>
+            wdb.Value?.Parts($"ini/{name}.dbc") is { } packed
+                ? packed.ToDictionary(p => p.Key, p => p.Value.Select(x => new Part(p.Key, x.Mesh, x.Texture)).ToList())
+                : PartsIni(read, $"ini/{name}.ini"));
+        Lazy<Dictionary<ulong, string>> Paths(string name) => new(() =>
+            wdb.Value?.Table($"ini/{name}.dbc") ?? Table(read, $"ini/{name}.ini"));
+        armor = Parts("armor");
+        armet = Parts("armet");
+        weapon = Parts("weapon");
+        objects = Paths("3DObj");
+        textures = Paths("3DTexture");
+        motions = Paths("3dmotion");
+        dyes = new(() => Dyes(read));
+    }
 
     // Every file a look can use, for the asset build's copy
     public IEnumerable<string> Files()
     {
+        yield return "ini/c3.wdb";
         yield return "ini/armor.ini";
         yield return "ini/armet.ini";
         yield return "ini/weapon.ini";
@@ -65,41 +84,68 @@ sealed class PlayerLook(Func<string, byte[]?> read)
                             yield return dyed;
             }
         foreach (var (key, path) in motions.Value)
-            if (key / 1000000 is >= 1 and <= 4 && key % 1000 == 100)
+            if (key / 10000000 is >= 1 and <= 4 && key % 10000 == Stand || key / 1000000 is >= 1 and <= 4 && key % 1000 == Stand)
                 yield return path;
     }
 
-    // The picture and the pixel the role stands on
-    public (Rgba Image, int X, int Y)? Draw(Gear gear, int direction = DefaultDirection)
+    // A mesh to draw, or a dummy (v_armet, v_r_weapon...) that parts hang on, with its motion
+    private sealed record Piece(C3Mesh Mesh, C3Motion? Motion, Rgba? Texture, string? On, bool Dummy);
+
+    // The picture and the pixel the role stands on, in one frame of its standing motion
+    public (Rgba Image, int X, int Y)? Draw(Gear gear, int direction = DefaultDirection, int frame = 0)
     {
+        var pieces = Pieces(gear);
+        return pieces.Count == 0 ? null : Pictures(pieces, direction, [frame]).FirstOrDefault();
+    }
+
+    // Every frame of the standing motion, all the same size, as the equipment page loops it
+    public List<(Rgba Image, int X, int Y)> Animate(Gear gear, int direction = DefaultDirection)
+    {
+        var pieces = Pieces(gear);
+        var frames = Math.Max(1, pieces.Where(p => p.On == null).Select(p => p.Motion?.Frames ?? 1).DefaultIfEmpty(1).Max());
+        return pieces.Count == 0 ? [] : Pictures(pieces, direction, Enumerable.Range(0, frames).ToList());
+    }
+
+    private List<(Rgba Image, int X, int Y)> Pictures(List<Piece> pieces, int direction, List<int> frames)
+    {
+        var view = Matrix4x4.CreateRotationZ(-MathF.PI / 4 * (direction + 1)) * Matrix4x4.CreateRotationX(Oblique * MathF.PI / 180);
+        var posed = frames.Select(f => Triangles(pieces, f, view)).ToList();
+        var points = posed.SelectMany(t => t).SelectMany(t => new[] { t.A.Screen, t.B.Screen, t.C.Screen }).ToList();
+        if (points.Count == 0)
+            return [];
+        int left = (int)MathF.Floor(points.Min(p => p.X)) - Margin, top = (int)MathF.Floor(points.Min(p => p.Y)) - Margin;
+        int width = (int)MathF.Ceiling(points.Max(p => p.X)) + Margin - left, height = (int)MathF.Ceiling(points.Max(p => p.Y)) + Margin - top;
+        if (width > 1024 || height > 1024)
+            return [];
+        var shift = new Vector3(-left, -top, 0);
+        return posed.Select(triangles => (Raster.Draw(triangles.Select(t => t with
+        {
+            A = t.A with { Screen = t.A.Screen + shift },
+            B = t.B with { Screen = t.B.Screen + shift },
+            C = t.C with { Screen = t.C.Screen + shift },
+        }).ToList(), width, height), -left, -top)).ToList();
+    }
+
+    private List<Piece> Pieces(Gear gear)
+    {
+        var pieces = new List<Piece>();
         var look = gear.Mesh % 10 is >= 1 and <= 4 ? gear.Mesh % 10UL : 3;
         var body = gear.Garment != 0 ? gear.Garment : gear.Armor;
         var bodyParts = armor.Value.GetValueOrDefault(look * 1000000 + body % 1000000 / 10 * 10)
             ?? armor.Value.GetValueOrDefault(look * 1000000);
         if (bodyParts == null)
-            return null;
-        var motionPath = motions.Value.GetValueOrDefault(look * 1000000 + Stance(gear.RightWeapon, gear.LeftWeapon) * 1000 + 100)
-            ?? motions.Value.GetValueOrDefault(look * 1000000 + 100);
+            return pieces;
+        var motionPath = Motion(look, Stance(gear.RightWeapon, gear.LeftWeapon), Stand) ?? Motion(look, 0, Stand);
         var motion = motionPath != null ? C3(motionPath) : null;
-
-        var view = Matrix4x4.CreateRotationZ(-MathF.PI / 4 * (direction + 1)) * Matrix4x4.CreateRotationX(Oblique * MathF.PI / 180);
-        var triangles = new List<Raster.Triangle>();
-        var dummies = new Dictionary<string, Matrix4x4>(StringComparer.OrdinalIgnoreCase);
         foreach (var part in bodyParts)
         {
-            var color = gear.Garment != 0 ? 0 : gear.ArmorColor;
-            if (C3(Mesh(part.Mesh)) is not { } file || Picture(part, color) is not { } texture)
+            if (C3(Mesh(part.Mesh)) is not { } file || Picture(part, gear.Garment != 0 ? 0 : gear.ArmorColor) is not { } texture)
                 continue;
             for (var m = 0; m < file.Meshes.Count; m++)
             {
                 var mesh = file.Meshes[m];
-                var pose = motion?.Motions.ElementAtOrDefault(m) ?? file.Motions.ElementAtOrDefault(m);
-                if (mesh.Name.StartsWith("v_", StringComparison.OrdinalIgnoreCase) && !mesh.Name.Equals("v_body", StringComparison.OrdinalIgnoreCase))
-                {
-                    dummies.TryAdd(mesh.Name, mesh.Initial * Bone(pose, 0));
-                    continue;
-                }
-                Add(triangles, mesh, pose, Matrix4x4.Identity, texture, view);
+                var dummy = mesh.Name.StartsWith("v_", StringComparison.OrdinalIgnoreCase) && !mesh.Name.Equals("v_body", StringComparison.OrdinalIgnoreCase);
+                pieces.Add(new Piece(mesh, motion?.Motions.ElementAtOrDefault(m) ?? file.Motions.ElementAtOrDefault(m), texture, null, dummy));
             }
         }
 
@@ -111,28 +157,46 @@ sealed class PlayerLook(Func<string, byte[]?> read)
             headParts = armet.Value.GetValueOrDefault(look * 1000000 + 119000 + gear.Hair % 1000);
             headColor = 0;
         }
-        Attach(triangles, headParts, headColor, dummies.GetValueOrDefault("v_armet", Matrix4x4.Identity), view);
+        Attach(pieces, headParts, headColor, "v_armet");
         if (gear.RightWeapon != 0)
-            Attach(triangles, weapon.Value.GetValueOrDefault(gear.RightWeapon % 1000000), 0, dummies.GetValueOrDefault("v_r_weapon", Matrix4x4.Identity), view);
+            Attach(pieces, weapon.Value.GetValueOrDefault(gear.RightWeapon % 1000000), 0, "v_r_weapon");
         if (gear.LeftWeapon != 0)
-            Attach(triangles, weapon.Value.GetValueOrDefault(gear.LeftWeapon % 1000000), gear.LeftColor, dummies.GetValueOrDefault("v_l_weapon", Matrix4x4.Identity), view);
-
-        if (triangles.Count == 0)
-            return null;
-        var points = triangles.SelectMany(t => new[] { t.A.Screen, t.B.Screen, t.C.Screen }).ToList();
-        int left = (int)MathF.Floor(points.Min(p => p.X)) - Margin, top = (int)MathF.Floor(points.Min(p => p.Y)) - Margin;
-        int width = (int)MathF.Ceiling(points.Max(p => p.X)) + Margin - left, height = (int)MathF.Ceiling(points.Max(p => p.Y)) + Margin - top;
-        if (width > 1024 || height > 1024)
-            return null;
-        var shift = new Vector3(-left, -top, 0);
-        var moved = triangles.Select(t => t with
-        {
-            A = t.A with { Screen = t.A.Screen + shift },
-            B = t.B with { Screen = t.B.Screen + shift },
-            C = t.C with { Screen = t.C.Screen + shift },
-        }).ToList();
-        return (Raster.Draw(moved, width, height), -left, -top);
+            Attach(pieces, weapon.Value.GetValueOrDefault(gear.LeftWeapon % 1000000), gear.LeftColor, "v_l_weapon");
+        return pieces;
     }
+
+    private void Attach(List<Piece> pieces, List<Part>? parts, int color, string dummy)
+    {
+        foreach (var part in parts ?? [])
+        {
+            if (C3(Mesh(part.Mesh)) is not { } file || Picture(part, color) is not { } texture)
+                continue;
+            for (var m = 0; m < file.Meshes.Count; m++)
+                pieces.Add(new Piece(file.Meshes[m], file.Motions.ElementAtOrDefault(m) ?? file.Motions.FirstOrDefault(), texture, dummy, false));
+        }
+    }
+
+    // A part's motion runs on the same frame number as the body's, wrapped to its length
+    private static Matrix4x4[]? PoseAt(C3Motion? motion, int frame) =>
+        motion?.PoseAt(motion.Frames > 0 ? frame % motion.Frames : 0);
+
+    private static List<Raster.Triangle> Triangles(List<Piece> pieces, int frame, Matrix4x4 view)
+    {
+        var dummies = new Dictionary<string, Matrix4x4>(StringComparer.OrdinalIgnoreCase);
+        foreach (var piece in pieces.Where(p => p.Dummy))
+            dummies.TryAdd(piece.Mesh.Name, piece.Mesh.Initial * Bone(PoseAt(piece.Motion, frame), 0));
+        var triangles = new List<Raster.Triangle>();
+        foreach (var piece in pieces.Where(p => !p.Dummy && p.Texture != null))
+            Add(triangles, piece.Mesh, PoseAt(piece.Motion, frame),
+                piece.On != null ? dummies.GetValueOrDefault(piece.On, Matrix4x4.Identity) : Matrix4x4.Identity, piece.Texture!, view);
+        return triangles;
+    }
+
+    // c3.wdb keys a motion look * 10^7 + stance * 10^4 + action, 3dmotion.ini look * 10^6 +
+    // stance * 1000 + action
+    private string? Motion(ulong look, ulong stance, ulong action) =>
+        motions.Value.GetValueOrDefault(look * 10000000 + stance * 10000 + action)
+        ?? motions.Value.GetValueOrDefault(look * 1000000 + stance * 1000 + action);
 
     // The 3-digit stance of the body motion: 000 bare hands, the weapon's type, 6xx two
     // one-handed weapons, 7xx a weapon and a shield (C3DRole::GetWeaponActionData)
@@ -158,26 +222,15 @@ sealed class PlayerLook(Func<string, byte[]?> read)
         return r / 1000 == 370 ? 370UL : 0UL;
     }
 
-    private void Attach(List<Raster.Triangle> triangles, List<Part>? parts, int color, Matrix4x4 dummy, Matrix4x4 view)
-    {
-        foreach (var part in parts ?? [])
-        {
-            if (C3(Mesh(part.Mesh)) is not { } file || Picture(part, color) is not { } texture)
-                continue;
-            for (var m = 0; m < file.Meshes.Count; m++)
-                Add(triangles, file.Meshes[m], file.Motions.ElementAtOrDefault(m) ?? file.Motions.FirstOrDefault(), dummy, texture, view);
-        }
-    }
-
-    private static void Add(List<Raster.Triangle> triangles, C3Mesh mesh, C3Motion? motion, Matrix4x4 parent, Rgba texture, Matrix4x4 view)
+    private static void Add(List<Raster.Triangle> triangles, C3Mesh mesh, Matrix4x4[]? pose, Matrix4x4 parent, Rgba texture, Matrix4x4 view)
     {
         var screen = new Vector3[mesh.Vertices.Length];
         for (var i = 0; i < screen.Length; i++)
         {
             var v = mesh.Vertices[i];
-            var skinned = Vector3.Transform(v.Position, mesh.Initial * Bone(motion, v.Bone0)) * v.Weight0;
+            var skinned = Vector3.Transform(v.Position, mesh.Initial * Bone(pose, v.Bone0)) * v.Weight0;
             if (v.Weight1 > 0)
-                skinned += Vector3.Transform(v.Position, mesh.Initial * Bone(motion, v.Bone1)) * v.Weight1;
+                skinned += Vector3.Transform(v.Position, mesh.Initial * Bone(pose, v.Bone1)) * v.Weight1;
             var p = Vector3.Transform(Vector3.Transform(skinned, parent), view);
             screen[i] = new Vector3(p.X, p.Z, -p.Y);
         }
@@ -190,8 +243,8 @@ sealed class PlayerLook(Func<string, byte[]?> read)
         }
     }
 
-    private static Matrix4x4 Bone(C3Motion? motion, int bone) =>
-        motion != null && bone >= 0 && bone < motion.Pose.Length ? motion.Pose[bone] : Matrix4x4.Identity;
+    private static Matrix4x4 Bone(Matrix4x4[]? pose, int bone) =>
+        pose != null && bone >= 0 && bone < pose.Length ? pose[bone] : Matrix4x4.Identity;
 
     private string? Mesh(string key) => ulong.TryParse(key, out var k) ? objects.Value.GetValueOrDefault(k) : null;
     private string? Texture(string key) => ulong.TryParse(key, out var k) ? textures.Value.GetValueOrDefault(k) : null;

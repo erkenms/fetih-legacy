@@ -57,6 +57,7 @@
 #:include assets/lib/Output.cs
 #:include assets/lib/Catalogs.cs
 #:include assets/lib/C3.cs
+#:include assets/lib/C3Wdb.cs
 #:include assets/Looks/Raster.cs
 #:include assets/Looks/Looks.cs
 #:include assets/Looks/PlayerLook.cs

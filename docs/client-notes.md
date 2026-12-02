@@ -35,7 +35,7 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   `ini/GameSetUp.ini`, `Log/<account>/Setup.ini`, `debug/<date>.log` and `.dmp`,
   `ScreenShot/%u.jpg`, `ChatLog.log`, `debug.log`, `leavewordsystem.log`, root `p2p*.log`.
   `GraphicData.dll` also rewrites `ini/c3.wdb` (a cache built from the ini files, through
-  `c3.wdb.tmp`). The patch manifest flags these player-owned (`PlayerOwnedFiles`).
+  `c3.wdb.tmp`; format in `tools/build/assets/lib/C3Wdb.cs`). The patch manifest flags these player-owned (`PlayerOwnedFiles`).
 - **Screen mode** (2026-11-30, Windows 5619 `Conquer.exe` VA 0x65e2c7, 0x5b95fd): `[ScreenMode]`
   of `ini/GameSetUp.ini`. `ScreenModeRecord` 0 is a 800×600 window, 1 800×600 full screen, 2 and
   3 the same at 1024×768, as the setup window's buttons; 4 takes `ScrWidth`, `ScrHeight` and
@@ -85,9 +85,16 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   141-145, 177, 178 aren't drawn and leave the hair. Weapons hang on the body's `v_r_weapon`,
   `v_l_weapon` dummies, head parts on `v_armet`. Dyes: `ItemTexture.ini` by part key.
   `tools/build/assets/Looks/PlayerLook.cs` has the keys; not checked against the Windows client.
+- **c3.wdb first** (2026-12-02, Mac 1133 `CGameDBPack`): role lists (`armor`, `armet`,
+  `weapon`, `3DObj`, `3DTexture`, `3dmotion` and more, as `ini/<name>.dbc`) are read from
+  `ini/c3.wdb` before the loose `ini/`. Ours holds newer lists than the loose 2009 files
+  (armor 139, weapons 611/612 are only there). Its motion keys are look * 10^7 + stance * 10^4
+  + action. When it rebuilds an entry from a newer loose ini isn't traced.
 - **Equipment page figure** (2026-12-02, Mac 1133 `CDlgSubWeapon`): a copy of the hero
   (`OnOpenWindow`, `SetDir(7)`, so not turned) drawn by `ShowDummy` at 150 * 0.7 / 100 of the
-  hero's zoom, looping the standing action 100. The +N sparkles (`itemadd01`-`12` in
+  hero's zoom, looping the standing action 100 at 66 ms a frame (`GetActionTimeInterval`:
+  actions 100-103 66 ms, else 33) and setting a shadow (`SetShadowInfo` 300, -300, -1000, 0.8)
+  that the web leaves out. The +N sparkles (`itemadd01`-`12` in
   `3DEffect.ini`) are drawn on item icons (`CMyGrid::ShowItemAddLev`), not on the role. The
   Cool emote plays `warrior`, `fighter`, `archer`, `taoist` (`-s` in full super gear) through
   `CPlayer::AddProfessionalCoolposEffect`; effects are `PHY` meshes and `PTCL` particles.

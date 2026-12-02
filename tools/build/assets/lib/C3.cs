@@ -93,60 +93,103 @@ sealed class C3Motion
 {
     public required int Bones { get; init; }
     public required int Frames { get; init; }
-    // The first keyframe: one matrix per bone
-    public required Matrix4x4[] Pose { get; init; }
+    // The keyframes in frame order, one matrix per bone each
+    public required List<(int Frame, Matrix4x4[] Pose)> Keys { get; init; }
+    // The first keyframe
+    public Matrix4x4[] Pose => Keys.Count > 0 ? Keys[0].Pose : new Matrix4x4[Bones];
+
+    // The pose at a frame: the keys around it blended linearly (not traced in the client)
+    public Matrix4x4[] PoseAt(int frame)
+    {
+        if (Keys.Count == 0)
+            return Pose;
+        var after = Keys.FindIndex(k => k.Frame >= frame);
+        if (after < 0)
+            return Keys[^1].Pose;
+        if (after == 0 || Keys[after].Frame == frame)
+            return Keys[after].Pose;
+        var (f0, p0) = Keys[after - 1];
+        var (f1, p1) = Keys[after];
+        var t = (float)(frame - f0) / (f1 - f0);
+        var pose = new Matrix4x4[p0.Length];
+        for (var b = 0; b < pose.Length; b++)
+            pose[b] = Matrix4x4.Lerp(p0[b], p1[b], t);
+        return pose;
+    }
 
     public static C3Motion Read(C3Reader r)
     {
         int bones = r.Int32(), frames = r.Int32();
-        var pose = new Matrix4x4[bones];
+        var keys = new List<(int, Matrix4x4[])>();
         var tag = Encoding.ASCII.GetString(r.Peek(4));
         switch (tag)
         {
             case "KKEY":
+            {
                 r.Skip(4);
-                if (r.Int32() > 0)
+                var count = r.Int32();
+                for (var k = 0; k < count; k++)
                 {
-                    r.UInt32();
+                    var frame = (int)r.UInt32();
+                    var pose = new Matrix4x4[bones];
                     for (var b = 0; b < bones; b++)
                         pose[b] = r.Matrix();
+                    keys.Add((frame, pose));
                 }
                 break;
+            }
             case "XKEY":
+            {
                 r.Skip(4);
-                if (r.Int32() > 0)
+                var count = r.Int32();
+                for (var k = 0; k < count; k++)
                 {
-                    r.UInt16();
+                    int frame = r.UInt16();
+                    var pose = new Matrix4x4[bones];
                     for (var b = 0; b < bones; b++)
                         pose[b] = new Matrix4x4(
                             r.Single(), r.Single(), r.Single(), 0,
                             r.Single(), r.Single(), r.Single(), 0,
                             r.Single(), r.Single(), r.Single(), 0,
                             r.Single(), r.Single(), r.Single(), 1);
+                    keys.Add((frame, pose));
                 }
                 break;
+            }
             case "ZKEY":
+            {
                 r.Skip(4);
-                if (r.Int32() > 0)
+                var count = r.Int32();
+                for (var k = 0; k < count; k++)
                 {
-                    r.UInt16();
+                    int frame = r.UInt16();
+                    var pose = new Matrix4x4[bones];
                     for (var b = 0; b < bones; b++)
                     {
                         var rotation = new Quaternion(r.Single(), r.Single(), r.Single(), r.Single());
                         var translation = r.Vector3();
                         pose[b] = Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(translation);
                     }
+                    keys.Add((frame, pose));
                 }
                 break;
+            }
             default:
+            {
+                // Bone by bone, a matrix per frame
+                var all = new Matrix4x4[frames][];
+                for (var f = 0; f < frames; f++)
+                    all[f] = new Matrix4x4[bones];
                 for (var b = 0; b < bones; b++)
-                {
-                    pose[b] = r.Matrix();
-                    r.Skip(64 * (frames - 1));
-                }
+                    for (var f = 0; f < frames; f++)
+                        all[f][b] = r.Matrix();
+                for (var f = 0; f < frames; f++)
+                    keys.Add((f, all[f]));
                 break;
+            }
         }
-        return new C3Motion { Bones = bones, Frames = frames, Pose = pose };
+        keys.Sort((a, b) => a.Item1.CompareTo(b.Item1));
+        return new C3Motion { Bones = bones, Frames = frames, Keys = keys };
     }
 }
 
