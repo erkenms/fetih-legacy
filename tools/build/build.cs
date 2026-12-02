@@ -59,6 +59,7 @@
 #:include assets/lib/C3.cs
 #:include assets/Looks/Raster.cs
 #:include assets/Looks/Looks.cs
+#:include assets/Looks/PlayerLook.cs
 #:include assets/Maps/MapFiles.cs
 #:include assets/Maps/MapTiles.cs
 #:include assets/Maps/TerrainNpcs.cs

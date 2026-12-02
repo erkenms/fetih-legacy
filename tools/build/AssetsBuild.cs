@@ -37,6 +37,7 @@ static class AssetsBuild
         catalogs.BuildAll();
         var looks = new Looks(files, outputs, dataDir);
         looks.Build();
+        var players = CopyPlayerParts(files, outputs);
         var terrainNpcs = new TerrainNpcs(files, outputs);
         terrainNpcs.Build();
         var mapTiles = new MapTiles(files, outputs);
@@ -50,10 +51,21 @@ static class AssetsBuild
             Console.Error.WriteLine($"  ...and {outputs.Errors.Count - 20} more");
         foreach (var error in mapTiles.Errors.Distinct().Order().Take(20))
             Console.Error.WriteLine($"  map: {error}");
+        Console.WriteLine($"players/: {players} files for player looks");
         foreach (var line in catalogs.Summary.Concat(looks.Summary).Concat(terrainNpcs.Summary).Concat(mapTiles.Summary))
             Console.WriteLine(line);
         Console.WriteLine($"{outputs.Written} written, {outputs.Skipped} unchanged, {removed} removed, " +
             $"{outputs.Errors.Count} unreadable, in {clock.Elapsed.TotalSeconds:0.0}s -> {output}");
         return 0;
+    }
+
+    // The files PlayerLook draws a player from, under their client paths, for Fetih.Web
+    private static int CopyPlayerParts(ClientFiles files, Output outputs)
+    {
+        var count = 0;
+        foreach (var path in new PlayerLook(files.Read).Files().Select(p => p.ToLowerInvariant()).Distinct())
+            if (files.Stamp(path) is { } stamp && outputs.Bytes($"players/{path}", stamp, () => files.Read(path)!))
+                count++;
+        return count;
     }
 }

@@ -60,6 +60,7 @@
 
     <div class="gw-page page-equipment" data-page="equipment" hidden>
         <img class="nobility" src="/assets/ui/nobility-@(nobility).png" alt="" title="Asalet bağışı: @PlayerText.Number(ch.Nobility?.Donation ?? 0) gümüş">
+        <img class="figure" src="@Fetih.Web.Features.Looks.PlayerLooks.Url(ch)" alt="">
         <span class="left-hand"></span>
         @foreach (var (pos, css) in PlayerText.EquipmentSlots)
         {

@@ -1,0 +1,269 @@
+using System.Globalization;
+using System.Numerics;
+
+// A player drawn as the client puts one together (Mac 1133 C3DRole, RolePart.ini), standing,
+// in the first frame of its motion. Built from the client's files by path; Fetih.Web draws
+// these from the copy the asset build makes (assets/players/).
+//
+// Body: the look, mesh % 10 (1, 2 the small and big woman 2001, 2002; 3, 4 the men 1003,
+// 1004, as the c3/0001-0004 bodies show), and the armor, or the garment over it, make the armor.ini key
+// look * 1000000 + type % 1000000 / 10 * 10 (no armor: look * 1000000). The dye color is the
+// hundreds digit of the texture key. Its C3 has dummies v_armet, v_l_weapon, v_r_weapon and
+// v_body, posed by the MOTI chunks of the body motion in the same order.
+// Head: armet.ini look * 1000000 + helmet % 1000000 / 10 * 10 on v_armet; types 117, 118, 123,
+// 141-145, 177, 178 aren't drawn, and without a drawn helmet the hair is
+// look * 1000000 + 119000 + hair.
+// Weapons: weapon.ini by type % 1000000 on v_r_weapon and v_l_weapon.
+// Motion: 3dmotion.ini look (4 digits), stance (C3DRole::GetWeaponActionData), action 100.
+sealed class PlayerLook(Func<string, byte[]?> read)
+{
+    // Facing the viewer, a little to the right. The client's own equipment page isn't traced.
+    public const int DefaultDirection = 6;
+    private const int Margin = 4;
+    private const float Oblique = -30;
+
+    public sealed record Gear(uint Mesh, uint Hair, uint Armor, int ArmorColor, uint Helmet, int HelmetColor,
+        uint Garment, uint RightWeapon, uint LeftWeapon);
+
+    private sealed record Part(string Mesh, string Texture);
+
+    private readonly Lazy<Dictionary<ulong, List<Part>>> armor = new(() => PartsIni(read, "ini/armor.ini"));
+    private readonly Lazy<Dictionary<ulong, List<Part>>> armet = new(() => PartsIni(read, "ini/armet.ini"));
+    private readonly Lazy<Dictionary<ulong, List<Part>>> weapon = new(() => PartsIni(read, "ini/weapon.ini"));
+    private readonly Lazy<Dictionary<ulong, string>> objects = new(() => Table(read, "ini/3dobj.ini"));
+    private readonly Lazy<Dictionary<ulong, string>> textures = new(() => Table(read, "ini/3dtexture.ini"));
+    private readonly Lazy<Dictionary<ulong, string>> motions = new(() => Table(read, "ini/3dmotion.ini"));
+
+    // Every file a look can use, for the asset build's copy
+    public IEnumerable<string> Files()
+    {
+        yield return "ini/armor.ini";
+        yield return "ini/armet.ini";
+        yield return "ini/weapon.ini";
+        yield return "ini/3dobj.ini";
+        yield return "ini/3dtexture.ini";
+        yield return "ini/3dmotion.ini";
+        foreach (var parts in armor.Value.Values.Concat(armet.Value.Values).Concat(weapon.Value.Values))
+            foreach (var part in parts)
+            {
+                if (Mesh(part.Mesh) is { } mesh)
+                    yield return mesh;
+                if (Texture(part.Texture) is { } texture)
+                    yield return texture;
+                // The other dyes of the same part
+                if (ulong.TryParse(part.Texture, out var key) && key / 100 % 10 == 3)
+                    for (ulong color = 2; color <= 9; color++)
+                        if (textures.Value.GetValueOrDefault(key - 300 + color * 100) is { } dyed)
+                            yield return dyed;
+            }
+        foreach (var (key, path) in motions.Value)
+            if (key / 1000000 is >= 1 and <= 4 && key % 1000 == 100)
+                yield return path;
+    }
+
+    // The picture and the pixel the role stands on
+    public (Rgba Image, int X, int Y)? Draw(Gear gear, int direction = DefaultDirection)
+    {
+        var look = gear.Mesh % 10 is >= 1 and <= 4 ? gear.Mesh % 10UL : 3;
+        var body = gear.Garment != 0 ? gear.Garment : gear.Armor;
+        var bodyParts = armor.Value.GetValueOrDefault(look * 1000000 + body % 1000000 / 10 * 10)
+            ?? armor.Value.GetValueOrDefault(look * 1000000);
+        if (bodyParts == null)
+            return null;
+        var motionPath = motions.Value.GetValueOrDefault(look * 1000000 + Stance(gear.RightWeapon, gear.LeftWeapon) * 1000 + 100)
+            ?? motions.Value.GetValueOrDefault(look * 1000000 + 100);
+        var motion = motionPath != null ? C3(motionPath) : null;
+
+        var view = Matrix4x4.CreateRotationZ(-MathF.PI / 4 * (direction + 1)) * Matrix4x4.CreateRotationX(Oblique * MathF.PI / 180);
+        var triangles = new List<Raster.Triangle>();
+        var dummies = new Dictionary<string, Matrix4x4>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in bodyParts)
+        {
+            var color = gear.Garment != 0 ? 0 : gear.ArmorColor;
+            if (C3(Mesh(part.Mesh)) is not { } file || Picture(part.Texture, color) is not { } texture)
+                continue;
+            for (var m = 0; m < file.Meshes.Count; m++)
+            {
+                var mesh = file.Meshes[m];
+                var pose = motion?.Motions.ElementAtOrDefault(m) ?? file.Motions.ElementAtOrDefault(m);
+                if (mesh.Name.StartsWith("v_", StringComparison.OrdinalIgnoreCase) && !mesh.Name.Equals("v_body", StringComparison.OrdinalIgnoreCase))
+                {
+                    dummies.TryAdd(mesh.Name, mesh.Initial * Bone(pose, 0));
+                    continue;
+                }
+                Add(triangles, mesh, pose, Matrix4x4.Identity, texture, view);
+            }
+        }
+
+        var head = gear.Helmet % 1000000 / 1000 is 117 or 118 or 123 or (>= 141 and <= 145) or 177 or 178 ? 0 : gear.Helmet;
+        var headParts = head != 0 ? armet.Value.GetValueOrDefault(look * 1000000 + head % 1000000 / 10 * 10) : null;
+        var headColor = gear.HelmetColor;
+        if (headParts == null && gear.Hair != 0)
+        {
+            headParts = armet.Value.GetValueOrDefault(look * 1000000 + 119000 + gear.Hair % 1000);
+            headColor = 0;
+        }
+        Attach(triangles, headParts, headColor, dummies.GetValueOrDefault("v_armet", Matrix4x4.Identity), view);
+        if (gear.RightWeapon != 0)
+            Attach(triangles, weapon.Value.GetValueOrDefault(gear.RightWeapon % 1000000), 0, dummies.GetValueOrDefault("v_r_weapon", Matrix4x4.Identity), view);
+        if (gear.LeftWeapon != 0)
+            Attach(triangles, weapon.Value.GetValueOrDefault(gear.LeftWeapon % 1000000), 0, dummies.GetValueOrDefault("v_l_weapon", Matrix4x4.Identity), view);
+
+        if (triangles.Count == 0)
+            return null;
+        var points = triangles.SelectMany(t => new[] { t.A.Screen, t.B.Screen, t.C.Screen }).ToList();
+        int left = (int)MathF.Floor(points.Min(p => p.X)) - Margin, top = (int)MathF.Floor(points.Min(p => p.Y)) - Margin;
+        int width = (int)MathF.Ceiling(points.Max(p => p.X)) + Margin - left, height = (int)MathF.Ceiling(points.Max(p => p.Y)) + Margin - top;
+        if (width > 1024 || height > 1024)
+            return null;
+        var shift = new Vector3(-left, -top, 0);
+        var moved = triangles.Select(t => t with
+        {
+            A = t.A with { Screen = t.A.Screen + shift },
+            B = t.B with { Screen = t.B.Screen + shift },
+            C = t.C with { Screen = t.C.Screen + shift },
+        }).ToList();
+        return (Raster.Draw(moved, width, height), -left, -top);
+    }
+
+    // The 3-digit stance of the body motion: 000 bare hands, the weapon's type, 6xx two
+    // one-handed weapons, 7xx a weapon and a shield (C3DRole::GetWeaponActionData)
+    public static ulong Stance(uint right, uint left)
+    {
+        ulong r = right % 1000000, l = left % 1000000;
+        if (r != 0 && l == 0)
+            return r / 1000 is 611 ? 675 : r / 1000;
+        if (r == 0)
+            return l != 0 ? 700UL : 0UL;
+        if (r / 1000 == 601 || l / 1000 == 601)
+            return 672;
+        if (r / 1000 == 610 || l / 1000 == 610)
+            return 673;
+        if (r / 1000 == 611 || l / 1000 == 612)
+            return 674;
+        if (l / 100000 == 9 || l / 1000 == 380)
+            return 700 + r / 10000;
+        if (l / 100000 == 4 || l / 1000 == 360)
+            return 600 + r % 100000 / 10000 * 10 + l % 100000 / 10000;
+        if (r / 1000 == 500)
+            return 500;
+        return r / 1000 == 370 ? 370UL : 0UL;
+    }
+
+    private void Attach(List<Raster.Triangle> triangles, List<Part>? parts, int color, Matrix4x4 dummy, Matrix4x4 view)
+    {
+        foreach (var part in parts ?? [])
+        {
+            if (C3(Mesh(part.Mesh)) is not { } file || Picture(part.Texture, color) is not { } texture)
+                continue;
+            for (var m = 0; m < file.Meshes.Count; m++)
+                Add(triangles, file.Meshes[m], file.Motions.ElementAtOrDefault(m) ?? file.Motions.FirstOrDefault(), dummy, texture, view);
+        }
+    }
+
+    private static void Add(List<Raster.Triangle> triangles, C3Mesh mesh, C3Motion? motion, Matrix4x4 parent, Rgba texture, Matrix4x4 view)
+    {
+        var screen = new Vector3[mesh.Vertices.Length];
+        for (var i = 0; i < screen.Length; i++)
+        {
+            var v = mesh.Vertices[i];
+            var skinned = Vector3.Transform(v.Position, mesh.Initial * Bone(motion, v.Bone0)) * v.Weight0;
+            if (v.Weight1 > 0)
+                skinned += Vector3.Transform(v.Position, mesh.Initial * Bone(motion, v.Bone1)) * v.Weight1;
+            var p = Vector3.Transform(Vector3.Transform(skinned, parent), view);
+            screen[i] = new Vector3(p.X, p.Z, -p.Y);
+        }
+        for (var t = 0; t < mesh.Triangles.Length / 3; t++)
+        {
+            int a = mesh.Triangles[t * 3], b = mesh.Triangles[t * 3 + 1], c = mesh.Triangles[t * 3 + 2];
+            triangles.Add(new Raster.Triangle(
+                new(screen[a], mesh.Vertices[a].Uv), new(screen[b], mesh.Vertices[b].Uv), new(screen[c], mesh.Vertices[c].Uv),
+                texture, Alpha: t >= mesh.NormalTriangles));
+        }
+    }
+
+    private static Matrix4x4 Bone(C3Motion? motion, int bone) =>
+        motion != null && bone >= 0 && bone < motion.Pose.Length ? motion.Pose[bone] : Matrix4x4.Identity;
+
+    private string? Mesh(string key) => ulong.TryParse(key, out var k) ? objects.Value.GetValueOrDefault(k) : null;
+    private string? Texture(string key) => ulong.TryParse(key, out var k) ? textures.Value.GetValueOrDefault(k) : null;
+
+    // The part's texture in a dye color (2-9), else as the ini names it
+    private Rgba? Picture(string key, int color)
+    {
+        if (!ulong.TryParse(key, out var k))
+            return null;
+        var path = color is >= 2 and <= 9 && textures.Value.GetValueOrDefault(k / 1000 * 1000 + (ulong)color * 100 + k % 100) is { } dyed
+            ? dyed
+            : textures.Value.GetValueOrDefault(k);
+        if (path == null || read(path) is not { } data)
+            return null;
+        try
+        {
+            return Images.Decode(data);
+        }
+        catch (Exception e) when (e is InvalidDataException or InvalidOperationException or NotSupportedException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private C3File? C3(string? path)
+    {
+        if (path == null || read(path) is not { } data || !C3File.IsC3(data))
+            return null;
+        try
+        {
+            return C3File.Read(data);
+        }
+        catch (Exception e) when (e is InvalidDataException or IndexOutOfRangeException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    // "key=value" lines with numeric keys
+    private static Dictionary<ulong, string> Table(Func<string, byte[]?> read, string path)
+    {
+        var table = new Dictionary<ulong, string>();
+        foreach (var raw in ClientFiles.Gbk.GetString(read(path) ?? []).Split('\n'))
+        {
+            var eq = raw.IndexOf('=');
+            if (eq > 0 && ulong.TryParse(raw.AsSpan(0, eq).Trim(), CultureInfo.InvariantCulture, out var key))
+                table.TryAdd(key, raw[(eq + 1)..].Trim().Replace('\\', '/'));
+        }
+        return table;
+    }
+
+    // [key] sections with Part, Mesh<n> and Texture<n> (3dobj.ini and 3dtexture.ini keys)
+    private static Dictionary<ulong, List<Part>> PartsIni(Func<string, byte[]?> read, string path)
+    {
+        var parts = new Dictionary<ulong, List<Part>>();
+        Dictionary<string, string>? section = null;
+        var sections = new List<(ulong Key, Dictionary<string, string> Values)>();
+        foreach (var raw in ClientFiles.Gbk.GetString(read(path) ?? []).Split('\n'))
+        {
+            var line = raw.Trim();
+            if (line.StartsWith('[') && line.EndsWith(']'))
+            {
+                section = null;
+                if (ulong.TryParse(line[1..^1], CultureInfo.InvariantCulture, out var key))
+                    sections.Add((key, section = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)));
+                continue;
+            }
+            var eq = line.IndexOf('=');
+            if (section != null && eq > 0)
+                section.TryAdd(line[..eq].Trim(), line[(eq + 1)..].Trim());
+        }
+        foreach (var (key, values) in sections)
+        {
+            var count = int.TryParse(values.GetValueOrDefault("Part"), out var n) ? n : 1;
+            var list = new List<Part>();
+            for (var i = 0; i < count; i++)
+                if (values.GetValueOrDefault($"Mesh{i}") is { } mesh && values.GetValueOrDefault($"Texture{i}") is { } texture)
+                    list.Add(new Part(mesh, texture));
+            parts.TryAdd(key, list);
+        }
+        return parts;
+    }
+}

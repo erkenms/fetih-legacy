@@ -724,6 +724,14 @@ dialog > form {
   background: url('/assets/ui/status-left-hand.png');
 }
 
+/* The character between the slot columns, standing just above the left hand's frames
+   (PlayerLooks' 104×196 frame) */
+.page-equipment .figure {
+  position: absolute;
+  left: 48px;
+  top: 48px;
+}
+
 .eq { position: absolute; width: 38px; height: 38px; }
 .eq-head { left: 154px; top: 9px; }
 .eq-neck { left: 154px; top: 58px; }
