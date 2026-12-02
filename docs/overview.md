@@ -15,15 +15,14 @@ Conquer Online server for the 5619 client.
 
 ## Run
 
-Everything runs natively with zero external database services — account, game, and logs all live
-in local SQLite WAL files under `.local/db/` (`account.db`, `game.db`, `logs.db`), created automatically on startup.
-`./dev up` runs account, game and web under `dotnet watch` ([dev.md](dev.md)):
+Native, no database server: account, game and logs are SQLite files in `.local/db/`, created
+on first start. [dev.md](dev.md) has the dev servers:
 
 ```bash
-./dev up
+./dev up                                    # account, game, web (the web reloads on a change)
 ./dev db                                    # copy of the live databases, one password for all
-dotnet watch --project tools/Fetih.Studio   # local visual editor (:5830), not deployed
 dotnet test Fetih.slnx
+dotnet watch --project tools/Fetih.Studio   # local visual editor (:5830), not deployed
 dotnet run tools/build/build.cs all --ip <ip> --url <site> --patch-url <patch host>   # client, web assets, patches
 ```
 
@@ -54,7 +53,7 @@ Strongest first:
 
 - [design/vision.md](design/vision.md): where the game is going (progression, roles, beta); [design/quests.md](design/quests.md): the quest engine
 - [dev.md](dev.md): the Mac's dev servers, reaching them from the phone, the agent loop
-- [deploy.md](deploy.md): public server
+- [deploy.md](deploy.md): the public server, deploys, the 04:00 restart and backups
 - [launcher.md](launcher.md): `Fetih.exe`, and testing it from a Windows VM
 - [web-style.md](web-style.md): the site's look
 - [web.md](web.md): how a web page is built (Razor Pages)

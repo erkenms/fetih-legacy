@@ -1,0 +1,8 @@
+[Unit]
+Description=Fetih hourly DB backup to R2
+ConditionPathExists=/etc/fetih/r2.env
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/fetih/r2.env
+ExecStart=/opt/fetih/backup.sh

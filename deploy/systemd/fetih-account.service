@@ -1,0 +1,16 @@
+[Unit]
+Description=Fetih account server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=fetih
+Group=fetih
+EnvironmentFile=/etc/fetih/env
+WorkingDirectory=/opt/fetih/account
+ExecStart=/opt/fetih/account/Fetih.Account
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

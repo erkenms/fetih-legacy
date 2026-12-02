@@ -1,0 +1,8 @@
+[Unit]
+Description=Hourly Fetih DB backup, but at 04:00 (fetih-daily does that one)
+
+[Timer]
+OnCalendar=*-*-* 00..03,05..23:00:00
+
+[Install]
+WantedBy=timers.target

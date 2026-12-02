@@ -7,7 +7,8 @@ set -euo pipefail
 # or asset costs seconds.
 # Without the client sources (.local/client/co_5619, as on CI) or with --code it ships only the
 # binaries and data.
-# Account and web restart now; game picks up its binary at the 04:00 restart unless --now.
+# Account and web restart now; game picks up its binary at 04:00 (fetih-daily: stop, back up,
+# start) unless --now. The systemd units come from deploy/systemd/.
 # Reads deploy/.env (DEPLOY_HOST, DEPLOY_USER, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY).
 # Usage: ./deploy/deploy.sh [--now] [--code] [--maps all|ids] [user@host]
 
@@ -125,6 +126,12 @@ rsync -az --delete "${OUT}/game/" "${TARGET}:/opt/fetih/game/"
 rsync -az --delete "${OUT}/web/" "${TARGET}:/opt/fetih/web/"
 rsync -az --delete "${ROOT}/data/" "${TARGET}:/opt/fetih/data/"
 rsync -az "${ROOT}/deploy/backup.sh" "${TARGET}:/opt/fetih/backup.sh"
+rsync -a "${ROOT}"/deploy/systemd/fetih-* "${TARGET}:/etc/systemd/system/"
+ssh "$TARGET" "chown root:root /etc/systemd/system/fetih-*; \
+  systemctl disable --now fetih-game-restart.timer 2>/dev/null; \
+  rm -f /etc/systemd/system/fetih-game-restart.*; systemctl daemon-reload && \
+  systemctl enable --quiet fetih-account fetih-game fetih-web fetih-backup.timer fetih-daily.timer && \
+  systemctl start fetih-backup.timer fetih-daily.timer"
 
 # The backup's R2 key, so fetih-backup.timer never runs without one
 if [[ -n "${R2_ACCESS_KEY_ID:-}" && -n "${R2_SECRET_ACCESS_KEY:-}" ]]; then

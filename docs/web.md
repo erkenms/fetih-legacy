@@ -59,4 +59,4 @@ target (rank, ownership) go in the handler. Hide buttons with `User.Has(...)`.
 `fixture.SignInAsync(...)`, then `WebFixture.PostFormAsync(...)` (it fetches the token). Test the
 403 for a player and each action: `BroadcastsPageTests`.
 
-`cd src/Fetih.Web && dotnet watch`, open `:5820`.
+`./dev up` ([dev.md](dev.md)) and open the address `./dev status` prints.

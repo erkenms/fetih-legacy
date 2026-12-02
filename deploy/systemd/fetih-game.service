@@ -1,0 +1,18 @@
+[Unit]
+Description=Fetih game server
+After=network-online.target fetih-account.service
+Wants=network-online.target
+
+[Service]
+User=fetih
+Group=fetih
+EnvironmentFile=/etc/fetih/env
+WorkingDirectory=/opt/fetih/game
+ExecStart=/opt/fetih/game/Fetih.Game
+ExecStop=-/bin/sh -c '/opt/fetih/web/Fetih.Web shutdown-game 127.0.0.1 5817 60 "Sunucu güncelleniyor" && while kill -0 $MAINPID 2>/dev/null; do sleep 1; done'
+TimeoutStopSec=120
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

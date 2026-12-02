@@ -31,24 +31,14 @@ the main checkout's client and assets. The game client plays slot 0.
 
 ## From the phone
 
-The `mihenk` names reach the Mac through one Cloudflare tunnel. Set it up once:
+The `mihenk` names reach the Mac through one Cloudflare tunnel, behind Cloudflare Access (your
+email, a one-time PIN). Every account there shares one known password, so `./dev up` starts the
+tunnel only while Access guards all six names. Set up on a new Mac with `./dev tunnel-setup`
+(signs in to Cloudflare, creates the `fetih-dev` tunnel and the DNS names); Access is in Zero
+Trust → Access → Applications.
 
-1. `./dev tunnel-setup`: installs `cloudflared`, signs in to Cloudflare (browser), creates the
-   `fetih-dev` tunnel and a DNS name per slot.
-2. Cloudflare Zero Trust → Access → Applications → Self-hosted, `mihenk.fetihoyun.com` and
-   `mihenk-1` to `mihenk-5`, policy Allow, your email, one-time PIN. Without it anyone could
-   open them.
-3. `./dev restart` in the main checkout (the tunnel runs with slot 0).
-
-Agents are reached through the Claude app (Remote Control on this Mac's sessions). Keep the Mac
-awake.
-
-## The loop
-
-1. Ask for a change (voice, a screenshot, a link).
-2. The agent changes it, checks it on its slot, and answers with the exact pages on its
-   `mihenk` address and a screenshot; for the game, what to do in it.
-3. You say it's done; the agent merges to `main` and pushes, which deploys live (deploy.md).
+Agents are reached through their own apps (Claude: Remote Control on this Mac's sessions). Keep
+the Mac awake. How an agent hands a change over: [AGENTS.md](../AGENTS.md).
 
 ## The game
 

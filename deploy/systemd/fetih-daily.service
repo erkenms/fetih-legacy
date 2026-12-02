@@ -1,0 +1,13 @@
+# Stop the game (players get the shutdown notice; it saves and exits), back up the databases as
+# the day's backup, then start it again on the binary deploy.sh staged. A failed backup still
+# lets the game start.
+[Unit]
+Description=Fetih daily restart and backup
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/fetih/r2.env
+ExecStart=/usr/bin/systemctl stop fetih-game
+ExecStart=-/opt/fetih/backup.sh daily
+ExecStart=/usr/bin/systemctl start fetih-game
+TimeoutStartSec=600

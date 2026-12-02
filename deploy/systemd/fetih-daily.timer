@@ -1,0 +1,8 @@
+[Unit]
+Description=Fetih daily restart and backup at 04:00
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+
+[Install]
+WantedBy=timers.target
