@@ -27,10 +27,23 @@ static class ChannelButtons {
     // Where the word is drawn, inside the frame: x 4-42, y 4-18 of the 46x22 button
     const int Left = 4, Top = 4, Right = 43, Bottom = 19;
 
+    // By name where the system lists fonts (macOS, Windows); Linux's SkiaSharp NoDependencies
+    // can't, so the file deploy/sources.sh installs there
+    static SKTypeface? TimesNewRoman() {
+        var named = SKTypeface.FromFamilyName("Times New Roman");
+        if (named?.FamilyName == "Times New Roman")
+            return named;
+        named?.Dispose();
+        var file = new[] {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local/share/fonts/Times New Roman.ttf"),
+            "/System/Library/Fonts/Supplemental/Times New Roman.ttf",
+        }.FirstOrDefault(File.Exists);
+        return file != null ? SKTypeface.FromFile(file) : null;
+    }
+
     public static Dictionary<string, byte[]> Build(ClientFiles client) {
-        using var typeface = SKTypeface.FromFamilyName("Times New Roman");
-        if (typeface == null || typeface.FamilyName != "Times New Roman")
-            throw new InvalidDataException("Channel buttons need the Times New Roman font");
+        using var typeface = TimesNewRoman()
+            ?? throw new InvalidDataException("Channel buttons need the Times New Roman font");
 
         var frames = new Dictionary<string, Rgba>();
         foreach (var path in Buttons.SelectMany(b => b.Frames))
