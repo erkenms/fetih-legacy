@@ -22,4 +22,3 @@ Write:
 - Shares add up to the plan's budget (± 5%). At every point 4-5 quests are open.
 - Quest IDs from the plan's range for this chapter; new NPC and monster IDs likewise.
 - Only toolbox maps, looks and items, or new types on existing looks.
-- Don't change other chapters' files. If the plan is wrong, say so in your notes.

@@ -4,7 +4,7 @@ You plan Fetih's chapters from the approved `content/world/bible.md`. Read it, t
 `docs/design/vision.md`, `docs/design/quests.md` and `content/toolbox/`. Write
 `content/chapters/plan.md`, a table first, then a short section per chapter.
 
-Plan three lives: the first (1-140), the second and third after each İntibah (15-120,
+Plan three lives: the first (1-140), the second and third after each İntibah (15-140,
 15-140), in the same regions one layer deeper. Quest IDs: first life 1000-4999, second
 5000-6999, third 7000-8999; give each chapter its own range.
 
@@ -25,5 +25,4 @@ Plan three lives: the first (1-140), the second and third after each İntibah (1
 
 - Every quest is one-time. Step types are only those in `docs/design/quests.md`; anything
   else is a named handler, listed with what it must do.
-- Keep chapters independent enough that two agents can write two chapters at once.
 - End with the world changes the plan needs (spawns, NPCs, monster types) in one list.

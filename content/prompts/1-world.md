@@ -35,12 +35,12 @@ At most five pages, the one source later stages read:
 
 ## Rules
 
-- The cities and their order are fixed: İkizşehir (start), Anka Kalesi, Maymunşehir, Çöl
-  Şehri, Kuşadası, then Gizemli Kale. Classic NPCs players remember keep their jobs.
+- The cities and their order are fixed: İkiz Şehir (start), Anka Kalesi, Maymun Şehir, Çöl
+  Şehri, Kuş Adası, then Mistik Kale. Classic NPCs players remember keep their jobs.
 - Bright, not dark: wonder with a little unease, like the game's colours.
 - Simple: most players skip lore. Plain words, short lines; depth only for those who look.
 - No player factions: the game has clans and guilds.
-- İntibah (reincarnation) happens twice, at 120, back to level 15: each life needs its own
+- İntibah (reincarnation) happens twice, at 120, can be waited for greater rewards, back to level 15: each life needs its own
   story and quests in the same regions.
 - Player-facing text is Turkish. Design notes are English.
 - Use only maps and models in the toolbox. Monster and NPC names can all change.
