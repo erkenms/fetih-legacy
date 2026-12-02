@@ -83,8 +83,14 @@ port: confirm in the Windows client, which wins. i386 only, doesn't run.
   (1, 2 women, 3, 4 men). Armor or garment, helmet and hair go by look * 1000000 plus the item
   type in `armor.ini`/`armet.ini`, hair as helmet 119000 + hair; helmet types 117, 118, 123,
   141-145, 177, 178 aren't drawn and leave the hair. Weapons hang on the body's `v_r_weapon`,
-  `v_l_weapon` dummies, head parts on `v_armet`. `tools/build/assets/Looks/PlayerLook.cs`
-  has the keys; not checked against the Windows client.
+  `v_l_weapon` dummies, head parts on `v_armet`. Dyes: `ItemTexture.ini` by part key.
+  `tools/build/assets/Looks/PlayerLook.cs` has the keys; not checked against the Windows client.
+- **Equipment page figure** (2026-12-02, Mac 1133 `CDlgSubWeapon`): a copy of the hero
+  (`OnOpenWindow`, `SetDir(7)`, so not turned) drawn by `ShowDummy` at 150 * 0.7 / 100 of the
+  hero's zoom, looping the standing action 100. The +N sparkles (`itemadd01`-`12` in
+  `3DEffect.ini`) are drawn on item icons (`CMyGrid::ShowItemAddLev`), not on the role. The
+  Cool emote plays `warrior`, `fighter`, `archer`, `taoist` (`-s` in full super gear) through
+  `CPlayer::AddProfessionalCoolposEffect`; effects are `PHY` meshes and `PTCL` particles.
 - **Role scale** (2026-11-26, Mac 1133): `CRole::Show` draws a role at
   ZoomPercent * `g_fRoleScale` / 100 * a mount factor, on top of the camera above.
   `g_fRoleScale` is 0.75, `CRole::Init` sets ZoomPercent to 100 and the mount factor to 1

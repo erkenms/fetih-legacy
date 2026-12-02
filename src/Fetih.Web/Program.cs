@@ -157,10 +157,10 @@ app.MapGet("/healthz", async (IDbContextFactory<WebDbContext> factory, GameRpc g
 }).AllowAnonymous();
 
 app.MapGet("/look/player.png", async (uint mesh, uint? hair, uint? armor, byte? armorColor, uint? head, byte? headColor,
-    uint? garment, uint? right, uint? left, PlayerLooks looks, HttpContext http, CancellationToken ct) =>
+    uint? garment, uint? right, uint? left, byte? leftColor, int? dir, PlayerLooks looks, HttpContext http, CancellationToken ct) =>
 {
     var png = await looks.PngAsync(new PlayerLooks.Gear(mesh, hair ?? 0, armor ?? 0, armorColor ?? 0, head ?? 0, headColor ?? 0,
-        garment ?? 0, right ?? 0, left ?? 0), ct);
+        garment ?? 0, right ?? 0, left ?? 0, leftColor ?? 0, dir ?? PlayerLook.DefaultDirection), ct);
     if (png == null)
         return Results.NotFound();
     http.Response.Headers.CacheControl = "public, max-age=86400";
