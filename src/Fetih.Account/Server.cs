@@ -39,7 +39,7 @@ internal sealed class Server : TcpServerListener<Client>
 
     private async Task ProcessAsync(Client actor, byte[] packet)
     {
-        if (!actor.Socket.Connected)
+        if (!actor.Connected)
             return;
 
         var length = BitConverter.ToUInt16(packet, 0);

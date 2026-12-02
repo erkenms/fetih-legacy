@@ -25,7 +25,7 @@ internal sealed class Server : TcpServerListener<Client>
     private void Post(Client actor, Func<Task> work) =>
         this.Processor.Queue(actor, async () =>
         {
-            if (!actor.Socket.Connected)
+            if (!actor.Connected)
                 return;
             using var connScope = LogContext.PushProperty("ConnId", actor.ConnId);
             using var characterScope = actor.ID != 0
@@ -81,7 +81,7 @@ internal sealed class Server : TcpServerListener<Client>
 
     private async Task ProcessAsync(Client actor, byte[] packet)
     {
-        if (!actor.Socket.Connected)
+        if (!actor.Connected)
             return;
 
         var length = BitConverter.ToUInt16(packet, 0);

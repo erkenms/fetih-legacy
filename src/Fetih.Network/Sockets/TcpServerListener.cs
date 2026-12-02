@@ -142,12 +142,12 @@ public abstract class TcpServerListener<TActor> : TcpServerEvents<TActor>
         int consumed = 0, examined = 0, remaining = 0;
         bool firstPacketPending = true;
 
-        if (actor.Socket.Connected && !this.ShutdownToken.IsCancellationRequested)
+        if (actor.Connected && !this.ShutdownToken.IsCancellationRequested)
         {
             try
             {
                 using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
-                    actor.LoginDeadline.Token, this.ShutdownToken.Token);
+                    actor.LoginDeadline.Token, actor.Closing.Token, this.ShutdownToken.Token);
                 examined = await actor.Socket.ReceiveAsync(
                     actor.Buffer[..],
                     SocketFlags.None,
@@ -155,20 +155,20 @@ public abstract class TcpServerListener<TActor> : TcpServerEvents<TActor>
                 if (examined == 0)
                 {
                     actor.Disconnect(DisconnectReasons.ClientClosed);
-                    this.Disconnecting(actor);
+                    await this.DisconnectingAsync(actor);
                     return;
                 }
                 if (examined < 9)
                 {
                     actor.Disconnect(DisconnectReasons.HandshakeFailed);
-                    this.Disconnecting(actor);
+                    await this.DisconnectingAsync(actor);
                     return;
                 }
             }
             catch (Exception e)
             {
                 actor.Disconnect(this.ReasonFor(e));
-                this.Disconnecting(actor);
+                await this.DisconnectingAsync(actor);
                 return;
             }
 
@@ -182,7 +182,7 @@ public abstract class TcpServerListener<TActor> : TcpServerEvents<TActor>
             if (consumed > examined)
             {
                 actor.Disconnect(DisconnectReasons.HandshakeFailed);
-                this.Disconnecting(actor);
+                await this.DisconnectingAsync(actor);
                 return;
             }
 
@@ -194,7 +194,7 @@ public abstract class TcpServerListener<TActor> : TcpServerEvents<TActor>
             if (!this.Exchanged(actor, actor.Buffer[..consumed].Span))
             {
                 actor.Disconnect(DisconnectReasons.HandshakeFailed);
-                this.Disconnecting(actor);
+                await this.DisconnectingAsync(actor);
                 return;
             }
 
@@ -209,7 +209,7 @@ public abstract class TcpServerListener<TActor> : TcpServerEvents<TActor>
                 if (!this.Splitting(actor, examined, ref consumed))
                 {
                     this.FirstPacketUnreadable(actor);
-                    this.Disconnecting(actor);
+                    await this.DisconnectingAsync(actor);
                     return;
                 }
 
@@ -242,13 +242,13 @@ public abstract class TcpServerListener<TActor> : TcpServerEvents<TActor>
         var actor = state as TActor;
         int examined = 0, consumed = 0;
 
-        while (actor.Socket.Connected && !this.ShutdownToken.IsCancellationRequested)
+        while (actor.Connected && !this.ShutdownToken.IsCancellationRequested)
         {
             try
             {
                 // The login deadline can cancel the wait until the client logs in
                 using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(
-                    actor.LoginDeadline.Token, this.ShutdownToken.Token);
+                    actor.LoginDeadline.Token, actor.Closing.Token, this.ShutdownToken.Token);
                 examined = await actor.Socket.ReceiveAsync(
                     actor.Buffer[remaining..],
                     SocketFlags.None,
@@ -284,7 +284,7 @@ public abstract class TcpServerListener<TActor> : TcpServerEvents<TActor>
 
         if (this.ShutdownToken.IsCancellationRequested)
             actor.SetDisconnectReason(DisconnectReasons.Shutdown);
-        this.Disconnecting(actor);
+        await this.DisconnectingAsync(actor);
     }
 
     private string ReasonFor(Exception e)
@@ -343,8 +343,9 @@ public abstract class TcpServerListener<TActor> : TcpServerEvents<TActor>
         return true;
     }
 
-    private void Disconnecting(TActor actor)
+    private async Task DisconnectingAsync(TActor actor)
     {
+        await actor.FlushAsync();
         try { actor.Socket.Shutdown(SocketShutdown.Both); }
         catch (SocketException) { }
         catch (ObjectDisposedException) { }

@@ -29,4 +29,6 @@ public static class DisconnectReasons
     public const string Banned = "banned";
 
     public const string Deleted = "deleted";
+
+    public const string SlowClient = "slow_client";
 }
