@@ -126,6 +126,12 @@ rsync -az --delete "${OUT}/web/" "${TARGET}:/opt/fetih/web/"
 rsync -az --delete "${ROOT}/data/" "${TARGET}:/opt/fetih/data/"
 rsync -az "${ROOT}/deploy/backup.sh" "${TARGET}:/opt/fetih/backup.sh"
 
+# The backup's R2 key, so fetih-backup.timer never runs without one
+if [[ -n "${R2_ACCESS_KEY_ID:-}" && -n "${R2_SECRET_ACCESS_KEY:-}" ]]; then
+  printf 'R2_ACCESS_KEY_ID=%s\nR2_SECRET_ACCESS_KEY=%s\n' "$R2_ACCESS_KEY_ID" "$R2_SECRET_ACCESS_KEY" |
+    ssh "$TARGET" 'umask 027 && cat > /etc/fetih/r2.env && chown root:fetih /etc/fetih/r2.env'
+fi
+
 SERVICES="fetih-account fetih-web"
 if [[ "$RESTART_GAME" == "true" ]]; then
   SERVICES="$SERVICES fetih-game"

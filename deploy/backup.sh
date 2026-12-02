@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Hourly DB backup to Cloudflare R2.
-# Expects R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY in environment (/etc/fetih/r2.env).
+# Hourly DB backup to Cloudflare R2 (fetih-backup.timer), plus the day's first one as the daily.
+# The bucket's lock keeps objects from being overwritten or deleted; its rules handle retention.
+# Expects R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY in environment (/etc/fetih/r2.env, which
+# deploy.sh writes).
 
 R2_ENDPOINT="${R2_ENDPOINT:-https://c5d0a890b5bb2397e192cef5873bdd90.r2.cloudflarestorage.com}"
 R2_BUCKET="${R2_BUCKET:-fetih}"
@@ -29,6 +31,7 @@ tar -czf "$TMP/db.tar.gz" -C "$TMP" --ignore-failed-read account.db game.db 2>/d
 rm -f "$TMP/account.db" "$TMP/game.db"
 rclone --config /dev/null copy "$TMP/" "r2:${R2_BUCKET}/backups/hourly/$(date +%Y-%m-%d-%H%M)/"
 
-if [[ "$(date +%H)" == "04" ]]; then
-  rclone --config /dev/null copy "$TMP/" "r2:${R2_BUCKET}/backups/daily/$(date +%Y-%m-%d)/"
+DAILY="r2:${R2_BUCKET}/backups/daily/$(date +%Y-%m-%d)/"
+if [[ -z "$(rclone --config /dev/null lsf "$DAILY" 2>/dev/null)" ]]; then
+  rclone --config /dev/null copy "$TMP/" "$DAILY"
 fi

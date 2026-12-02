@@ -85,5 +85,7 @@ a new `./deploy/sources.sh push`. Without the sources (or with `--code`) it ship
 
 ## Backups
 
-Add `/etc/fetih/r2.env` (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) and run
-`/opt/fetih/backup.sh` hourly via cron or systemd timer.
+`fetih-backup.timer` runs `/opt/fetih/backup.sh` hourly: `account.db` and `game.db` to the R2
+bucket `fetih` under `backups/hourly/`, the day's first also under `backups/daily/`. The bucket's
+lock and rules keep and expire them. Its key is `/etc/fetih/r2.env`, which `deploy.sh` writes;
+without it the timer's runs are skipped (`journalctl -u fetih-backup`).
