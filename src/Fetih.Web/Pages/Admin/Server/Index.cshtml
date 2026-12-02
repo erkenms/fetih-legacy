@@ -7,12 +7,6 @@
     var liveWar = Model.GuildWar.Live;
 }
 
-<panel title="Sunucu Durumu" icon="726056">
-    <div hx-get="@Url.Page("Index", "Status")" hx-trigger="every 5s">
-        <partial name="_Status" model="Model.Status" />
-    </div>
-</panel>
-
 <panel title="Düzenli Yeniden Başlatma / Kapatma" icon="2000207">
     @if (!Model.Status.GameConnected)
     {

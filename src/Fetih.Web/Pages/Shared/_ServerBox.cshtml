@@ -1,0 +1,74 @@
+@model Fetih.Web.Features.PublicSite.PublicHomeResponse
+@*
+    The public layout's live parts: the server box on the right and the line above the header
+    (swapped out of band). The layout draws them, then htmx swaps in /durum every 30 seconds;
+    site.js ticks the clock between.
+*@
+@{
+    var (online, players, war) = (Model.GameOnline, Model.OnlinePlayers, Model.GuildWar);
+}
+@if (ViewData["Oob"] is true)
+{
+<span id="site-status" hx-swap-oob="true">
+    @if (online)
+    {
+        <span class="online">Sunucu açık</span>
+        @if (players != null)
+        {
+            <text> · <b>@GameLabels.Number(players.Value)</b> oyuncu çevrimiçi</text>
+        }
+    }
+    else
+    {
+        <span class="offline">Sunucu kapalı</span>
+    }
+</span>
+}
+<panel title="Sunucu Durumu" icon="726056">
+    <table class="grid">
+        <tbody>
+        <tr>
+            <td>Durum</td>
+            <td class="num">
+                @if (online)
+                {
+                    <span class="tag good">Açık</span>
+                }
+                else
+                {
+                    <span class="tag bad">Kapalı</span>
+                }
+            </td>
+        </tr>
+        <tr>
+            <td>Çevrimiçi</td>
+            <td class="num"><b>@(players != null ? GameLabels.Number(players.Value) : "—")</b></td>
+        </tr>
+        <tr>
+            <td>Sunucu saati</td>
+            <td class="num"><b data-clock="@WebTime.ClockMs()">@WebTime.ToLocal(DateTime.UtcNow).ToString("HH:mm:ss")</b></td>
+        </tr>
+        <tr>
+            <td>Sürüm</td>
+            <td class="num"><b>5619</b></td>
+        </tr>
+        </tbody>
+    </table>
+</panel>
+<panel title="Lonca Savaşı" icon="350003">
+    @if (war?.HolderGuildId != null && war.HolderGuildName != null)
+    {
+        <div class="center">
+            <div class="muted">Direk sahibi</div>
+            <a class="holder" href="/lonca/@war.HolderGuildId">@war.HolderGuildName</a>
+            @if (war.WinnerGuildId != null && war.WinnerGuildName != null)
+            {
+                <div class="muted">Son kazanan: <a href="/lonca/@war.WinnerGuildId">@war.WinnerGuildName</a></div>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="muted center" style="margin: 0">Şu anda direği elinde tutan lonca yok.</p>
+    }
+</panel>

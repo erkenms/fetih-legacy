@@ -1,7 +1,8 @@
-@inject Fetih.Web.Game.GameRpc Game
+@inject Fetih.Web.Features.Server.ServerControlService Server
 @{
     string path = Context.Request.Path;
     string On(string url) => path == url || path.StartsWith(url + "/") ? "on" : "";
+    var side = await Server.SideAsync();
 }
 <!doctype html>
 <html lang="tr">
@@ -16,15 +17,7 @@
         <span class="subtitle">Yönetim Paneli</span>
     </div>
     <div class="links">
-        @if (Game.Connected)
-        {
-            <span class="online">Oyun sunucusu açık</span>
-        }
-        else
-        {
-            <span class="offline">Oyun sunucusu kapalı</span>
-        }
-        | <span>Giriş yapan: <b>@User.Username()</b></span>
+        <span>Giriş yapan: <b>@User.Username()</b></span>
         | <a href="/">Siteye dön</a>
         | <form method="post" asp-page="/Giris" asp-page-handler="Cikis" class="inline"><button>Çıkış</button></form>
     </div>
@@ -50,6 +43,9 @@
         <partial name="_Flash" />
         @RenderBody()
     </main>
+    <aside class="admin-status" hx-get="/admin/status" hx-trigger="every 5s" aria-live="polite">
+        <partial name="/Pages/Admin/Status/_Side.cshtml" model="side" />
+    </aside>
 </div>
 <footer class="site-foot"></footer>
 </body>

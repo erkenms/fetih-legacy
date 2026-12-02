@@ -1,0 +1,6 @@
+@model Fetih.Web.Pages.Shared.Game.GameSheet
+@* The status window and the attribute window beside it, as the client opens them together *@
+<div class="game-stage">
+    <partial name="/Pages/Shared/Game/_StatusWindow.cshtml" model="Model" />
+    <partial name="/Pages/Shared/Game/_AttributesWindow.cshtml" model="Model.Character" />
+</div>

@@ -3,98 +3,72 @@
 @{
     ViewData["Title"] = "Ana Sayfa";
     var h = Model.Home;
+    var c = h.Counts;
+    int classTotal = Math.Max(1, c.Characters);
 }
 
 <panel title="Fetih Online'a Hoş Geldin" icon="610120">
-    <p>
-        Fetih, Türkçe Conquer Online sunucusudur.
-        2013'e dönmek için bir <a href="/kayit">hesap oluştur</a> ve <a href="/indir">istemciyi indir</a>.
-    </p>
+    <div class="welcome">
+        <div>
+            <p>Fetih, 5619 istemcisiyle oynanan Türkçe bir Conquer Online sunucusu.</p>
+            <p>
+                Bir <a href="/kayit">hesap oluştur</a>, <a href="/indir">istemciyi indir</a> ve aynı
+                e-posta ile oyuna gir. Sorular ve duyurular için <a href="https://discord.gg/qbCBh45sBb">Discord</a>'dayız.
+            </p>
+        </div>
+        <table class="grid facts">
+            <tbody>
+            <tr><td>Karakter</td><td class="num"><b>@GameLabels.Number(c.Characters)</b></td></tr>
+            <tr><td>Lonca</td><td class="num"><b>@GameLabels.Number(c.Guilds)</b></td></tr>
+            <tr><td>En yüksek seviye</td><td class="num"><b>@c.HighestLevel</b></td></tr>
+            <tr><td>Çevrimiçi</td><td class="num"><b>@(h.OnlinePlayers != null ? GameLabels.Number(h.OnlinePlayers.Value) : "—")</b></td></tr>
+            </tbody>
+        </table>
+    </div>
 </panel>
 
 <div class="cols-2">
     <panel title="En İyiler" icon="2100085">
-        <nav class="tabs">
-            <a class="@(Model.BestTab == "seviye" ? "on" : null)" href="/?eniyi=seviye">Seviye</a>
-            <a class="@(Model.BestTab == "soyluluk" ? "on" : null)" href="/?eniyi=soyluluk">Soyluluk</a>
-            <a class="@(Model.BestTab == "lonca" ? "on" : null)" href="/?eniyi=lonca">Lonca</a>
-            <a class="@(Model.BestTab == "arena" ? "on" : null)" href="/?eniyi=arena">Arena</a>
-        </nav>
-        <table class="grid">
-            <tbody>
-            @if (Model.BestTab == "seviye")
-            {
-                @foreach (var p in h.TopPlayers)
-                {
-                    <tr>
-                        <td class="muted">@p.Rank.</td>
-                        <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(p.Avatar)" alt=""><a href="/karakter/@p.CharacterId">@p.Name</a></span></td>
-                        <td>@GameLabels.ClassName(p.Class)</td>
-                        <td class="num">@p.Level</td>
-                    </tr>
-                }
-            }
-            else if (Model.BestTab == "soyluluk")
-            {
-                @foreach (var n in h.TopNobility)
-                {
-                    <tr>
-                        <td class="muted">@n.Rank.</td>
-                        <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(n.Avatar)" alt=""><a href="/karakter/@n.CharacterId">@n.Name</a></span></td>
-                        <td>@GameLabels.ClassName(n.Class)</td>
-                        <td class="num">@GameLabels.NobilityName(n.NobilityRank)</td>
-                    </tr>
-                }
-            }
-            else if (Model.BestTab == "lonca")
-            {
-                @foreach (var g in h.TopGuilds)
-                {
-                    <tr>
-                        <td class="muted">@g.Rank.</td>
-                        <td><a href="/lonca/@g.GuildId">@g.Name</a></td>
-                        <td>@(g.LeaderName ?? "—")</td>
-                        <td class="num">@g.MemberCount üye</td>
-                    </tr>
-                }
-            }
-            else
-            {
-                @foreach (var a in h.TopArena)
-                {
-                    <tr>
-                        <td class="muted">@a.Rank.</td>
-                        <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(a.Avatar)" alt=""><a href="/karakter/@a.CharacterId">@a.Name</a></span></td>
-                        <td>@GameLabels.ClassName(a.Class)</td>
-                        <td class="num">@GameLabels.Number(a.Points)</td>
-                    </tr>
-                }
-            }
-            @if (Model.BestCount == 0)
-            {
-                <tr><td colspan="4" class="empty">Henüz kayıt yok.</td></tr>
-            }
-            </tbody>
-        </table>
-        <div class="more"><a href="/siralama/@Model.BestTab">Tüm sıralama »</a></div>
+        <partial name="_Best" model="Model" />
     </panel>
 
-    <panel title="Yeni Karakterler" icon="723103">
-        <table class="grid">
-            <tbody>
-            @foreach (var c in h.NewCharacters)
-            {
-                <tr>
-                    <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(c.Avatar)" alt=""><a href="/karakter/@c.CharacterId">@c.Name</a></span></td>
-                    <td>@GameLabels.ClassName(c.Class)</td>
-                    <td class="num">@c.Level</td>
-                </tr>
-            }
-            @if (h.NewCharacters.Length == 0)
-            {
-                <tr><td colspan="3" class="empty">Henüz kayıt yok.</td></tr>
-            }
-            </tbody>
-        </table>
-    </panel>
+    <div>
+        <panel title="Yeni Karakterler" icon="723103">
+            <table class="grid">
+                <tbody>
+                @foreach (var n in h.NewCharacters)
+                {
+                    <tr>
+                        <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(n.Avatar)" alt=""><a href="/karakter/@n.CharacterId">@n.Name</a></span></td>
+                        <td>@GameLabels.ClassName(n.Class)</td>
+                        <td class="num">@n.Level</td>
+                    </tr>
+                }
+                @if (h.NewCharacters.Length == 0)
+                {
+                    <tr><td colspan="3" class="empty">Henüz kayıt yok.</td></tr>
+                }
+                </tbody>
+            </table>
+        </panel>
+
+        <panel title="Sınıflar" icon="380006">
+            <table class="grid">
+                <tbody>
+                @foreach (var (line, count) in c.Classes)
+                {
+                    <tr>
+                        <td>@GameLabels.ClassName((byte)line)</td>
+                        <td class="share"><span style="width: @(count * 100 / classTotal)%"></span></td>
+                        <td class="num">@count</td>
+                    </tr>
+                }
+                @if (c.Classes.Length == 0)
+                {
+                    <tr><td class="empty">Henüz karakter yok.</td></tr>
+                }
+                </tbody>
+            </table>
+        </panel>
+    </div>
 </div>

@@ -17,6 +17,8 @@ public record ServerControlResponse(
     string GameVersion = "",
     string WebVersion = "");
 
+public record ServerSideView(ServerControlResponse Status, ServerState? State, OnlinePlayer[] Online);
+
 public record StartShutdownRequest(ShutdownMode Mode, int Seconds, string? Reason);
 
 public record UpdateMaintenanceRequest(bool Enabled, string? Message, bool KickNonGm);

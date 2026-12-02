@@ -43,7 +43,17 @@ public sealed partial class PublicSiteService(
                 .Select(c => new NewCharacterEntry(c.CharacterID, c.Name, c.Avatar, c.Level, c.CurrentClass))
                 .ToArrayAsync(ct);
 
-            return new HomeSnapshot(gw, topPlayers, topNobility, topGuilds, topArena, newCharacters);
+            var lines = await db.Characters.AsNoTracking()
+                .GroupBy(c => c.CurrentClass >= 100 ? 100 : c.CurrentClass / 10 * 10)
+                .Select(g => new { Line = g.Key, Count = g.Count() })
+                .ToArrayAsync(ct);
+            var counts = new HomeCounts(
+                lines.Sum(l => l.Count),
+                await db.Syndicates.AsNoTracking().CountAsync(ct),
+                await db.Characters.AsNoTracking().Select(c => (int?)c.Level).MaxAsync(ct) ?? 0,
+                [.. lines.OrderByDescending(l => l.Count).Select(l => (l.Line, l.Count))]);
+
+            return new HomeSnapshot(gw, topPlayers, topNobility, topGuilds, topArena, newCharacters, counts);
         });
 
         return new PublicHomeResponse(
@@ -54,7 +64,8 @@ public sealed partial class PublicSiteService(
             homeData.TopNobility,
             homeData.TopGuilds,
             homeData.TopArena,
-            homeData.NewCharacters);
+            homeData.NewCharacters,
+            homeData.Counts);
     }
 
     public async Task<(bool Online, int? Players)> GetOnlineStatusAsync() =>

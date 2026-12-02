@@ -1,13 +1,14 @@
-@model Fetih.Web.Pages.Admin.Players.DetailModel
+@model Fetih.Web.Pages.Shared.Game.GameSheet
 @using Fetih.Web.Pages.Admin.Players
+@using Fetih.Web.Pages.Shared.Game
 @*
     The client's status window (GUI.ini dialog 131, DialogQuery_Mission2BG): battle power on the
-    globe, seven round tabs, and the page they open at 43,54 (dialogs 132, 135, 163, 134).
-    Places are GUI.ini's, in site.css under "Game windows". A click on a value edits it.
+    globe, seven round tabs, and the page they open (dialogs 132, 135, 163, 134). Places are
+    GUI.ini's, in site.css under "Game windows". With CanManage a click on a value edits it.
 *@
 @{
-    var ch = Model.Character!;
-    bool canManage = User.Has(Permission.ManageCharacters);
+    var ch = Model.Character;
+    bool canManage = Model.CanManage;
     string None(string? s) => string.IsNullOrEmpty(s) || s == "None" ? "Yok" : s;
     string? Edit(string dialog) => canManage ? dialog : null;
     string? edit = canManage ? "edit" : null;
@@ -72,10 +73,10 @@
     </div>
 
     <div class="gw-page page-skills" data-page="skills" hidden>
-        <partial name="_SkillRows" model="skillPage" />
+        <partial name="/Pages/Shared/Game/_SkillRows.cshtml" model="skillPage" />
     </div>
 
     <div class="gw-page page-skills" data-page="proficiencies" hidden>
-        <partial name="_SkillRows" model="proficiencyPage" />
+        <partial name="/Pages/Shared/Game/_SkillRows.cshtml" model="proficiencyPage" />
     </div>
 </div>

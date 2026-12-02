@@ -33,16 +33,21 @@ target (rank, ownership) go in the handler. Hide buttons with `User.Has(...)`.
 ## Pieces
 
 - `<panel title="…" icon="2000247">` (icon from `/assets/icons/items/`),
-  `<big-button kind="gold|red" href>`, `<pager page pages>` (`?sayfa=N`),
+  `<big-button kind="gold|red" href>`, `<pager page pages>` (`?sayfa=N`, `name` for another),
   `<item-icon item="@id">` (`entry="@item"` for a character's item, with its plus and sockets).
-- The admin player page draws the client's own windows (`Pages/Admin/Players/_*Window`, art
-  from `/assets/ui/`, places from the client's `ini/GUI.ini`, "Game windows" in `site.css`).
+- A character in the client's own windows: `GameSheet.For(...)` and the `_GameStage`, `_GameBags`
+  partials in `Pages/Shared/Game/` (art from `/assets/ui/`, places from the client's
+  `ini/GUI.ini`, "Game windows" in `site.css`, `game.js`). The admin player page edits it,
+  Hesabım only shows it.
 - Plain `<table class="grid">`, `<button>` (`class="plain"` for the quiet one), `.form-row`,
   tabs as `<nav class="tabs"><a class="on" href="?sekme=…">`, `<span class="tag good">`.
 - `<dialog id="x">` opened by `data-dialog="x"`, closed by `data-close`, reopened after a
   failed post with `class="open"`. Dangerous forms or buttons: `data-confirm="… silinsin mi?"`.
 - htmx swaps a piece of the page: `hx-get="@Url.Page("Index", "Queue")"` →
-  `OnGetQueueAsync` → `this.Partial("_Queue", this)`.
+  `OnGetQueueAsync` → `this.Partial("_Queue", this)`. Tabs and pagers that should stay in
+  place: `hx-boost` with `hx-select`/`hx-target` on the piece (`Siralama`). The right column
+  polls its own page: `/admin/status`, `/durum` (`hx-trigger="every 5s"`). `data-clock` and
+  `data-until` tick in `site.js`.
 - CSS: `wwwroot/css/site.css` (shared) and `admin.css`, by what a thing is, not by page. No
   `<style>` blocks. Script: `wwwroot/js/site.js`; a page that needs more gets
   `wwwroot/js/<page>.js`.

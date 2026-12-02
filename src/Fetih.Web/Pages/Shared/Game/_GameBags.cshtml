@@ -1,0 +1,55 @@
+@model Fetih.Web.Pages.Shared.Game.GameSheet
+@using Fetih.Web.Pages.Admin.Players
+@* The inventory, a page per warehouse, and whatever else the character has, behind tabs *@
+@{
+    var ch = Model.Character;
+}
+<div class="player-bags" data-bags>
+    <nav class="tabs">
+        <a href="#envanter" class="on" data-bag="inventory">Envanter <span class="muted">@ch.Inventory.Length/40</span></a>
+        @foreach (var d in Model.Depots)
+        {
+            <a href="#depo-@d.NpcId" data-bag="depot-@d.NpcId" title="Depo NPC #@d.NpcId">@d.Name <span class="muted">@d.Items.Length/60</span></a>
+        }
+        @if (Model.OtherWorn.Length > 0 || ch.Detained.Length > 0)
+        {
+            <a href="#diger" data-bag="other">Diğer <span class="muted">@(Model.OtherWorn.Length + ch.Detained.Length)</span></a>
+        }
+    </nav>
+    <div data-bag-page="inventory">
+        <partial name="/Pages/Shared/Game/_InventoryWindow.cshtml" model="Model" />
+    </div>
+    @foreach (var d in Model.Depots)
+    {
+        <div data-bag-page="depot-@d.NpcId" hidden>
+            <partial name="/Pages/Shared/Game/_WarehouseWindow.cshtml" model="d" />
+        </div>
+    }
+    @if (Model.OtherWorn.Length > 0 || ch.Detained.Length > 0)
+    {
+        <div data-bag-page="other" hidden>
+            <div class="gw tip-window">
+                @if (Model.OtherWorn.Length > 0)
+                {
+                    <h4>Diğer kuşanılanlar</h4>
+                    <div class="slots">
+                        @foreach (var item in Model.OtherWorn)
+                        {
+                            <div class="slot" title="@PlayerText.Slot(item.Position)"><item-icon entry="item" /></div>
+                        }
+                    </div>
+                }
+                @if (ch.Detained.Length > 0)
+                {
+                    <h4>Alıkonulan eşyalar</h4>
+                    <div class="slots">
+                        @foreach (var item in ch.Detained)
+                        {
+                            <div class="slot"><item-icon entry="item" /></div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

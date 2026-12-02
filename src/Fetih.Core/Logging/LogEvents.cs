@@ -377,6 +377,7 @@ public static class LogEvents
     public const string GmGiveItem = "gm.give_item";
     public const string GmTakeItem = "gm.take_item";
     public const string GmSilver = "gm.silver";
+    public const string GmStoredSilver = "gm.stored_silver";
     public const string GmConquerPoints = "gm.conquer_points";
     public const string GmLevel = "gm.level";
     public const string GmRename = "gm.rename";

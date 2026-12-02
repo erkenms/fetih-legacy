@@ -32,10 +32,6 @@ public class IndexModel(ServerControlService server) : PageModel
 
     public async Task OnGetAsync(CancellationToken ct) => await this.LoadAsync(ct);
 
-    // Status box alone, refreshed by htmx every 5 seconds
-    public async Task<IActionResult> OnGetStatusAsync() =>
-        this.Partial("_Status", await server.StatusAsync());
-
     [Requires(Permission.ServerControl)]
     public async Task<IActionResult> OnPostStartShutdownAsync(
         ShutdownMode mode, int minutes, string? reason, CancellationToken ct)

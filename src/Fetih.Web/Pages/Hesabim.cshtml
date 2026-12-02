@@ -4,40 +4,56 @@
     ViewData["Title"] = "Hesabım";
     var p = Model.Profile;
     var cfg = Model.Config;
+    var ch = Model.Sheet?.Character;
 }
 
-<div class="cols-2">
+<div class="cols-2 even">
     <panel title="Hesap Bilgileri" icon="723103">
-        <table class="grid">
+        <table class="grid facts">
             <tbody>
             <tr><td>E-posta</td><td><b>@p.Username</b></td></tr>
             <tr><td>Yetki</td><td><span class="tag">@GameLabels.AuthorityName(p.Authority)</span></td></tr>
             <tr><td>Kayıt tarihi</td><td>@WebTime.Format(p.Registered)</td></tr>
+            @if (p.Logins.Length > 0)
+            {
+                <tr><td>Son giriş</td><td>@WebTime.Format(p.Logins[0].Timestamp)</td></tr>
+            }
+            @if (ch != null)
+            {
+                <tr><td>Karakter</td><td><a href="/karakter/@ch.CharacterId">@ch.Name</a> <span class="muted">herkese açık profil</span></td></tr>
+                <tr><td>Konum</td><td>@(ch.MapName ?? $"#{ch.MapId}") <span class="muted">(@ch.X, @ch.Y)</span></td></tr>
+                <tr><td>Durum</td><td>@if (ch.Online) { <span class="tag good">Oyunda</span> } else { <span class="tag">Çevrimdışı</span> }</td></tr>
+            }
             </tbody>
         </table>
     </panel>
 
     <panel title="Şifre Değiştir" icon="2000168">
-        <form method="post" asp-page-handler="Password" class="narrow">
+        <form method="post" asp-page-handler="Password" id="sifre">
             @if (Model.PasswordError != null)
             {
                 <div class="alert inline">@Model.PasswordError</div>
             }
 
             <label for="mevcut-sifre">Mevcut şifre</label>
-            <input id="mevcut-sifre" name="mevcutSifre" type="password"
+            <input id="mevcut-sifre" name="mevcutSifre" type="password" class="wide"
                    maxlength="@cfg.MaxPasswordLength" autocomplete="current-password" required>
 
-            <label for="yeni-sifre">Yeni şifre</label>
-            <input id="yeni-sifre" name="yeniSifre" type="password"
-                   minlength="@cfg.MinPasswordLength" maxlength="@cfg.MaxPasswordLength"
-                   autocomplete="new-password" required>
+            <div class="form-row" style="margin: 0">
+                <div>
+                    <label for="yeni-sifre">Yeni şifre</label>
+                    <input id="yeni-sifre" name="yeniSifre" type="password"
+                           minlength="@cfg.MinPasswordLength" maxlength="@cfg.MaxPasswordLength"
+                           autocomplete="new-password" required>
+                </div>
+                <div>
+                    <label for="yeni-sifre-tekrar">Yeni şifre (tekrar)</label>
+                    <input id="yeni-sifre-tekrar" name="yeniSifreTekrar" type="password"
+                           minlength="@cfg.MinPasswordLength" maxlength="@cfg.MaxPasswordLength"
+                           autocomplete="new-password" required>
+                </div>
+            </div>
             <span class="muted">@cfg.MinPasswordLength–@cfg.MaxPasswordLength ASCII karakter</span>
-
-            <label for="yeni-sifre-tekrar">Yeni şifreyi onayla</label>
-            <input id="yeni-sifre-tekrar" name="yeniSifreTekrar" type="password"
-                   minlength="@cfg.MinPasswordLength" maxlength="@cfg.MaxPasswordLength"
-                   autocomplete="new-password" required>
 
             <div class="buttons" style="justify-content: flex-start">
                 <button>Şifreyi Güncelle</button>
@@ -46,49 +62,37 @@
     </panel>
 </div>
 
-<panel title="Karakterler" icon="1040000">
-    @if (p.Characters.Length > 0)
-    {
-        <div class="scroll">
-            <table class="grid">
-                <thead>
-                <tr><th>Ad</th><th>Sınıf</th><th class="num">Seviye</th><th class="num">Rebirth</th><th class="num">Harita</th><th class="num">Gümüş</th><th class="num">FP</th><th class="num">VIP</th><th>Eş</th></tr>
-                </thead>
-                <tbody>
-                @foreach (var ch in p.Characters)
-                {
-                    <tr>
-                        <td><a href="/karakter/@ch.CharacterId">@ch.Name</a></td>
-                        <td>@GameLabels.ClassName(ch.CurrentClass)</td>
-                        <td class="num">@ch.Level</td>
-                        <td class="num">@ch.Rebirths</td>
-                        <td class="num">@ch.MapId</td>
-                        <td class="num">@GameLabels.Number(ch.Silver)</td>
-                        <td class="num">@GameLabels.Number(ch.Jewels)</td>
-                        <td class="num">@ch.VipLevel</td>
-                        <td>@(string.IsNullOrWhiteSpace(ch.Spouse) || ch.Spouse == "None" ? "Yok" : ch.Spouse)</td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        </div>
-    }
-    else
+<panel title="Karakterim" icon="1040000">
+    @if (Model.Sheet == null)
     {
         <p class="muted" style="margin: 0">Bu hesapta henüz karakter yok. Oluşturmak için oyun istemcisine giriş yap.</p>
     }
+    else
+    {
+        <p class="muted" style="margin: 0 0 8px">
+            Karakterin oyundaki pencereleriyle. Yalnızca sen görürsün; değişiklikler oyundan yapılır.
+            @if (!ch!.Online)
+            {
+                <text>Karakter oyunda değilken son kaydedilen hâli gösterilir.</text>
+            }
+        </p>
+        <div class="player-sheet">
+            <partial name="/Pages/Shared/Game/_GameStage.cshtml" model="Model.Sheet" />
+            <partial name="/Pages/Shared/Game/_GameBags.cshtml" model="Model.Sheet" />
+        </div>
+    }
 </panel>
 
-<panel title="Son Oyun Girişleri" icon="2000207">
-    @if (p.Logins.Length > 0)
-    {
-        <div class="scroll">
+<div id="logins" hx-target="#logins" hx-select="#logins" hx-swap="outerHTML show:none">
+    <panel title="Son Girişler" icon="2000207">
+        @if (p.Logins.Length > 0)
+        {
             <table class="grid">
                 <thead>
                 <tr><th>Tarih ve saat</th><th>IP adresi</th></tr>
                 </thead>
                 <tbody>
-                @foreach (var login in p.Logins)
+                @foreach (var login in Model.LoginPage)
                 {
                     <tr>
                         <td>@WebTime.Format(login.Timestamp)</td>
@@ -97,10 +101,14 @@
                 }
                 </tbody>
             </table>
-        </div>
-    }
-    else
-    {
-        <p class="muted" style="margin: 0">Henüz kaydedilmiş oyun girişi yok.</p>
-    }
-</panel>
+            <div hx-boost="true"><pager name="giris" page="Model.Giris" pages="Model.LoginPages" /></div>
+            <p class="muted" style="margin: 4px 0 0">Oyuna ve siteye girişler. Tanımadığın bir IP adresi görürsen şifreni değiştir.</p>
+        }
+        else
+        {
+            <p class="muted" style="margin: 0">Henüz kaydedilmiş giriş yok.</p>
+        }
+    </panel>
+</div>
+
+<script src="~/js/game.js" asp-append-version="true"></script>

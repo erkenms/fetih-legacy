@@ -128,6 +128,11 @@ public class DetailModel(PlayerService players) : PageModel
             sign < 0 ? "Gümüş alındı." : "Gümüş verildi.", "dlg-silver", ct);
 
     [Requires(Permission.ManageCharacters)]
+    public Task<IActionResult> OnPostStoredSilverAsync(uint characterId, long amount, int sign, CancellationToken ct) =>
+        this.HandleAsync(() => players.AdjustStoredSilverAsync(characterId, Signed(amount, sign), this.User),
+            sign < 0 ? "Depodan gümüş alındı." : "Depoya gümüş kondu.", "dlg-stored-silver", ct);
+
+    [Requires(Permission.ManageCharacters)]
     public Task<IActionResult> OnPostConquerPointsAsync(uint characterId, long amount, int sign, CancellationToken ct) =>
         this.HandleAsync(() => players.AdjustConquerPointsAsync(characterId, Signed(amount, sign), this.User),
             sign < 0 ? "Fetih Puanı alındı." : "Fetih Puanı verildi.", "dlg-cp", ct);

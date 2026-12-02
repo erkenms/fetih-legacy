@@ -2,7 +2,6 @@
 @model Fetih.Web.Pages.Admin.Players.DetailModel
 @using Fetih.Game.Pk
 @using Fetih.Web.Features.Catalogs
-@using Fetih.Web.Features.Characters
 @inject CatalogStore Catalogs
 @{
     var acc = Model.Account;
@@ -14,19 +13,7 @@
     bool canManageAcc = User.Has(Permission.ManageAccounts);
     bool inJail = ch != null && ch.MapId == Jail.MapID;
 
-    // Every warehouseman's warehouse, with or without items, then any other the items name
-    var depots = new List<WarehouseView>();
-    var otherWorn = Array.Empty<CharacterItemEntry>();
-    if (ch != null)
-    {
-        var stored = ch.Warehouses.ToDictionary(w => w.PackageId, w => w.Items);
-        foreach (var w in Catalogs.Warehouses)
-            depots.Add(new WarehouseView(w.NpcId, w.MapName ?? $"#{w.NpcId}", stored.GetValueOrDefault(w.NpcId) ?? [], ch.StoredSilver, canManageChar));
-        foreach (var w in ch.Warehouses.Where(w => depots.All(d => d.NpcId != w.PackageId)))
-            depots.Add(new WarehouseView(w.PackageId, $"#{w.PackageId}", w.Items, ch.StoredSilver, canManageChar));
-        var shown = PlayerText.EquipmentSlots.Select(s => s.Position).ToHashSet();
-        otherWorn = ch.Equipment.Where(i => !shown.Contains(i.Position)).ToArray();
-    }
+    var sheet = ch != null ? Fetih.Web.Pages.Shared.Game.GameSheet.For(ch, canManageChar, Catalogs) : null;
 }
 
 <panel title="@(ch?.Name ?? acc.Username)" icon="1040000">
@@ -111,71 +98,20 @@
     }
 
     <div class="player-sheet">
-        @if (ch != null)
+        @if (sheet != null)
         {
-            <div class="game-stage">
-                <partial name="_StatusWindow" model="Model" />
-                <partial name="_AttributesWindow" model="ch" />
-            </div>
+            <partial name="/Pages/Shared/Game/_GameStage.cshtml" model="sheet" />
         }
 
         <partial name="_PlayerInfo" model="Model" />
 
-        @if (ch != null)
+        @if (sheet != null)
         {
-            <div class="player-bags" data-bags>
-                <nav class="tabs">
-                    <a href="#envanter" class="on" data-bag="inventory">Envanter <span class="muted">@ch.Inventory.Length/40</span></a>
-                    @foreach (var d in depots)
-                    {
-                        <a href="#depo-@d.NpcId" data-bag="depot-@d.NpcId" title="Depo NPC #@d.NpcId">@d.Name deposu <span class="muted">@d.Items.Length/60</span></a>
-                    }
-                    @if (otherWorn.Length > 0 || ch.Detained.Length > 0)
-                    {
-                        <a href="#diger" data-bag="other">Diğer <span class="muted">@(otherWorn.Length + ch.Detained.Length)</span></a>
-                    }
-                </nav>
-                <div data-bag-page="inventory">
-                    <partial name="_InventoryWindow" model="Model" />
-                </div>
-                @foreach (var d in depots)
-                {
-                    <div data-bag-page="depot-@d.NpcId" hidden>
-                        <partial name="_WarehouseWindow" model="d" />
-                    </div>
-                }
-                @if (otherWorn.Length > 0 || ch.Detained.Length > 0)
-                {
-                    <div data-bag-page="other" hidden>
-                        <div class="gw tip-window">
-                            @if (otherWorn.Length > 0)
-                            {
-                                <h4>Diğer kuşanılanlar</h4>
-                                <div class="slots">
-                                    @foreach (var item in otherWorn)
-                                    {
-                                        <div class="slot" title="@PlayerText.Slot(item.Position)"><item-icon entry="item" /></div>
-                                    }
-                                </div>
-                            }
-                            @if (ch.Detained.Length > 0)
-                            {
-                                <h4>Alıkonulan eşyalar</h4>
-                                <div class="slots">
-                                    @foreach (var item in ch.Detained)
-                                    {
-                                        <div class="slot"><item-icon entry="item" /></div>
-                                    }
-                                </div>
-                            }
-                        </div>
-                    </div>
-                }
-            </div>
+            <partial name="/Pages/Shared/Game/_GameBags.cshtml" model="sheet" />
         }
     </div>
 </panel>
 
 <partial name="_Dialogs" model="Model" />
 
-<script src="~/js/player.js" asp-append-version="true"></script>
+<script src="~/js/game.js" asp-append-version="true"></script>

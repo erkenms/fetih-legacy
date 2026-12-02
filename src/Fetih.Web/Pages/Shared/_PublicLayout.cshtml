@@ -7,8 +7,6 @@
             ? (path.StartsWith(url, StringComparison.OrdinalIgnoreCase) ? "on" : "")
             : (string.Equals(path, url, StringComparison.OrdinalIgnoreCase) ? "on" : "");
     var home = await Site.GetHomeAsync();
-    var (online, players, war) = (home.GameOnline, home.OnlinePlayers, home.GuildWar);
-    string time = WebTime.ToLocal(DateTime.UtcNow).ToString("HH:mm");
     // Where the sign-in panel returns: the page that sent here to sign in, else this page
     string? asked = Context.Request.Query["donus"];
     string donus = Url.IsLocalUrl(asked) ? asked! : path + Context.Request.QueryString;
@@ -21,13 +19,13 @@
 <body>
 <div class="site">
     <div class="site-top">
-        <span>
-            @if (online)
+        <span id="site-status">
+            @if (home.GameOnline)
             {
                 <span class="online">Sunucu açık</span>
-                @if (players != null)
+                @if (home.OnlinePlayers != null)
                 {
-                    <text> · @GameLabels.Number(players.Value) oyuncu çevrimiçi</text>
+                    <text> · <b>@GameLabels.Number(home.OnlinePlayers.Value)</b> oyuncu çevrimiçi</text>
                 }
             }
             else
@@ -35,7 +33,7 @@
                 <span class="offline">Sunucu kapalı</span>
             }
         </span>
-        <span>Sunucu saati: <b>@time</b></span>
+        <span>Sunucu saati: <b data-clock="@WebTime.ClockMs()" data-short>@WebTime.ToLocal(DateTime.UtcNow).ToString("HH:mm")</b></span>
     </div>
 
     <header class="site-header">
@@ -54,20 +52,24 @@
         {
             <a class="@On("/kayit", prefix: true)" href="/kayit">Kayıt Ol</a>
         }
+        <a href="https://discord.gg/qbCBh45sBb" target="_blank" rel="noopener">Discord</a>
     </nav>
 
     <div class="site-columns">
         <aside class="site-side">
             <big-button kind="gold" href="/indir">Oyunu İndir</big-button>
-            <big-button kind="discord" href="https://discord.gg/qbCBh45sBb">Discord</big-button>
             @if (signedIn)
             {
                 <panel title="Hesabım" icon="723103">
                     <p class="signed-in">Giriş yapan: <b>@User.Username()</b></p>
-                    @if (User.Has(Permission.AdminArea))
-                    {
-                        <div class="menu"><a href="/admin">Yönetim paneli</a></div>
-                    }
+                    <div class="menu">
+                        <a href="/hesabim">» Karakterim</a>
+                        <a href="/hesabim#sifre">» Şifre değiştir</a>
+                        @if (User.Has(Permission.AdminArea))
+                        {
+                            <a href="/admin">» Yönetim paneli</a>
+                        }
+                    </div>
                     <form method="post" asp-page="/Giris" asp-page-handler="Cikis" class="sign-in">
                         <button>Çıkış</button>
                     </form>
@@ -87,71 +89,26 @@
                     </form>
                 </panel>
             }
+            <big-button kind="discord" href="https://discord.gg/qbCBh45sBb">Discord</big-button>
         </aside>
         <main class="site-main">
             <partial name="_Flash" />
             @RenderBody()
         </main>
-        <aside class="site-side">
-            <panel title="Sunucu Durumu" icon="726056">
-                <table class="grid">
-                    <tbody>
-                    <tr>
-                        <td>Durum</td>
-                        <td class="num">
-                            @if (online)
-                            {
-                                <span class="tag good">Açık</span>
-                            }
-                            else
-                            {
-                                <span class="tag bad">Kapalı</span>
-                            }
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>Çevrimiçi</td>
-                        <td class="num"><b>@(players != null ? GameLabels.Number(players.Value) : "—")</b></td>
-                    </tr>
-                    <tr>
-                        <td>Sunucu saati</td>
-                        <td class="num"><b>@time</b></td>
-                    </tr>
-                    <tr>
-                        <td>Sürüm</td>
-                        <td class="num"><b>5619</b></td>
-                    </tr>
-                    </tbody>
-                </table>
-            </panel>
-            <panel title="Lonca Savaşı" icon="350003">
-                @if (war?.HolderGuildId != null && war.HolderGuildName != null)
-                {
-                    <div style="text-align: center">
-                        <div class="muted">Direk sahibi</div>
-                        <a class="holder" href="/lonca/@war.HolderGuildId">@war.HolderGuildName</a>
-                        @if (war.WinnerGuildId != null && war.WinnerGuildName != null)
-                        {
-                            <div class="muted">Son kazanan: <a href="/lonca/@war.WinnerGuildId">@war.WinnerGuildName</a></div>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <p class="muted" style="text-align: center; margin: 0">Şu anda direği elinde tutan lonca yok.</p>
-                }
-            </panel>
+        <aside class="site-side" hx-get="/durum" hx-trigger="every 30s">
+            <partial name="_ServerBox" model="home" />
         </aside>
     </div>
 
     <footer class="site-foot">
         <nav>
-            <a href="#">İletişim</a> |
-            <a href="#">Oyun Kuralları</a> |
-            <a href="#">Gizlilik</a> |
-            <a href="#">Kullanım Koşulları</a> |
-            <a href="https://github.com/erkenms/fetih" target="_blank">GitHub</a>
+            <a href="/">Ana Sayfa</a> |
+            <a href="/siralama">Sıralamalar</a> |
+            <a href="/indir">İndir</a> |
+            <a href="https://discord.gg/qbCBh45sBb" target="_blank" rel="noopener">Discord</a> |
+            <a href="https://github.com/erkenms/fetih" target="_blank" rel="noopener">GitHub</a>
         </nav>
+        <div>Fetih Online · Türkçe Conquer Online sunucusu, 5619 istemcisi</div>
     </footer>
 </div>
 </body>

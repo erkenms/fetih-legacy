@@ -8,7 +8,12 @@ public record PublicHomeResponse(
     NobilityRankEntry[] TopNobility,
     GuildRankEntry[] TopGuilds,
     ArenaRankEntry[] TopArena,
-    NewCharacterEntry[] NewCharacters);
+    NewCharacterEntry[] NewCharacters,
+    HomeCounts Counts);
+
+// How many characters and guilds there are, and characters per class line (10 Trojan, 20
+// Warrior, ..., 100 Taoist)
+public record HomeCounts(int Characters, int Guilds, int HighestLevel, (int Line, int Count)[] Classes);
 
 public record NewCharacterEntry(uint CharacterId, string Name, ushort Avatar, byte Level, byte Class);
 

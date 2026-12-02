@@ -7,10 +7,11 @@ using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
 
 // <pager page="Model.Page" pages="Model.Pages" />: « Önceki 1 2 3 … Sonraki », as links to
-// the same URL with ?sayfa=N and the rest of the query string kept. Pages count from 1.
+// the same URL with ?sayfa=N (or name="giris": ?giris=N) and the rest of the query string
+// kept. Pages count from 1.
 public class PagerTagHelper : TagHelper
 {
-    public const string Parameter = "sayfa";
+    public string Name { get; set; } = "sayfa";
 
     public int Page { get; set; } = 1;
 
@@ -52,8 +53,8 @@ public class PagerTagHelper : TagHelper
     {
         var request = this.ViewContext.HttpContext.Request;
         var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.QueryString.Value);
-        var builder = new QueryBuilder(query.Where(q => q.Key != Parameter && q.Key != "handler"));
-        builder.Add(Parameter, page.ToString());
+        var builder = new QueryBuilder(query.Where(q => q.Key != this.Name && q.Key != "handler"));
+        builder.Add(this.Name, page.ToString());
         return $"<a href=\"{System.Net.WebUtility.HtmlEncode(request.Path + builder.ToQueryString())}\">{text}</a>";
     }
 }

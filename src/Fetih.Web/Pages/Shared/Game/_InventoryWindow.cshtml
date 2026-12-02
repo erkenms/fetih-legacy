@@ -1,0 +1,19 @@
+@model Fetih.Web.Pages.Shared.Game.GameSheet
+@using Fetih.Web.Pages.Admin.Players
+@using Fetih.Web.Pages.Shared.Game
+@*
+    The client's inventory (GUI.ini dialog 153, DialogMpcGoods): 5×8 slots 43 apart, then silver
+    and CPs. With CanManage an empty slot gives an item, an item opens dlg-item, the money its
+    own dialog.
+*@
+@{
+    var ch = Model.Character;
+    bool canManage = Model.CanManage;
+}
+<div class="gw inventory-window" data-slot-window>
+    <partial name="/Pages/Shared/Game/_Slots.cshtml" model="new SlotGrid(ch.Inventory, 40, 0, canManage)" />
+    <span class="money-icon silver" title="Gümüş"></span>
+    <span class="money-icon cps" title="FP"></span>
+    <span class="money silver @(canManage ? "edit" : null)" data-dialog="@(canManage ? "dlg-silver" : null)" title="@(canManage ? "Gümüş ver / al" : "Gümüş")">@PlayerText.Number(ch.Silver)</span>
+    <span class="money cps @(canManage ? "edit" : null)" data-dialog="@(canManage ? "dlg-cp" : null)" title="@(canManage ? "FP ver / al" : "FP")">@PlayerText.Number(ch.ConquerPoints)</span>
+</div>

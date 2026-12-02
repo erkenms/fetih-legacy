@@ -1,0 +1,100 @@
+@model Fetih.Web.Features.Server.ServerSideView
+@using Fetih.Shared.Models.Admin
+@using Fetih.Web.Pages.Admin.Players
+@inject Fetih.Web.Features.Catalogs.CatalogStore Catalogs
+@*
+    The admin pages' right column: whether the game runs and what it holds, who is online, and
+    the countdown when one runs. The layout draws it, then htmx swaps in /admin/status every 5
+    seconds; site.js ticks the clocks between.
+*@
+@{
+    var s = Model.Status;
+    var state = Model.State;
+    static string Span(TimeSpan t) => t.TotalDays >= 1
+        ? $"{(int)t.TotalDays} gün {t.Hours} sa"
+        : t.TotalHours >= 1 ? $"{(int)t.TotalHours} sa {t.Minutes} dk" : $"{t.Minutes} dk";
+    int gms = Model.Online.Count(p => p.Authority >= 2);
+    static string Left(TimeSpan t) => t <= TimeSpan.Zero ? "0:00"
+        : t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:D2}:{t.Seconds:D2}" : $"{t.Minutes}:{t.Seconds:D2}";
+}
+<panel title="Sunucu" icon="726056">
+    <table class="grid facts">
+        <tbody>
+        <tr>
+            <td>Oyun</td>
+            <td class="num">
+                @if (s.GameConnected)
+                {
+                    <span class="tag good">Açık</span>
+                }
+                else
+                {
+                    <span class="tag bad">Kapalı</span>
+                }
+            </td>
+        </tr>
+        <tr>
+            <td>Çevrimiçi</td>
+            <td class="num"><b>@(s.GameConnected ? s.OnlinePlayers : "—")</b>@if (gms > 0) { <span class="muted"> (@gms GM)</span> }</td>
+        </tr>
+        <tr>
+            <td>Bakım</td>
+            <td class="num">@if (s.MaintenanceEnabled) { <span class="tag bad">Açık</span> } else { <span>Kapalı</span> }</td>
+        </tr>
+        @if (state != null)
+        {
+            <tr><td>Açık süre</td><td class="num">@Span(TimeSpan.FromSeconds(state.UptimeSeconds))</td></tr>
+            <tr><td>Bağlantı</td><td class="num">@state.Connections</td></tr>
+            <tr><td>Canavar</td><td class="num">@PlayerText.Number(state.MonstersAlive) / @PlayerText.Number(state.Monsters)</td></tr>
+            <tr><td>Yerdeki eşya</td><td class="num">@PlayerText.Number(state.GroundItems)</td></tr>
+            <tr><td>Pazar tezgâhı</td><td class="num">@state.Booths</td></tr>
+            <tr>
+                <td>Canavar turu</td>
+                <td class="num" title="En yavaşı: @state.SlowestMonsterTickMilliseconds.ToString("0.0") ms">@state.MonsterTickMilliseconds.ToString("0.0") ms</td>
+            </tr>
+            <tr><td>Bellek</td><td class="num">@((state.WorkingSetBytes / 1048576).ToString("N0")) MB</td></tr>
+        }
+        <tr><td>Saat</td><td class="num"><b data-clock="@WebTime.ClockMs()">@WebTime.ToLocal(DateTime.UtcNow).ToString("HH:mm:ss")</b></td></tr>
+        <tr><td>Sürüm</td><td class="num"><code title="Web: @s.WebVersion">@(string.IsNullOrEmpty(s.GameVersion) ? s.WebVersion : s.GameVersion)</code></td></tr>
+        </tbody>
+    </table>
+    @if (s.ShutdownPending && s.ShutdownAt is DateTime at)
+    {
+        <div class="alert inline countdown">
+            @(s.ShutdownMode == ShutdownMode.Restart ? "Yeniden başlatma" : "Kapatma"):
+            <b data-until="@(new DateTimeOffset(at).ToUnixTimeMilliseconds())">@Left(at - DateTime.UtcNow)</b>
+            @if (!string.IsNullOrEmpty(s.ShutdownReason))
+            {
+                <div class="muted">@s.ShutdownReason</div>
+            }
+        </div>
+    }
+    @if (s.GameVersion != "" && s.WebVersion != "" && s.GameVersion != s.WebVersion)
+    {
+        <p class="muted" style="margin: 4px 0 0">04:00'te @s.WebVersion sürümüne geçecek.</p>
+    }
+    @if (User.Has(Permission.ServerControl))
+    {
+        <div class="more"><a href="/admin/server">Sunucu kontrolü »</a></div>
+    }
+</panel>
+
+<panel title="Çevrimiçi (@Model.Online.Length)" icon="1040010">
+    @if (Model.Online.Length == 0)
+    {
+        <p class="muted" style="margin: 0">@(s.GameConnected ? "Şu an kimse oyunda değil." : "Oyun sunucusu kapalı.")</p>
+    }
+    else
+    {
+        <div class="online-list">
+            @foreach (var p in Model.Online)
+            {
+                <a href="/admin/characters/@p.CharacterID" title="@PlayerText.Profession(p.Class) · @(Catalogs.MapDisplayName(p.MapID) ?? $"#{p.MapID}") (@p.X, @p.Y)">
+                    <span>@p.Name</span>
+                    @if (p.Authority >= 2) { <span class="tag info">GM</span> }
+                    <span class="muted">@(p.Rebirths > 0 ? $"{p.Rebirths}R " : "")@p.Level</span>
+                </a>
+            }
+        </div>
+    }
+</panel>

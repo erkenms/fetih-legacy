@@ -3,67 +3,91 @@
 @{
     ViewData["Title"] = "Yönetim paneli";
     var s = Model.Stats;
+    int classTotal = Math.Max(1, s.Classes.Sum(c => c.Count));
 }
-<panel title="Sunucu Durumu" icon="726056">
-    <div hx-get="@Url.Page("Index", "Status")" hx-trigger="every 5s">
-        <partial name="/Pages/Admin/Server/_Status.cshtml" model="Model.Status" />
-    </div>
-    @if (User.Has(Permission.ServerControl))
-    {
-        <p style="margin: 6px 0 0"><a href="/admin/server">Sunucu kontrolüne git »</a></p>
-    }
+
+<panel title="Oyuncu Bul" icon="1040000">
+    <form method="get" action="/admin/players" class="form-row" style="margin: 0">
+        <div style="flex: 3 1 260px">
+            <input name="q" type="search" placeholder="Karakter, hesap, e-posta, IP veya ID..." style="width: 100%" autofocus>
+        </div>
+        <div style="flex: 0 0 auto">
+            <button>Ara</button>
+            <a class="button plain" href="/admin/players?online=true">Çevrimiçiler</a>
+        </div>
+    </form>
 </panel>
 
 <div class="sections">
-    <panel title="Kayıt &amp; Aktiflik">
+    <panel title="Kayıt ve Aktiflik" icon="2000207">
         <table class="grid">
             <thead>
-                <tr><th></th><th>24 saat</th><th>7 gün</th><th>30 gün</th><th>Toplam</th></tr>
+                <tr><th></th><th class="num">24 saat</th><th class="num">7 gün</th><th class="num">30 gün</th><th class="num">Toplam</th></tr>
             </thead>
             <tbody>
                 <tr>
-                    <td><b>Kayıtlı hesap</b></td>
-                    <td>+@s.Reg24h</td>
-                    <td>+@s.Reg7d</td>
-                    <td>+@s.Reg30d</td>
-                    <td><b>@s.TotalAccounts.ToString("N0")</b> <span class="muted">(@s.BannedAccounts yasaklı)</span></td>
+                    <td><b>Yeni hesap</b></td>
+                    <td class="num">+@s.Reg24h</td>
+                    <td class="num">+@s.Reg7d</td>
+                    <td class="num">+@s.Reg30d</td>
+                    <td class="num"><b>@GameLabels.Number(s.TotalAccounts)</b></td>
                 </tr>
                 <tr>
-                    <td><b>Aktif hesap (giriş)</b></td>
-                    <td><b>@s.Active24h</b></td>
-                    <td>@s.Active7d</td>
-                    <td>@s.Active30d</td>
-                    <td>—</td>
+                    <td><b>Oyuna giren hesap</b></td>
+                    <td class="num"><b>@s.Active24h</b></td>
+                    <td class="num">@s.Active7d</td>
+                    <td class="num">@s.Active30d</td>
+                    <td class="num">—</td>
                 </tr>
                 <tr>
-                    <td><b>Karakter</b></td>
-                    <td>+@s.NewChars24h</td>
-                    <td>+@s.NewChars7d</td>
-                    <td>+@s.NewChars30d</td>
-                    <td><b>@s.TotalCharacters.ToString("N0")</b></td>
+                    <td><b>Yeni karakter</b></td>
+                    <td class="num">+@s.NewChars24h</td>
+                    <td class="num">+@s.NewChars7d</td>
+                    <td class="num">+@s.NewChars30d</td>
+                    <td class="num"><b>@GameLabels.Number(s.TotalCharacters)</b></td>
+                </tr>
+                <tr>
+                    <td><b>Yasaklı hesap</b></td>
+                    <td colspan="3"></td>
+                    <td class="num"><a href="/admin/players?status=5">@s.BannedAccounts</a></td>
                 </tr>
             </tbody>
         </table>
     </panel>
 
-    <panel title="Ekonomi &amp; Sınıflar">
+    <panel title="Ekonomi" icon="1090000">
         <table class="grid">
             <tbody>
-                <tr><td>Toplam Gümüş</td><td><b>@s.TotalSilver.ToString("N0")</b></td></tr>
-                <tr><td>Toplam FP</td><td><b>@s.TotalCp.ToString("N0")</b></td></tr>
-                <tr><td>Lonca sayısı</td><td><b>@s.TotalGuilds</b></td></tr>
+                <tr><td>Toplam gümüş</td><td class="num"><b>@GameLabels.Number(s.TotalSilver)</b></td></tr>
+                <tr><td>Karakter başına</td><td class="num">@GameLabels.Number(s.TotalSilver / (ulong)Math.Max(1, s.TotalCharacters))</td></tr>
+                <tr><td>Toplam FP</td><td class="num"><b>@GameLabels.Number(s.TotalCp)</b></td></tr>
+                <tr><td>Lonca</td><td class="num">@s.TotalGuilds</td></tr>
+            </tbody>
+        </table>
+    </panel>
+
+    <panel title="Sınıflar" icon="380006">
+        <table class="grid">
+            <tbody>
+            @foreach (var c in s.Classes.OrderByDescending(c => c.Count))
+            {
                 <tr>
-                    <td>Sınıflar</td>
-                    <td>@string.Join(" · ", s.Classes.Select(c => $"{c.ClassName}: {c.Count}"))</td>
+                    <td>@c.ClassName</td>
+                    <td class="share"><span style="width: @(c.Count * 100 / classTotal)%"></span></td>
+                    <td class="num">@c.Count</td>
                 </tr>
+            }
+            @if (s.Classes.Length == 0)
+            {
+                <tr><td class="empty">Karakter yok.</td></tr>
+            }
             </tbody>
         </table>
     </panel>
 </div>
 
-@if (s.RecentAudit.Length > 0)
-{
-    <panel title="Son Yönetici İşlemleri">
+<panel title="Son Yönetici İşlemleri" icon="2000234">
+    <div class="scroll">
         <table class="grid">
             <thead>
                 <tr><th>Zaman</th><th>Yönetici</th><th>İşlem</th><th>Hedef</th><th>Özet</th></tr>
@@ -72,14 +96,31 @@
             @foreach (var a in s.RecentAudit)
             {
                 <tr>
-                    <td class="muted">@WebTime.Format(a.Timestamp)</td>
+                    <td class="muted" style="white-space: nowrap">@WebTime.Format(a.Timestamp)</td>
                     <td>@a.Username</td>
                     <td><span class="tag">@a.Action</span></td>
-                    <td>@a.TargetType #@a.TargetID</td>
+                    <td>
+                        @if (a.TargetType == "character")
+                        {
+                            <a href="/admin/characters/@a.TargetID">#@a.TargetID</a>
+                        }
+                        else if (a.TargetType == "account")
+                        {
+                            <a href="/admin/players/@a.TargetID">#@a.TargetID</a>
+                        }
+                        else
+                        {
+                            <text>@a.TargetType #@a.TargetID</text>
+                        }
+                    </td>
                     <td>@a.Summary</td>
                 </tr>
             }
+            @if (s.RecentAudit.Length == 0)
+            {
+                <tr><td colspan="5" class="empty">Henüz işlem yok.</td></tr>
+            }
             </tbody>
         </table>
-    </panel>
-}
+    </div>
+</panel>

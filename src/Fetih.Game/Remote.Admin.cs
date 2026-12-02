@@ -510,6 +510,37 @@ namespace Fetih.Game
             return Logged(LogEvents.GmSilver, args, args.CharacterID, args.Amount.ToString("+#;-#;0"), result);
         }
 
+        // The silver kept by the warehousemen, one sum for all of them
+        public async Task<AdminResult> AddStoredSilver(AmountArgs args)
+        {
+            static string Change(DbCharacter character, long amount)
+            {
+                long balance = character.StoredSilver + amount;
+                if (balance < 0 || balance > uint.MaxValue)
+                    return AdminErrors.OutOfRange;
+                character.StoredSilver = (uint)balance;
+                LogEvents.For<Remote>(LogEvents.CharacterStoredSilver).Information(
+                    "{Name} stored silver {Amount:+#;-#;0} to {Balance} ({Reason})", character.Name, amount, balance, Reason);
+                return null;
+            }
+            var result = await OnCharacterAsync(args.CharacterID,
+                async client =>
+                {
+                    string error = Change(client.Character, args.Amount);
+                    if (error == null)
+                        await client.SaveAsync(Reason);
+                    return error;
+                },
+                async saved =>
+                {
+                    string error = Change(saved, args.Amount);
+                    if (error == null)
+                        await CharactersRepository.SaveAsync(saved);
+                    return error;
+                });
+            return Logged(LogEvents.GmStoredSilver, args, args.CharacterID, args.Amount.ToString("+#;-#;0"), result);
+        }
+
         public async Task<AdminResult> AddConquerPoints(AmountArgs args)
         {
             var result = await OnCharacterAsync(args.CharacterID,

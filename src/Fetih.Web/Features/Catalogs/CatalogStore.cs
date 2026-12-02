@@ -80,17 +80,20 @@ public sealed class CatalogStore
             this.LoadWarehouses(maps));
     }
 
-    // The warehousemen: NPCs with role 3 (storage) in npcs.json, named after their map
+    // The warehousemen: NPCs and characters with role 3 (storage) in npcs.json and
+    // characters.json, named after their map
     private WarehouseCatalogEntry[] LoadWarehouses(MapCatalogEntry[] maps)
     {
-        var npcsPath = ResolveExisting(this.DataDir, "npcs.json");
-        if (npcsPath == null || TryReadJsonNode(npcsPath)?["npcs"] is not JsonArray arr)
-            return [];
         var names = maps.ToDictionary(m => m.Id, m => !string.IsNullOrWhiteSpace(m.Name) ? m.Name : m.ServerName);
-        return arr.OfType<JsonObject>()
+        IEnumerable<JsonObject> Read(string file, string key) =>
+            ResolveExisting(this.DataDir, file) is { } path && TryReadJsonNode(path)?[key] is JsonArray arr
+                ? arr.OfType<JsonObject>()
+                : [];
+        return Read("npcs.json", "npcs").Concat(Read("characters.json", "characters"))
             .Where(o => UInt(o["role"]) == 3 && UInt(o["id"]) != null)
             .Select(o => new WarehouseCatalogEntry(UInt(o["id"])!.Value, UInt(o["map"]) ?? 0,
                 names.GetValueOrDefault(UInt(o["map"]) ?? 0)))
+            .DistinctBy(w => w.NpcId)
             .OrderBy(w => w.NpcId)
             .ToArray();
     }

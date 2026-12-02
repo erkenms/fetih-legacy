@@ -3,6 +3,8 @@
 //   <form data-confirm="Sure?">   asks with confirm() before it posts; so does a submit button
 //   .picker list buttons          fill the picker's hidden input (see Pages/Shared/Pickers)
 //   <item-icon>                   shows its .tip in the game's tip frame beside it on hover
+//   [data-clock="ms"]             the server's wall time, ticking (HH:mm:ss, or HH:mm with data-short)
+//   [data-until="ms"]             a countdown to that moment (h:mm:ss)
 
 document.addEventListener('click', (e) => {
   document.querySelectorAll('.picker-list').forEach((list) => {
@@ -52,3 +54,23 @@ document.addEventListener('mouseover', (e) => {
   gameTip.style.left = Math.max(0, left) + 'px'
   gameTip.style.top = Math.max(0, Math.min(at.top, innerHeight - gameTip.offsetHeight)) + 'px'
 })
+
+// Each clock keeps how far the server's time was from ours when it came, so one htmx swaps in
+// later starts from the server again
+const pad = (n) => String(n).padStart(2, '0')
+const tick = () => {
+  document.querySelectorAll('[data-clock]').forEach((el) => {
+    el.skew ??= Number(el.dataset.clock) - Date.now()
+    const t = new Date(Date.now() + el.skew)
+    const hm = `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`
+    el.textContent = 'short' in el.dataset ? hm : `${hm}:${pad(t.getUTCSeconds())}`
+  })
+  document.querySelectorAll('[data-until]').forEach((el) => {
+    const left = Math.max(0, Math.round((Number(el.dataset.until) - Date.now()) / 1000))
+    const h = Math.floor(left / 3600)
+    const m = Math.floor(left / 60) % 60
+    el.textContent = (h > 0 ? `${h}:${pad(m)}` : `${m}`) + `:${pad(left % 60)}`
+  })
+}
+tick()
+setInterval(tick, 1000)

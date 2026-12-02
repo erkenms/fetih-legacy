@@ -390,7 +390,8 @@ public sealed partial class PublicSiteService
         NobilityRankEntry[] TopNobility,
         GuildRankEntry[] TopGuilds,
         ArenaRankEntry[] TopArena,
-        NewCharacterEntry[] NewCharacters);
+        NewCharacterEntry[] NewCharacters,
+        HomeCounts Counts);
 
     internal sealed record NobilityBoardCache(
         NobilityRankEntry[] Entries,

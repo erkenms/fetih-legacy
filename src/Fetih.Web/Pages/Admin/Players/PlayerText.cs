@@ -205,18 +205,3 @@ public static class PlayerText
         return list.ToArray();
     }
 }
-
-// A row in the status window's proficiency or skill page. Magic icons fill only the top left
-// 50×50 of their 64×64 picture. Need is the experience for the next level, 0 at the top.
-// A row of the status window's skill or proficiency page; Page is the button below it
-public record SkillRow(ushort Type, string Name, string? Icon, bool Magic, ushort Level, ushort MaxLevel,
-    uint Experience, uint Need, char Page);
-
-// Pages are the three buttons under the rows; Dialog edits a row, null when the user can't
-public record SkillPage(SkillRow[] Rows, char[] Pages, string? Dialog);
-
-// Item slots of a window; Warehouse is the NPC an empty slot gives into, 0 the inventory
-public record SlotGrid(Fetih.Web.Features.Characters.CharacterItemEntry[] Items, int Slots, uint Warehouse, bool CanManage);
-
-public record WarehouseView(uint NpcId, string Name, Fetih.Web.Features.Characters.CharacterItemEntry[] Items,
-    uint StoredSilver, bool CanManage);

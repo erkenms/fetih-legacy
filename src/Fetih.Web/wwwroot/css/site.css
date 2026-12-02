@@ -240,12 +240,6 @@ textarea {
   margin-top: 8px;
 }
 
-.field-error {
-  display: block;
-  color: #a01a10;
-  font-weight: bold;
-}
-
 /* Buttons: red is the default, plain is the quiet one. A form around one button is inline. */
 
 button,
@@ -383,6 +377,11 @@ form.inline {
   text-decoration: none;
 }
 
+/* Tabs in a half-width box */
+.cols-2 .tabs a {
+  padding: 3px 7px;
+}
+
 /* A second level under tabs: plain links split by bars, the current one unlinked-looking */
 
 .subtabs {
@@ -498,8 +497,7 @@ dialog > form {
 }
 
 /* <item-icon>: the icon; site.js shows its .tip beside it on hover, as the client's item tip:
-   plain lines on a see-through dark box, the name and quality in the quality's color. A super
-   item's icon flashes every three seconds; that look is ours, the client's isn't known. */
+   plain lines on a see-through dark box, the name and quality in the quality's color. */
 
 .item-icon {
   position: relative;
@@ -526,25 +524,6 @@ dialog > form {
   font: 12px Arial, sans-serif;
   color: #fff;
   text-shadow: 1px 1px 0 #000;
-}
-
-.item-icon.q-super {
-  overflow: hidden;
-}
-
-.item-icon.q-super::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 35%, rgba(255, 246, 190, 0.75) 50%, transparent 65%) no-repeat;
-  background-size: 300% 100%;
-  animation: item-flash 3s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes item-flash {
-  0% { background-position: 100% 0; }
-  25%, 100% { background-position: 0 0; }
 }
 
 .game-tip {
@@ -614,7 +593,31 @@ dialog > form {
 .gw .red { color: #ff4a3a; }
 .gw .black { color: #8a8a8a; }
 
-/* The status window (dialog 131): battle power on the globe, round tabs, a page at 43,54 */
+/* The status and attribute windows side by side, and the bags with a tab per warehouse */
+
+.game-stage {
+  position: relative;
+  flex: 0 0 auto;
+  width: 470px;
+  height: 538px;
+}
+
+.player-bags {
+  flex: 0 0 auto;
+}
+
+.player-bags .tabs {
+  max-width: 270px;
+  margin-bottom: 4px;
+}
+
+.player-bags .tabs a.on .muted {
+  color: inherit;
+}
+
+/* The status window (dialog 131): battle power on the globe, round tabs over the sockets the
+   art draws (GUI.ini gives 0,67 and 37×37; the art's sockets are 1px right and up), the
+   pages at 43,55 (132) and 40,55 (134, 135, 163) */
 
 .status-window {
   width: 265px;
@@ -624,16 +627,17 @@ dialog > form {
 
 .status-window .bp {
   position: absolute;
-  left: 30px;
+  left: 31px;
   top: 31px;
   display: flex;
   transform: translate(-50%, -50%);
 }
 
+/* The digits are 64×64 pictures with the figure in the middle 40 */
 .status-window .bp img {
-  width: 26px;
-  height: 26px;
-  margin-right: -16px;
+  width: 22px;
+  height: 22px;
+  margin-right: -7px;
 }
 
 .status-window .bp img:last-child {
@@ -642,17 +646,17 @@ dialog > form {
 
 .gw-tab {
   position: absolute;
-  left: 0;
+  left: 1px;
   width: 40px;
   height: 39px;
   background: 0 0 no-repeat;
 }
 
-.tab-stats { top: 67px; background-image: url('/assets/ui/tab-stats.png'); }
-.tab-equipment { top: 126px; background-image: url('/assets/ui/tab-equipment.png'); }
-.tab-skills { top: 242px; background-image: url('/assets/ui/tab-skills.png'); }
-.tab-proficiencies { top: 302px; background-image: url('/assets/ui/tab-proficiencies.png'); }
-.tab-subclass { top: 362px; background-image: url('/assets/ui/tab-subclass.png'); }
+.tab-stats { top: 66px; background-image: url('/assets/ui/tab-stats.png'); }
+.tab-equipment { top: 125px; background-image: url('/assets/ui/tab-equipment.png'); }
+.tab-skills { top: 243px; background-image: url('/assets/ui/tab-skills.png'); }
+.tab-proficiencies { top: 303px; background-image: url('/assets/ui/tab-proficiencies.png'); }
+.tab-subclass { top: 361px; background-image: url('/assets/ui/tab-subclass.png'); }
 .tab-achievement { top: 417px; background-image: url('/assets/ui/tab-achievement.png'); }
 .tab-stats.on { background-image: url('/assets/ui/tab-stats-on.png'); }
 .tab-equipment.on { background-image: url('/assets/ui/tab-equipment-on.png'); }
@@ -661,14 +665,14 @@ dialog > form {
 
 .gw-page {
   position: absolute;
-  left: 43px;
-  top: 54px;
+  left: 40px;
+  top: 55px;
   width: 204px;
   height: 322px;
   background: 0 0 no-repeat;
 }
 
-.page-stats { background-image: url('/assets/ui/status-stats.png'); }
+.page-stats { left: 43px; background-image: url('/assets/ui/status-stats.png'); }
 .page-equipment { height: 381px; background-image: url('/assets/ui/status-equipment.png'); }
 .page-skills { background-image: url('/assets/ui/status-skills.png'); }
 
@@ -699,8 +703,9 @@ dialog > form {
 .page-stats .spirit { left: 156px; top: 232px; max-width: 46px; }
 .page-stats .points { left: 102px; top: 259px; max-width: 90px; }
 
-/* Dialog 135, DialogQuery1BG: 38×38 inside each 40×40 slot; the left hand's two frames are
-   a picture of their own (DialogQuery_Mission1). The rank's name sits squeezed in 60×40. */
+/* Dialog 135, DialogQuery1BG: 38×38 inside each 40×40 frame of the art, at GUI.ini's places
+   plus the frame's border; the left hand's two frames are a picture of their own
+   (DialogQuery_Mission1). The rank's name sits squeezed in 60×40. */
 
 .page-equipment .nobility {
   position: absolute;
@@ -1326,6 +1331,76 @@ details > .scroll {
   align-items: start;
 }
 
+/* Two boxes side by side that end level */
+.cols-2.even {
+  align-items: stretch;
+  margin-bottom: 10px;
+}
+
+.cols-2.even > .box {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.cols-2.even > .box > .box-body {
+  flex: 1 1 auto;
+}
+
+/* A short label and value table: labels quiet, values plain */
+table.grid.facts td:first-child {
+  width: 1%;
+  white-space: nowrap;
+  color: #5a3a1a;
+}
+
+.welcome {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.welcome > div {
+  flex: 1 1 auto;
+}
+
+.welcome > table.grid {
+  flex: 0 0 190px;
+  width: 190px;
+}
+
+.welcome > table.grid td:first-child {
+  width: auto;
+}
+
+.center {
+  text-align: center;
+}
+
+td.rank {
+  width: 1%;
+  color: #7a5a32;
+  font-weight: bold;
+  text-align: right;
+}
+
+input.wide {
+  width: 100%;
+}
+
+/* A share of a total as a bar in a table cell */
+td.share {
+  width: 45%;
+}
+
+td.share > span {
+  display: block;
+  height: 8px;
+  background: #7a1a12;
+  border: 1px solid #3a0806;
+  box-shadow: inset 0 1px 0 rgb(255 190 140 / 40%);
+}
+
 .profile-head {
   display: flex;
   align-items: center;
@@ -1344,28 +1419,6 @@ details > .scroll {
   display: block;
   font: bold 16px Georgia, serif;
   margin: 2px 0;
-}
-
-.news-item {
-  padding: 6px 0;
-  border-bottom: 1px dotted #a88a5a;
-}
-
-.news-item:first-child {
-  padding-top: 0;
-}
-
-.news-item:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-.news-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 10px;
 }
 
 .pre {

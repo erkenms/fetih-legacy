@@ -32,9 +32,6 @@ public class ItemIconTagHelper(ItemCatalog catalog) : TagHelper
                 $"<img src=\"/assets/icons/items/default.png\" alt=\"\"><span class=\"tip\">#{typeId}</span>");
             return;
         }
-        if (item.Quality > ItemQuality.Normal)
-            output.Attributes.SetAttribute("class", $"item-icon q-{item.Quality.ToString().ToLowerInvariant()}");
-
         string color = ItemLabels.QualityColor(item.Quality);
         string name = item.Name + (entry?.Plus > 0 ? $"(+{entry.Plus})" : "");
         var tip = new StringBuilder($"<span style=\"color:{color}\">{WebUtility.HtmlEncode(name)}</span>");

@@ -1,0 +1,74 @@
+@model IndexModel
+@*
+    The home page's "En İyiler": the top ten of four rankings. A tab swaps this box alone
+    (?handler=Best), so the page doesn't move; the slugs are the rankings page's.
+*@
+@{
+    var h = Model.Home;
+}
+<div id="best">
+    <nav class="tabs">
+        @foreach (var (slug, title) in IndexModel.BestTabs)
+        {
+            <a class="@(Model.BestTab == slug ? "on" : null)" href="/?eniyi=@slug"
+               hx-get="/?handler=Best&eniyi=@slug" hx-target="#best" hx-swap="outerHTML" hx-push-url="false">@title</a>
+        }
+    </nav>
+    <table class="grid">
+        <tbody>
+        @if (Model.BestTab == "seviye")
+        {
+            @foreach (var p in h.TopPlayers)
+            {
+                <tr>
+                    <td class="rank">@p.Rank</td>
+                    <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(p.Avatar)" alt=""><a href="/karakter/@p.CharacterId">@p.Name</a></span></td>
+                    <td>@GameLabels.ClassName(p.Class)</td>
+                    <td class="num">@(p.Rebirths > 0 ? $"{p.Rebirths}R · " : "")@p.Level</td>
+                </tr>
+            }
+        }
+        else if (Model.BestTab == "soyluluk")
+        {
+            @foreach (var n in h.TopNobility)
+            {
+                <tr>
+                    <td class="rank">@n.Rank</td>
+                    <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(n.Avatar)" alt=""><a href="/karakter/@n.CharacterId">@n.Name</a></span></td>
+                    <td>@GameLabels.ClassName(n.Class)</td>
+                    <td class="num">@GameLabels.NobilityName(n.NobilityRank)</td>
+                </tr>
+            }
+        }
+        else if (Model.BestTab == "lonca")
+        {
+            @foreach (var g in h.TopGuilds)
+            {
+                <tr>
+                    <td class="rank">@g.Rank</td>
+                    <td><a href="/lonca/@g.GuildId">@g.Name</a></td>
+                    <td>@(g.LeaderName ?? "—")</td>
+                    <td class="num">@g.MemberCount üye</td>
+                </tr>
+            }
+        }
+        else
+        {
+            @foreach (var a in h.TopArena)
+            {
+                <tr>
+                    <td class="rank">@a.Rank</td>
+                    <td><span class="player-cell"><img class="avatar" src="@GameLabels.AvatarUrl(a.Avatar)" alt=""><a href="/karakter/@a.CharacterId">@a.Name</a></span></td>
+                    <td>@GameLabels.ClassName(a.Class)</td>
+                    <td class="num">@GameLabels.Number(a.Points)</td>
+                </tr>
+            }
+        }
+        @if (Model.BestCount == 0)
+        {
+            <tr><td colspan="4" class="empty">Henüz kayıt yok.</td></tr>
+        }
+        </tbody>
+    </table>
+    <div class="more"><a href="/siralama/@Model.BestTab">Tüm sıralama »</a></div>
+</div>

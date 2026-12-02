@@ -66,6 +66,26 @@ public sealed class ServerControlService(
             WebVersion: Fetih.Core.BuildVersion.Current);
     }
 
+    // What the admin pages keep in their right column: the status, the game's own counters
+    // and who is online, highest level first
+    public async Task<ServerSideView> SideAsync()
+    {
+        var status = await this.StatusAsync();
+        if (!status.GameConnected)
+            return new ServerSideView(status, null, []);
+        try
+        {
+            var state = await rpc.CallAsync<ServerState>("ServerStatus");
+            var online = await rpc.CallAsync<List<OnlinePlayer>>("OnlinePlayers");
+            return new ServerSideView(status, state,
+                [.. online.OrderByDescending(p => p.Rebirths).ThenByDescending(p => p.Level).ThenBy(p => p.Name)]);
+        }
+        catch (GameOfflineException)
+        {
+            return new ServerSideView(status, null, []);
+        }
+    }
+
     public async Task<string?> StartShutdownAsync(ClaimsPrincipal user, ShutdownMode mode, int seconds, string? reason)
     {
         if (seconds < ServerControl.MinCountdownSeconds || seconds > ServerControl.MaxCountdownSeconds)

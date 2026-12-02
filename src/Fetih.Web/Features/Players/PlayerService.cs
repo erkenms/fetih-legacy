@@ -832,14 +832,24 @@ public sealed class PlayerService(
         return null;
     }
 
-    public async Task<string?> AdjustSilverAsync(uint characterId, long amount, ClaimsPrincipal user)
+    public Task<string?> AdjustSilverAsync(uint characterId, long amount, ClaimsPrincipal user) =>
+        this.AdjustAsync(characterId, amount, user, "AddSilver", "character.silver", "Silver");
+
+    public Task<string?> AdjustStoredSilverAsync(uint characterId, long amount, ClaimsPrincipal user) =>
+        this.AdjustAsync(characterId, amount, user, "AddStoredSilver", "character.stored_silver", "Stored silver");
+
+    public Task<string?> AdjustConquerPointsAsync(uint characterId, long amount, ClaimsPrincipal user) =>
+        this.AdjustAsync(characterId, amount, user, "AddConquerPoints", "character.conquer_points", "CP");
+
+    private async Task<string?> AdjustAsync(uint characterId, long amount, ClaimsPrincipal user,
+        string method, string auditAction, string what)
     {
         if (await CheckCharacterRankAsync(characterId, user) is { } err)
             return err;
         if (amount == 0)
             return "invalid";
 
-        var result = await rpc.CallAsync<AdminResult>("AddSilver", new AmountArgs
+        var result = await rpc.CallAsync<AdminResult>(method, new AmountArgs
         {
             ActorAccountID = user.AccountId(),
             CharacterID = characterId,
@@ -848,31 +858,9 @@ public sealed class PlayerService(
         if (!result.Ok)
             return result.Error ?? "failed";
 
-        await audit.WriteAsync("character.silver", "character", characterId.ToString(CultureInfo.InvariantCulture),
+        await audit.WriteAsync(auditAction, "character", characterId.ToString(CultureInfo.InvariantCulture),
             after: new { amount },
-            summary: $"Silver {amount:+#;-#;0} on #{characterId}");
-        return null;
-    }
-
-    public async Task<string?> AdjustConquerPointsAsync(uint characterId, long amount, ClaimsPrincipal user)
-    {
-        if (await CheckCharacterRankAsync(characterId, user) is { } err)
-            return err;
-        if (amount == 0)
-            return "invalid";
-
-        var result = await rpc.CallAsync<AdminResult>("AddConquerPoints", new AmountArgs
-        {
-            ActorAccountID = user.AccountId(),
-            CharacterID = characterId,
-            Amount = amount,
-        });
-        if (!result.Ok)
-            return result.Error ?? "failed";
-
-        await audit.WriteAsync("character.conquer_points", "character", characterId.ToString(CultureInfo.InvariantCulture),
-            after: new { amount },
-            summary: $"CP {amount:+#;-#;0} on #{characterId}");
+            summary: $"{what} {amount:+#;-#;0} on #{characterId}");
         return null;
     }
 
