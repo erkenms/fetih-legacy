@@ -237,7 +237,7 @@ sealed class Updater(
     // for 1-3 seconds and causes CreateProcess to fail with ERROR_SHARING_VIOLATION / ACCESS_DENIED.
     async Task StartUpdatedLauncherAsync(CancellationToken ct)
     {
-        var start = new ProcessStartInfo(selfPath) { UseShellExecute = false, WorkingDirectory = root };
+        var start = new ProcessStartInfo(selfPath) { UseShellExecute = true, WorkingDirectory = root };
         start.ArgumentList.Add("--after");
         start.ArgumentList.Add(Environment.ProcessId.ToString());
         foreach (var arg in args)
