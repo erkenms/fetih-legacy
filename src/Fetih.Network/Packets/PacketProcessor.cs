@@ -1,44 +1,38 @@
 namespace Fetih.Network.Packets;
 
 using System.Threading.Channels;
+using System.Collections.Concurrent;
 using Fetih.Network.Sockets;
 using Microsoft.Extensions.Hosting;
 
 public class PacketProcessor<TClient> : BackgroundService
     where TClient : TcpServerActor
 {
-    protected readonly Task[] BackgroundTasks;
-    protected readonly Channel<Message>[] Channels;
     protected readonly Partition[] Partitions;
     protected readonly Func<TClient, byte[], Task> Process;
+    private readonly ConcurrentDictionary<TClient, Lazy<Channel<Message>>> Mailboxes = new();
 
     public PacketProcessor(
         Func<TClient, byte[], Task> process,
         int count = 0)
     {
         count = count == 0 ? Environment.ProcessorCount : count;
-        this.BackgroundTasks = new Task[count];
-        this.Channels = new Channel<Message>[count];
         this.Partitions = new Partition[count];
         this.Process = process;
         for (int i = 0; i < count; i++)
         {
             this.Partitions[i] = new Partition { ID = (uint)i };
-            this.Channels[i] = Channel.CreateUnbounded<Message>();
         }
     }
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        for (int i = 0; i < this.BackgroundTasks.Length; i++)
-            this.BackgroundTasks[i] = DequeueAsync(this.Channels[i], stoppingToken);
-
-        return Task.WhenAll(this.BackgroundTasks);
+        return Task.CompletedTask;
     }
 
     public void Queue(TClient actor, byte[] packet)
     {
-        this.Channels[actor.Partition].Writer.TryWrite(new Message
+        this.Enqueue(actor, new Message
         {
             Actor = actor,
             Packet = packet
@@ -49,23 +43,32 @@ public class PacketProcessor<TClient> : BackgroundService
     // them. The caller should catch the work's exceptions to log them with its context.
     public void Queue(TClient actor, Func<Task> work)
     {
-        this.Channels[actor.Partition].Writer.TryWrite(new Message
+        this.Enqueue(actor, new Message
         {
             Actor = actor,
             Work = work
         });
     }
 
-    protected async Task DequeueAsync(Channel<Message> channel, CancellationToken stoppingToken)
+    private void Enqueue(TClient actor, Message message)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        var mailbox = this.Mailboxes.GetOrAdd(actor, client => new Lazy<Channel<Message>>(() =>
         {
-            var msg = await channel.Reader.ReadAsync(stoppingToken);
-            if (msg == null)
-                continue;
+            var channel = Channel.CreateUnbounded<Message>(new UnboundedChannelOptions
+            {
+                SingleReader = true,
+                SingleWriter = false
+            });
+            _ = this.DequeueAsync(channel);
+            return channel;
+        })).Value;
+        mailbox.Writer.TryWrite(message);
+    }
 
-            // Every player on this partition shares the loop, so one escaped exception
-            // must not end it
+    private async Task DequeueAsync(Channel<Message> channel)
+    {
+        await foreach (var msg in channel.Reader.ReadAllAsync())
+        {
             try
             {
                 if (msg.Work != null)
@@ -92,6 +95,13 @@ public class PacketProcessor<TClient> : BackgroundService
     public void DeselectPartition(uint partition)
     {
         Interlocked.Decrement(ref this.Partitions[partition].Weight);
+    }
+
+    public void Remove(TClient actor)
+    {
+        if (this.Mailboxes.TryRemove(actor, out var mailbox) && mailbox.IsValueCreated)
+            mailbox.Value.Writer.TryComplete();
+        this.DeselectPartition(actor.Partition);
     }
 
     protected class Message

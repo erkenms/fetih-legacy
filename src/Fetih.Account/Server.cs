@@ -37,6 +37,12 @@ internal sealed class Server : TcpServerListener<Client>
         this.Processor.Queue(actor, packet.ToArray());
     }
 
+    protected override void Disconnected(Client actor)
+    {
+        if (actor != null)
+            this.Processor.Remove(actor);
+    }
+
     private async Task ProcessAsync(Client actor, byte[] packet)
     {
         if (!actor.Connected)

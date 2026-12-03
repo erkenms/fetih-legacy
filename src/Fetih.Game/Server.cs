@@ -145,7 +145,7 @@ internal sealed class Server : TcpServerListener<Client>
     protected override void Disconnected(Client actor)
     {
         if (actor == null) return;
-        this.Processor.DeselectPartition(actor.Partition);
+        this.Processor.Remove(actor);
 
         // Registered before the client leaves Kernel.Clients, so a login for this account
         // finds either the client or its logout, and loads the character after the save
